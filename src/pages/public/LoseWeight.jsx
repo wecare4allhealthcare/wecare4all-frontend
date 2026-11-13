@@ -1,9 +1,13 @@
 /**
  * LoseWeight.jsx — /lose-weight (Nov 2026, client request)
  *
- * Reached from the "Want to lose weight?" tab on the homepage Ideal Body
- * Weight result (components/IdealWeightCalculator.jsx). Page copy is the
- * client's own "Obesity page for wecare4all" document.
+ * Reached from the "Know how to lose weight" button on the homepage Ideal
+ * Body Weight result and animation strip. Page copy is the client's own
+ * "Obesity page for wecare4all" document.
+ *
+ * v2 (Nov 2026, client correction): visitors first READ the content. Only
+ * after they answer "Want to lose weight? Contact now" with YES (or tap a
+ * path card) does the enquiry form appear.
  *
  * Same pattern as CarePlus.jsx / ResidentialHealthCare.jsx: public page,
  * self-contained scoped CSS, enquiry posted to the existing
@@ -20,6 +24,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
+import { DataNotice } from "../../components/DataConsent";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -143,14 +148,6 @@ function IntakeForm({ approach, setApproach }) {
   const [done, setDone] = useState(false);
   const [showHealth, setShowHealth] = useState(false);
 
-  // Pre-fill from the homepage calculator's lead step (contact details only).
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem("wc4a_wl_lead") || "null");
-      if (saved) setF((p) => ({ ...p, name: saved.name || "", mobile: saved.mobile || "", method: saved.method || "", email: saved.email || "" }));
-    } catch { /* ignore */ }
-  }, []);
-
   // A path card above sets the approach — keep the form in sync.
   useEffect(() => { if (approach) setF((p) => ({ ...p, approach })); }, [approach]);
 
@@ -208,7 +205,6 @@ function IntakeForm({ approach, setApproach }) {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.detail || "Failed to send");
-      try { sessionStorage.removeItem("wc4a_wl_lead"); } catch { /* ignore */ }
       setDone(true);
     } catch {
       showToast("Failed to send. Please call +91 90257 86467", "error");
@@ -324,6 +320,8 @@ function IntakeForm({ approach, setApproach }) {
         )}
       </div>
 
+      <DataNotice health={showHealth || healthFilled} />
+
       <button type="submit" disabled={loading} className="lw-btn" style={{ marginTop: 22 }}>
         {loading ? "Sending…" : "Start my weight-management journey →"}
       </button>
@@ -342,12 +340,17 @@ export default function LoseWeight() {
   const [heroRef, heroVis] = useScrollAnimation();
   const [pathsRef, pathsVis] = useScrollAnimation();
   const [appRef, appVis] = useScrollAnimation();
-  const [formRef, formVis] = useScrollAnimation();
   const [approach, setApproach] = useState("");
+  // null = not asked yet · true = wants help (form shown) · false = just reading
+  const [wantsHelp, setWantsHelp] = useState(null);
 
+  const goToForm = () => {
+    setTimeout(() => document.getElementById("begin")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const choose = (pick) => {
     setApproach(pick);
-    document.getElementById("begin")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setWantsHelp(true);
+    goToForm();
   };
 
   return (
@@ -369,7 +372,7 @@ export default function LoseWeight() {
             <p style={{ fontFamily: "'Manrope',sans-serif", fontSize: "clamp(16px,2vw,19px)", fontStyle: "italic", color: "#bbf7d0", lineHeight: 1.6, margin: "0 auto 26px", maxWidth: 680 }}>
               “Obesity is not merely about appearance. It is a medical condition that deserves the right attention, scientific understanding and appropriate treatment.”
             </p>
-            <a href="#begin" className="lw-btn" style={{ width: "auto" }}>Choose your path →</a>
+            <a href="#paths" className="lw-btn" style={{ width: "auto" }}>Choose your path →</a>
           </div>
         </W>
       </section>
@@ -377,7 +380,7 @@ export default function LoseWeight() {
       {/* WHY IT MATTERS */}
       <section style={{ padding: "64px 0" }}>
         <W s={{ maxWidth: "800px" }}>
-          <P>Excess body weight can increase the risk of several health complications, including Type 2 diabetes, cardiovascular disease, fatty liver disease, sleep apnoea and joint problems. For some individuals, these complications can significantly affect quality of life and long-term health.</P>
+          <P>Excess body weight can increase the risk of several health complications, including Type 2 diabetes, cardiovascular disease, fatty liver disease, sleep apnea and joint problems. For some individuals, these complications can significantly affect quality of life and long-term health.</P>
           <P>Yet, losing excess weight is not always easy. What works for one person may not work equally well for another. Misinformation, unrealistic expectations and the search for quick results often prevent people from choosing the right approach.</P>
           <p style={{ fontFamily: "'Manrope',sans-serif", fontSize: "18px", fontWeight: 700, color: "var(--wc-navy)", lineHeight: 1.6, margin: "24px 0", paddingLeft: 18, borderLeft: "4px solid var(--wc-green)" }}>
             “There is no magic solution to sustainable weight loss. There is, however, scientifically guided paths that can be suited to your needs.”
@@ -387,7 +390,7 @@ export default function LoseWeight() {
       </section>
 
       {/* PATHS */}
-      <section style={{ background: "var(--wc-sage)", padding: "64px 0", borderTop: "1px solid #86efac", borderBottom: "1px solid #86efac" }}>
+      <section id="paths" style={{ background: "var(--wc-sage)", padding: "64px 0", borderTop: "1px solid #86efac", borderBottom: "1px solid #86efac" }}>
         <W>
           <div style={{ textAlign: "center", marginBottom: 36 }}>
             <Eyebrow>Your options</Eyebrow>
@@ -437,18 +440,36 @@ export default function LoseWeight() {
         </W>
       </section>
 
-      {/* FORM */}
+      {/* WANT TO LOSE WEIGHT? — asked only after the content has been read */}
       <section id="begin" style={{ padding: "64px 0 80px", background: "var(--wc-warm-white)" }}>
         <W s={{ maxWidth: "720px" }}>
           <div style={{ textAlign: "center", marginBottom: 26 }}>
             <Eyebrow>Ready to begin?</Eyebrow>
-            <h2 style={{ fontSize: "clamp(22px,3vw,30px)", fontWeight: 700, color: "var(--wc-navy)", margin: "0 0 10px" }}>Start your weight-management journey</h2>
-            <p style={{ fontSize: 14.5, color: "var(--wc-muted)", lineHeight: 1.75, margin: 0 }}>Choose the option you would like to explore. You can change your selection at any time.</p>
+            <h2 style={{ fontSize: "clamp(22px,3vw,30px)", fontWeight: 700, color: "var(--wc-navy)", margin: "0 0 10px" }}>Want to lose weight? Contact us now</h2>
+            <p style={{ fontSize: 14.5, color: "var(--wc-muted)", lineHeight: 1.75, margin: "0 0 20px" }}>
+              If you would like our team to guide you, tell us and we will ask for a few details. If you were only reading, no problem at all.
+            </p>
+            <div role="radiogroup" aria-label="Want to lose weight?" style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+              <button type="button" role="radio" aria-checked={wantsHelp === true} className={`lw-chip${wantsHelp === true ? " on" : ""}`}
+                style={{ padding: "12px 22px", fontSize: 14.5 }} onClick={() => { setWantsHelp(true); goToForm(); }}>
+                ✅ Yes, I want to lose weight. Contact me
+              </button>
+              <button type="button" role="radio" aria-checked={wantsHelp === false} className={`lw-chip${wantsHelp === false ? " on" : ""}`}
+                style={{ padding: "12px 22px", fontSize: 14.5 }} onClick={() => setWantsHelp(false)}>
+                Not now, I was just reading
+              </button>
+            </div>
+            {wantsHelp === false && (
+              <p style={{ fontSize: 14, color: "var(--wc-muted)", margin: "18px 0 0", lineHeight: 1.7 }}>
+                Thank you for reading. Whenever you are ready, choose “Yes” above and our team will guide you.
+              </p>
+            )}
           </div>
-          <div ref={formRef} className={`reveal${formVis ? " in" : ""}`}
-            style={{ background: "#fff", border: "1.5px solid #86efac", borderRadius: 20, boxShadow: "0 12px 32px rgba(14,116,144,.10)", overflow: "hidden" }}>
-            <IntakeForm approach={approach} setApproach={setApproach} />
-          </div>
+          {wantsHelp === true && (
+            <div style={{ background: "#fff", border: "1.5px solid #86efac", borderRadius: 20, boxShadow: "0 12px 32px rgba(14,116,144,.10)", overflow: "hidden" }}>
+              <IntakeForm approach={approach} setApproach={setApproach} />
+            </div>
+          )}
           <p style={{ textAlign: "center", fontFamily: "'Manrope',sans-serif", fontSize: 15, fontWeight: 700, color: "var(--wc-navy)", marginTop: 26 }}>
             We Care 4 'all' — Your Healthcare Navigator.
           </p>

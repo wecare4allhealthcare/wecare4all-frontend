@@ -3,40 +3,30 @@ import { useEffect, useState } from "react";
 /**
  * CookieConsentBanner.jsx — Aug 2026, client request (visitor tracking).
  *
- * Google Analytics (GA4) uses cookies, so it must not load/fire before
- * the visitor has actually consented — this component is the gate: GA4
- * only loads if `wc4a_cookie_consent` is "accepted" (either from a past
- * visit, or from clicking Accept just now). Declining, or not choosing
- * yet, means GA4 never loads for that visitor at all — not "loaded but
- * blocked", genuinely not requested from Google's servers.
+ * Google Analytics (GA4) uses cookies, so it must not store them before
+ * the visitor has actually consented. (Nov 2026 update: the Google tag is
+ * now in index.html for every page and starts in Consent Mode "denied";
+ * this component flips analytics_storage to "granted" only when
+ * `wc4a_cookie_consent` is "accepted" — from a past visit or from clicking
+ * Accept just now.)
  *
  * Mounted once in App.jsx, above the router, so it's present on every
  * page and the consent decision only has to be made once per browser.
  *
- * Needs VITE_GA_MEASUREMENT_ID set (Vercel → Project → Settings →
- * Environment Variables) once the client creates their GA4 property —
- * until that's set, this banner still shows and still saves the
- * consent choice, but there's nothing for it to load, so it's a no-op.
+ * Needs VITE_GA_MEASUREMENT_ID set (Render → Environment) to the
+ * client's Google tag ID (G-XXXXXXXXXX) — until it's set the tag does not
+ * configure and this banner is a harmless no-op.
  */
 
 const CONSENT_KEY = "wc4a_cookie_consent"; // "accepted" | "declined"
 
-function loadGoogleAnalytics() {
-  const gaId = import.meta.env.VITE_GA_MEASUREMENT_ID;
-  if (!gaId || typeof window === "undefined") return;
-  if (window.__wc4aGaLoaded) return; // don't inject twice across remounts
-  window.__wc4aGaLoaded = true;
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
-  document.head.appendChild(script);
-
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){ window.dataLayer.push(arguments); }
-  window.gtag = gtag;
-  gtag("js", new Date());
-  gtag("config", gaId);
+// The Google tag itself now lives in index.html (+ public/gtag-init.js) so it
+// is present on every page, as Google requires. This banner only tells it
+// what the visitor chose (Google Consent Mode) — it no longer injects a
+// second tag.
+function setAnalyticsConsent(granted) {
+  if (typeof window === "undefined" || typeof window.gtag !== "function") return;
+  window.gtag("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
 }
 
 export function CookieConsentBanner() {
@@ -45,7 +35,7 @@ export function CookieConsentBanner() {
   useEffect(() => {
     const existing = localStorage.getItem(CONSENT_KEY);
     if (existing === "accepted") {
-      loadGoogleAnalytics();
+      setAnalyticsConsent(true);
     } else if (existing !== "declined") {
       setVisible(true); // no choice made yet
     }
@@ -53,11 +43,12 @@ export function CookieConsentBanner() {
 
   const accept = () => {
     localStorage.setItem(CONSENT_KEY, "accepted");
-    loadGoogleAnalytics();
+    setAnalyticsConsent(true);
     setVisible(false);
   };
   const decline = () => {
     localStorage.setItem(CONSENT_KEY, "declined");
+    setAnalyticsConsent(false);
     setVisible(false);
   };
 

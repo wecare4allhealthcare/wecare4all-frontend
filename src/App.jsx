@@ -38,6 +38,7 @@ const SpecialtyPage = lazy(() => import("./pages/public/SpecialtyPage"));
 const OurHospitals = lazy(() => import("./pages/public/OurHospitals"));
 const HospitalProfile = lazy(() => import("./pages/public/HospitalProfile"));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
+const DataRequest = lazy(() => import("./pages/legal/DataRequest"));
 const TermsAndConditions = lazy(() => import("./pages/legal/TermsAndConditions"));
 const MedicalDisclaimer = lazy(() => import("./pages/legal/MedicalDisclaimer"));
 const PatientRights = lazy(() => import("./pages/legal/PatientRights"));
@@ -201,6 +202,8 @@ function AppRoutes() {
             so a visitor can read them (e.g. Privacy Policy) before they've
             logged in at all. Flag if this should change. */}
         <Route path="/privacy" element={<PrivacyPolicy />} />
+        {/* Nov 2026 (DPDP Act): public data access / correction / erasure request page */}
+        <Route path="/data-request" element={<DataRequest />} />
         <Route path="/terms" element={<TermsAndConditions />} />
         <Route path="/disclaimer" element={<MedicalDisclaimer />} />
         <Route path="/rights" element={<PatientRights />} />

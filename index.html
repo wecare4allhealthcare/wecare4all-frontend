@@ -2,6 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Google tag (gtag.js) — Nov 2026, client request. Keep it as the FIRST
+         thing in the head element, and keep only ONE Google tag on the site.
+         This is a single-page app, so this one index.html is served for every
+         page (/, /care-plus, /lose-weight ...) and the tag runs on all of them.
+         The measurement ID comes from the VITE_GA_MEASUREMENT_ID build env
+         var (Render -> Environment). Google's inline snippet lives in
+         /gtag-init.js because our Content-Security-Policy blocks inline
+         scripts. Consent Mode: analytics cookies stay OFF until the visitor
+         presses Accept in the cookie banner (CookieConsentBanner.jsx). -->
+    <meta name="ga-measurement-id" content="%VITE_GA_MEASUREMENT_ID%" />
+    <script async src="https://www.googletagmanager.com/gtag/js?id=%VITE_GA_MEASUREMENT_ID%"></script>
+    <script src="/gtag-init.js"></script>
     <link rel="icon" type="image/png" href="/assets/img/logo/favicon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/img/logo/icon-192.png" />

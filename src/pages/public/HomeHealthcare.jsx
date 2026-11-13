@@ -5,6 +5,7 @@
  * If login redirects the guest away mid-payment, ?booking=<id> resumes
  * the exact same payment step on return (see the useEffect below).
  */
+import DataConsent from "../../components/DataConsent";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -199,6 +200,8 @@ function BookingModal({ svc, onClose, onBooked }) {
   });
   const [loading, setLoading] = useState(false);
   const [err,     setErr]     = useState("");
+  // DPDP Act (Nov 2026): explicit, un-ticked consent before a booking is submitted.
+  const [consent, setConsent] = useState(false);
   // The 4 time-slot options are broad 4-hour windows that already cover
   // the full 24 hours between them, so there's technically always a
   // window to pick — but a patient who needs, say, exactly 9:30 AM had
@@ -222,6 +225,7 @@ function BookingModal({ svc, onClose, onBooked }) {
     if (!form.visit_address.trim()) { setErr(t("homeHealthcarePage.modal.errors.addressRequired")); return; }
     if (!form.patient_name.trim()) { setErr(t("homeHealthcarePage.modal.errors.nameRequired")); return; }
     if (!form.patient_mobile.trim()) { setErr(t("homeHealthcarePage.modal.errors.mobileRequired")); return; }
+    if (!consent) { setErr("Please read the data notice and tick the consent box to continue."); return; }
 
     setLoading(true);
     try {
@@ -430,6 +434,9 @@ function BookingModal({ svc, onClose, onBooked }) {
                 className="book-inp" placeholder={t("homeHealthcarePage.modal.specialNotesPlaceholder")}/>
             </div>
           </div>
+
+          <DataConsent checked={consent} onChange={setConsent}
+            label="I have read this notice and consent to We Care 4 'all' using these details to arrange my home healthcare visit. *" />
 
           {err && (
             <p style={{fontFamily:"'Inter',sans-serif",color:"#ef4444",

@@ -1,18 +1,25 @@
 import LegalLayout from "./LegalLayout";
 import SEO from "../../components/SEO";
+import { PRIVACY_CONTACT as PC } from "../../config/privacyContact";
 
 export default function PrivacyPolicy() {
   return (
     <>
       <SEO title="Privacy Policy" path="/privacy" noindex
         description="How We Care 4 'all' collects, uses, and protects your personal and health information." />
-      <LegalLayout title="Privacy Policy" lastUpdated="18 June 2026">
+      <LegalLayout title="Privacy Policy" lastUpdated="7 November 2026">
         <p>
           We Care 4 "all" ("we," "us," "the platform") is a healthcare consultancy and patient
           coordination service. We connect patients with independent, licensed doctors and
           accredited hospitals — we do not provide medical treatment ourselves. This policy
           explains what personal and health information we collect through our website and
           apps, why we collect it, who we share it with, and the choices you have.
+        </p>
+        <p>
+          Because we collect and store your personal data digitally, we are a "Data Fiduciary"
+          under India's Digital Personal Data Protection (DPDP) Act, 2023, and this policy is
+          written to meet that Act. We ask for your consent, shown on the form itself, before
+          we use the information you enter.
         </p>
 
         <h2>1. Information We Collect</h2>
@@ -29,6 +36,16 @@ export default function PrivacyPolicy() {
           history, and the reason for your visit, which we share with the doctor you've chosen
           so they can prepare for your consultation. After a consultation, the treating doctor
           may add notes or a prescription to your record, visible to you and them.
+        </p>
+        <h3>Care+, home healthcare and service-request forms</h3>
+        <p>
+          When you ask us to arrange home care, a caregiver, nursing, companion support or a
+          weight-management consultation, we collect the name and contact number of the person
+          filling the form, the name, age and address of the person who will receive care, an
+          emergency contact (name, address and number), their mobility and living arrangement,
+          any medical conditions or care instructions you choose to type, and their preferences
+          (for example interests and language for companion support). Fields marked as optional
+          can be left blank.
         </p>
         <h3>Payment information</h3>
         <p>
@@ -72,57 +89,87 @@ export default function PrivacyPolicy() {
           health information to anyone, for any reason.
         </p>
 
-        <h2>4. Data Retention</h2>
+        <h2>4. How Your Information Moves Through Our Team</h2>
+        <p>
+          Our home care and coordination service is run by people, so your details travel from
+          the form you submit to the staff who arrange your care:
+        </p>
+        <ul>
+          <li><strong>Coordination team:</strong> reviews your request, health and care details and address to decide which service and which professional is suitable.</li>
+          <li><strong>Assigned doctor, nurse, caregiver or companion:</strong> receives only the care notes and address needed to carry out the visit. Where needed to arrange a visit, a coordinator may pass these details on by phone, a messaging app or a printed or shared sheet. Our staff and caregivers are required to keep this information confidential and not to copy or share it outside active care duties.</li>
+          <li><strong>Hospitals and doctors you choose:</strong> for hospital referrals or patients travelling from other states or countries, your clinical information is shared only with the doctors and hospitals involved in your treatment.</li>
+        </ul>
+
+        <h2>5. Data Retention</h2>
         <p>
           We keep your account and appointment records for as long as your account is active, and
           for a reasonable period afterward to meet legal, tax, and medical record-keeping
-          obligations. You can request deletion of your account at any time (see Section 6); some
+          obligations. You can request deletion of your account at any time (see Section 7); some
           information may be retained where we're legally required to, such as completed
           transaction records.
         </p>
 
-        <h2>5. Security</h2>
+        <h2>6. Security</h2>
         <p>
           We use encrypted connections (HTTPS) throughout the platform, OTP-based verification
           rather than long-lived passwords for patients, and access controls that restrict who on
           our team — and which provider — can see any given piece of your information. No system
           is perfectly secure, and we encourage you to keep your OTP and account details private
-          and to log out on shared devices.
+          and to log out on shared devices. Our primary database and file storage are hosted in
+          India (Mumbai region).
         </p>
 
-        <h2>6. Your Rights</h2>
+        <h2>7. Your Rights</h2>
         <p>You can, at any time:</p>
         <ul>
-          <li>Access and review the personal information we hold about you, through your account dashboard or by contacting us</li>
-          <li>Request correction of inaccurate information</li>
-          <li>Request deletion of your account and associated data, subject to the retention obligations described above</li>
-          <li>Withdraw consent to non-essential communications (e.g. promotional messages), while still receiving essential service messages like appointment confirmations</li>
+          <li><strong>Access:</strong> receive a summary of the personal information we hold about you, through your account dashboard or on request</li>
+          <li><strong>Correction:</strong> have inaccurate addresses, phone numbers or medical details corrected</li>
+          <li><strong>Erasure:</strong> ask us to delete your personal data. On a valid request we delete it from our systems and records and ask the staff and providers who received it to delete their copies, except where the law requires us to keep it (for example financial and tax records)</li>
+          <li><strong>Withdraw consent:</strong> you can withdraw consent at any time. Withdrawing consent or asking for deletion may mean we can no longer provide the related service</li>
+          <li><strong>Marketing:</strong> consent to promotional messages is always separate and optional, and never a condition of using our services</li>
         </ul>
-        <p>To exercise any of these, contact us using the details in Section 9.</p>
+        <p>
+          To exercise any of these, use our <a href="/data-request">Data Request page</a> or contact
+          our Grievance Redressal Officer (Section 10). We may need to verify your identity first,
+          for example by calling your registered number.
+        </p>
 
-        <h2>7. Children's Information</h2>
+        <h2>8. Children's Information</h2>
         <p>
           Our services are intended for use by adults booking care for themselves or, where
           appropriate, on behalf of a minor under their guardianship. We do not knowingly collect
           information directly from children without the involvement of a parent or guardian.
         </p>
 
-        <h2>8. Cookies and Similar Technologies</h2>
+        <h2>9. Cookies and Similar Technologies</h2>
         <p>
           We use minimal, functional browser storage (such as keeping you logged in between
           visits) rather than third-party advertising trackers. Some embedded widgets on our
           public pages (such as a reviews widget) may set their own cookies under their own
-          privacy practices, independent of us.
+          privacy practices, independent of us. Optional analytics cookies are switched on only if
+          you press "Accept" on our cookie banner.
         </p>
 
-        <h2>9. Contact Us</h2>
+        <h2>10. Nodal Officer (Grievance Redressal Officer) and Contact</h2>
         <p>
-          For any privacy questions, concerns, or requests, reach out to us through our{" "}
-          <a href="/contact">Contact page</a>, or write to us using the support email listed
-          there.
+          For any privacy question, complaint, consent withdrawal or erasure request, contact our
+          designated officer. You can also use the <a href="/data-request">Data Request page</a>.
+        </p>
+        <ul>
+          {PC.officerName && <li><strong>Name:</strong> {PC.officerName}</li>}
+          <li><strong>Designation:</strong> {PC.designation}</li>
+          <li><strong>Company:</strong> {PC.company}</li>
+          <li><strong>Email:</strong> <a href={`mailto:${PC.email}`}>{PC.email}</a></li>
+          <li><strong>Phone:</strong> <a href={PC.phoneHref}>{PC.phone}</a></li>
+          <li><strong>Address:</strong> {PC.address}</li>
+        </ul>
+        <p>
+          You can also reach us through our <a href="/contact">Contact page</a>. If we cannot
+          resolve your complaint, you may approach the Data Protection Board of India as provided
+          under the Act.
         </p>
 
-        <h2>10. Changes to This Policy</h2>
+        <h2>11. Changes to This Policy</h2>
         <p>
           We may update this policy from time to time as our services evolve. We'll update the
           "Last updated" date above when we do, and material changes will be communicated through

@@ -85,12 +85,12 @@ services:
         name: Content-Security-Policy
         value: >-
           default-src 'self';
-          script-src 'self' https://checkout.razorpay.com;
+          script-src 'self' https://checkout.razorpay.com https://www.googletagmanager.com;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' https://fonts.gstatic.com;
           img-src 'self' data: https:;
           media-src 'self' blob: data: https://*.supabase.co;
-          connect-src 'self' https://*.supabase.co wss://*.supabase.co https://checkout.razorpay.com https://api.razorpay.com https://api.wecare4all.in wss://api.wecare4all.in;
+          connect-src 'self' https://*.supabase.co wss://*.supabase.co https://checkout.razorpay.com https://api.razorpay.com https://api.wecare4all.in wss://api.wecare4all.in https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com;
           frame-src https://checkout.razorpay.com https://api.razorpay.com;
           worker-src 'self' blob:;
           object-src 'none';

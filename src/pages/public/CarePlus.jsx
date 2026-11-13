@@ -24,6 +24,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
+import DataConsent from "../../components/DataConsent";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -421,11 +422,8 @@ function ServiceRequestForm() {
         <span>I confirm that the information provided is accurate to the best of my knowledge and that I am authorised to share these details for the purpose of assessing and arranging care.</span>
       </label>
       {cpErr(errors.confirm)}
-      <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", fontFamily: "'Inter',sans-serif", fontSize: "13px", color: "#374151", lineHeight: 1.6, cursor: "pointer", marginTop: "12px" }}>
-        <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} style={{ marginTop: "4px", flexShrink: 0 }} />
-        <span>I give my separate consent for We Care 4 'all' to collect and handle the personal and health information in this form, as described in the <Link to="/privacy" style={{ color: "var(--wc-green)", fontWeight: 600 }}>Privacy Policy</Link>.</span>
-      </label>
-      {cpErr(errors.consent)}
+      <DataConsent checked={form.consent} onChange={(v) => set("consent", v)} error={errors.consent}
+        label="I have read this notice and give my separate consent for We Care 4 'all' to collect and handle the personal and health information in this form to assess and arrange care. *" />
 
       <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "12.5px", color: "#64748b", lineHeight: 1.7, margin: "16px 0 0", background: "var(--wc-warm-white)", border: "1px solid var(--wc-border)", borderRadius: "10px", padding: "12px 14px" }}>
         <strong>Note:</strong> This is a preliminary service-request form, not a clinical assessment or booking confirmation. Our team will review the details, clarify care requirements and confirm availability and suitability before assigning a caregiver.

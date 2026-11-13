@@ -23,6 +23,7 @@ import { useScrollAnimation, useCountUp } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
 import IsoBadge from "../../components/IsoBadge";
 import IdealWeightBanner from "../../components/IdealWeightCalculator";
+import ObesityJourney from "../../components/ObesityJourney";
 import { specialtyToSlug } from "../../utils/specialtySlug";
 
 const G = `
@@ -699,102 +700,6 @@ function Hero() {
   );
 }
 
-/* ══ AUDIENCE SPLIT — "I am a Patient" / "I am a Hospital or Corporate" ══
-   Added per web-analysis recommendation (Aug 2026): give patients and
-   hospital/corporate visitors an immediate, distinct path right below
-   the hero instead of making both scroll through the same generic page. */
-function AudienceSplit() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { isLoggedIn, role } = useAuth();
-
-  const goPatient = () => {
-    if (isLoggedIn && role === "patient") { navigate("/patient/dashboard"); return; }
-    // Client feedback (Aug 2026): now routes to /healthcare-consultancy
-    // first — the informational landing page (mirrors what "I am a
-    // Hospital" already does with /hospital-consultancy) — instead of
-    // going straight to the doctor list. /healthcare-consultancy itself
-    // has "Find a Doctor" CTAs throughout, so a visitor reads about the
-    // service before jumping into booking.
-    navigate("/healthcare-consultancy");
-  };
-  const goHospital = () => {
-    if (isLoggedIn && role === "hospital") { navigate("/hospital/dashboard"); return; }
-    // Client feedback (Aug 2026): was going straight to /partner-with-us
-    // (the empanelment application form). Now routes to /hospital-
-    // consultancy first — the informational landing page, which already
-    // has 3 "Partner With Us" buttons of its own (hero, mid-page, and
-    // bottom CTA — see HospitalConsultancy.jsx) so a visitor reads about
-    // the service before being asked to fill out an application.
-    // /hospital-consultancy is now fully public (login gate removed in
-    // a later round of the same feedback pass) — this works correctly
-    // for a logged-out visitor too, no redirect-to-login detour.
-    navigate("/hospital-consultancy");
-  };
-
-  return (
-    <section style={{ background:"var(--wc-light-teal)", borderBottom:"1px solid var(--border)", padding:"30px 0" }}>
-      <W>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"16px",
-          maxWidth:"760px", margin:"0 auto" }} className="audience-grid">
-          <button onClick={goPatient} className="audience-btn" style={{
-            display:"flex", alignItems:"center", gap:"12px", textAlign:"left",
-            padding:"18px 20px", borderRadius:"14px", cursor:"pointer",
-            border:"1.5px solid #86efac", background:"var(--wc-sage)",
-          }}>
-            <span style={{ fontSize:"26px" }} aria-hidden="true">🧑‍⚕️</span>
-            <span>
-              {/* Small eyebrow label added (Aug 2026, old-site content
-                  reference): the legacy PHP site used "Healthcare
-                  Seeker"/"Healthcare Provider" as its actual section
-                  names (folders literally named Healthcare-Seekers/
-                  Healthcare-Providers) — this reintroduces that
-                  terminology as a label above the existing, more casual
-                  "I am a..." title, rather than replacing it outright. */}
-              <span style={{ display:"block", fontFamily:"'Inter',sans-serif",
-                fontSize:"10px", fontWeight:"700", letterSpacing:"1px",
-                textTransform:"uppercase", color:"var(--wc-green-dark)", marginBottom:"2px" }}>
-                {t("home.audience.patientLabel", "Healthcare Seeker")}
-              </span>
-              <span style={{ display:"block", fontFamily:"'Inter',sans-serif",
-                fontWeight:"700", fontSize:"15px", color:"var(--wc-green)" }}>
-                {t("home.audience.patientTitle", "I am a Patient")}
-              </span>
-              <span style={{ display:"block", fontFamily:"'Inter',sans-serif",
-                fontSize:"12.5px", color:"#3f6b5a" }}>
-                {t("home.audience.patientSub", "Find a doctor & book a consultation")}
-              </span>
-            </span>
-          </button>
-
-          <button onClick={goHospital} className="audience-btn" style={{
-            display:"flex", alignItems:"center", gap:"12px", textAlign:"left",
-            padding:"18px 20px", borderRadius:"14px", cursor:"pointer",
-            border:"1.5px solid #d1dce8", background:"var(--wc-warm-white)",
-          }}>
-            <span style={{ fontSize:"26px" }} aria-hidden="true">🏥</span>
-            <span>
-              <span style={{ display:"block", fontFamily:"'Inter',sans-serif",
-                fontSize:"10px", fontWeight:"700", letterSpacing:"1px",
-                textTransform:"uppercase", color:"var(--wc-navy)", marginBottom:"2px" }}>
-                {t("home.audience.hospitalLabel", "Healthcare Provider")}
-              </span>
-              <span style={{ display:"block", fontFamily:"'Inter',sans-serif",
-                fontWeight:"700", fontSize:"15px", color:"var(--wc-navy)" }}>
-                {t("home.audience.hospitalTitle", "I am a Hospital / Corporate")}
-              </span>
-              <span style={{ display:"block", fontFamily:"'Inter',sans-serif",
-                fontSize:"12.5px", color:"var(--wc-muted)" }}>
-                {t("home.audience.hospitalSub", "Partner with us or explore corporate wellness")}
-              </span>
-            </span>
-          </button>
-        </div>
-      </W>
-    </section>
-  );
-}
-
 /* ══ STATS BAND — shown ONCE here only ══ */
 function StatCell({ n, l, ic, c, triggered, last }) {
   const num = useCountUp(n, 1800, triggered);
@@ -1442,7 +1347,10 @@ export default function Home() {
       {/* Nov 2026 client request: attention-grabbing "Find your IDEAL BODY
           WEIGHT" banner + calculator, directly under the hero. */}
       <IdealWeightBanner />
-      <AudienceSplit />
+      {/* Nov 2026 client request: the "I am a Patient / I am a Hospital or
+          Corporate" cards were removed (the hero + navbar already carry those
+          paths); the animated weight-journey strip sits in their place. */}
+      <ObesityJourney />
       <HospitalLogoStrip />
       {/* <FounderCredibility /> removed from the homepage (Aug 2026 client
           request) — the "People Behind Your Care" bios (Raman/Vardhini)

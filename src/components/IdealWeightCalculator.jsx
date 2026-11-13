@@ -1,39 +1,24 @@
 /**
  * IdealWeightCalculator.jsx — "Find your IDEAL BODY WEIGHT" homepage
- * attention banner + modal calculator (client request, Nov 2026).
+ * attention banner + modal calculator.
+ *
+ * v2 (Nov 2026, client correction): NO name / contact details are asked
+ * here any more. The visitor simply enters height + weight and reads the
+ * result; nothing is sent to the server from this modal.
  *
  * Flow
  *  1. Visitor taps the glowing banner on the homepage.
- *  2. Step 1 — lead capture ONLY: name, contact number, preferred contact
- *     method and consent to be contacted. Nothing health-related is
- *     collected here. Submitted to the existing POST /auth/contact
- *     endpoint (subject "Ideal Weight Calculator Lead") so it lands in the
- *     admin's existing Contacts inbox — no backend / DB change.
- *  3. Step 2 — height + weight, used ONLY to compute BMI in the browser.
- *     These two numbers are never sent to the server from this modal.
- *     Height, weight, age range and medical history are requested later,
- *     on the secure intake form on /lose-weight, with its own consent.
- *  4. Result — animated BMI scale (Underweight / Perfect weight /
- *     Overweight / Obese / Morbid Obese / Jumbo Obese), the person's ideal
- *     weight range, and a "Want to lose weight?" tab leading to
- *     /lose-weight.
+ *  2. Height (cm or ft/in) + weight (kg).
+ *  3. Result, with animation: ideal weight = height(cm) - 100, kilos above
+ *     / below it, and an animated scale: Underweight, Perfect Weight,
+ *     Overweight, Obese, Morbid Obese, Jumbo Obese (BMI zones).
+ *  4. "Know how to lose weight" -> /lose-weight, which has the content and
+ *     asks "Want to lose weight? Contact now" before showing any form.
  *
- * Self-contained: scoped CSS (prefix .iw-), no changes to any other
- * component, no new dependencies.
+ * Self-contained: scoped CSS (prefix .iw-), no new dependencies.
  */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { showToast } from "./Toast";
-
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-
-// /auth/contact requires an email (and contact_submissions.email is NOT
-// NULL), but this lead form asks for a phone number first. When the visitor
-// does not give an email we send this clearly-marked placeholder so no
-// backend or DB change is needed.
-const NO_EMAIL = "no-email-provided@wecare4all.in";
-
-const CONTACT_METHODS = ["Phone call", "WhatsApp", "SMS", "Email"];
 
 // BMI zones (WHO adult cut-offs; "Morbid" ≥ 40 and "Jumbo" ≥ 50 follow the
 // standard class III / super-obesity thresholds). `to` is the exclusive upper
@@ -142,13 +127,10 @@ function useCountUp(target, run, ms = 1600) {
 
 function Calculator({ onClose }) {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1); // 1 lead · 2 measurements · 3 result
-  const [lead, setLead] = useState({ name: "", mobile: "", method: "", email: "", consent: false });
-  const [errs, setErrs] = useState({});
-  const [sending, setSending] = useState(false);
   const [unit, setUnit] = useState("cm");
   const [m, setM] = useState({ cm: "", ft: "", inch: "", kg: "" });
-  const [bmi, setBmi] = useState(null);
+  const [errs, setErrs] = useState({});
+  const [res, setRes] = useState(null); // { bmi, hCm, kg, ideal }
   const [animate, setAnimate] = useState(false);
   const firstRef = useRef(null);
 
@@ -161,136 +143,38 @@ function Calculator({ onClose }) {
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [onClose]);
 
-  const shown = useCountUp(bmi || 0, animate);
-
-  const setL = (k, v) => { setLead((p) => ({ ...p, [k]: v })); if (errs[k]) setErrs((p) => ({ ...p, [k]: "" })); };
+  const shown = useCountUp(res ? res.bmi : 0, animate);
   const setMeas = (k, v) => { setM((p) => ({ ...p, [k]: v })); if (errs[k]) setErrs((p) => ({ ...p, [k]: "" })); };
-
-  const submitLead = async (e) => {
-    e.preventDefault();
-    const er = {};
-    if (!lead.name.trim()) er.name = "Please enter your name";
-    if (!/^[+\d][\d\s-]{8,15}$/.test(lead.mobile.trim())) er.mobile = "Enter a valid contact number";
-    if (!lead.method) er.method = "Choose how you would like to be contacted";
-    if (lead.method === "Email" && !/\S+@\S+\.\S+/.test(lead.email)) er.email = "Enter a valid email";
-    if (!lead.consent) er.consent = "Consent is needed so our team may contact you";
-    if (Object.keys(er).length) { setErrs(er); return; }
-    setSending(true);
-    try {
-      const res = await fetch(`${API}/auth/contact`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: lead.name.trim(),
-          email: lead.method === "Email" ? lead.email.trim() : NO_EMAIL,
-          mobile: lead.mobile.trim(),
-          subject: "Ideal Weight Calculator Lead",
-          message:
-            "Visitor used the 'Find your Ideal Body Weight' calculator on the homepage.\n" +
-            `Preferred contact method: ${lead.method}\n` +
-            "Consent to be contacted: YES (ticked by visitor)\n" +
-            "No health details collected at this stage.",
-        }),
-      });
-      if (!res.ok) throw new Error("send failed");
-      try {
-        // Pre-fills name / number / method on /lose-weight. Contains no health data.
-        sessionStorage.setItem("wc4a_wl_lead", JSON.stringify({ name: lead.name.trim(), mobile: lead.mobile.trim(), method: lead.method, email: lead.method === "Email" ? lead.email.trim() : "" }));
-      } catch { /* storage unavailable — form just starts empty */ }
-      setStep(2);
-    } catch {
-      showToast("Could not save your details. Please try again or call +91 90257 86467", "error");
-    } finally {
-      setSending(false);
-    }
-  };
 
   const calculate = (e) => {
     e.preventDefault();
     const er = {};
-    let hCm;
-    if (unit === "cm") {
-      hCm = parseFloat(m.cm);
-    } else {
-      hCm = (parseFloat(m.ft || 0) * 12 + parseFloat(m.inch || 0)) * 2.54;
-    }
+    const hCm = unit === "cm" ? parseFloat(m.cm) : (parseFloat(m.ft || 0) * 12 + parseFloat(m.inch || 0)) * 2.54;
     const kg = parseFloat(m.kg);
     if (!(hCm >= 90 && hCm <= 250)) er[unit === "cm" ? "cm" : "ft"] = "Enter a height between 90 and 250 cm";
     if (!(kg >= 20 && kg <= 350)) er.kg = "Enter a weight between 20 and 350 kg";
     if (Object.keys(er).length) { setErrs(er); return; }
-    const value = kg / Math.pow(hCm / 100, 2);
-    const hm = hCm / 100;
-    setBmi(Math.round(value * 10) / 10);
-    setM((p) => ({ ...p, lo: Math.round(18.5 * hm * hm * 10) / 10, hi: Math.round(24.9 * hm * hm * 10) / 10 }));
-    setStep(3);
+    const bmi = Math.round((kg / Math.pow(hCm / 100, 2)) * 10) / 10;
+    // Client formula: ideal body weight (kg) = height (cm) - 100
+    const ideal = Math.round(hCm - 100);
+    setRes({ bmi, hCm: Math.round(hCm), kg, ideal });
+    setAnimate(false);
     setTimeout(() => setAnimate(true), 150);
   };
 
-  const zone = bmi != null ? zoneFor(bmi) : null;
-  const wtDiff = zone && bmi != null ? (() => {
-    const kg = parseFloat(m.kg);
-    if (bmi >= 25) return `That is about ${(kg - m.hi).toFixed(1)} kg above the top of your healthy range.`;
-    if (bmi < 18.5) return `That is about ${(m.lo - kg).toFixed(1)} kg below the bottom of your healthy range.`;
-    return "You are within your healthy weight range. Keep it up!";
-  })() : "";
+  const zone = res ? zoneFor(res.bmi) : null;
+  const diff = res ? Math.round((res.kg - res.ideal) * 10) / 10 : 0;
 
   return (
     <div className="iw-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="iw-modal" role="dialog" aria-modal="true" aria-labelledby="iw-title">
         <button className="iw-x" onClick={onClose} aria-label="Close">×</button>
 
-        {step === 1 && (
+        {!res && (
           <>
             <div className="iw-head">
               <h2 id="iw-title">Find your ideal body weight</h2>
-              <p>Tell us who you are and how to reach you, then you can see your result straight away.</p>
-            </div>
-            <form className="iw-body" onSubmit={submitLead} noValidate>
-              <div className="iw-row">
-                <label className="iw-lbl" htmlFor="iw-name">Your name *</label>
-                <input ref={firstRef} id="iw-name" className={`iw-inp${errs.name ? " err" : ""}`} value={lead.name} onChange={(e) => setL("name", e.target.value)} placeholder="Full name" autoComplete="name" />
-                {errs.name && <p className="iw-err">⚠ {errs.name}</p>}
-              </div>
-              <div className="iw-row">
-                <label className="iw-lbl" htmlFor="iw-mobile">Contact number *</label>
-                <input id="iw-mobile" type="tel" className={`iw-inp${errs.mobile ? " err" : ""}`} value={lead.mobile} onChange={(e) => setL("mobile", e.target.value)} placeholder="+91 90000 00000" autoComplete="tel" />
-                {errs.mobile && <p className="iw-err">⚠ {errs.mobile}</p>}
-              </div>
-              <div className="iw-row">
-                <span className="iw-lbl">Preferred contact method *</span>
-                <div className="iw-chips" role="radiogroup" aria-label="Preferred contact method">
-                  {CONTACT_METHODS.map((c) => (
-                    <button type="button" key={c} role="radio" aria-checked={lead.method === c}
-                      className={`iw-chip${lead.method === c ? " on" : ""}`} onClick={() => setL("method", c)}>{c}</button>
-                  ))}
-                </div>
-                {errs.method && <p className="iw-err">⚠ {errs.method}</p>}
-              </div>
-              {lead.method === "Email" && (
-                <div className="iw-row">
-                  <label className="iw-lbl" htmlFor="iw-email">Email address *</label>
-                  <input id="iw-email" type="email" className={`iw-inp${errs.email ? " err" : ""}`} value={lead.email} onChange={(e) => setL("email", e.target.value)} placeholder="you@example.com" autoComplete="email" />
-                  {errs.email && <p className="iw-err">⚠ {errs.email}</p>}
-                </div>
-              )}
-              <div className="iw-row">
-                <label className="iw-consent">
-                  <input type="checkbox" checked={lead.consent} onChange={(e) => setL("consent", e.target.checked)} />
-                  <span>I agree that We Care 4 'all' may contact me using the details above about weight management and related healthcare services.</span>
-                </label>
-                {errs.consent && <p className="iw-err">⚠ {errs.consent}</p>}
-              </div>
-              <button className="iw-btn" type="submit" disabled={sending}>{sending ? "Please wait…" : "Continue →"}</button>
-              <p className="iw-note">🔒 We only ask for contact details here. Health details such as medical history are requested later, in a separate secure form, and only if you choose to continue.</p>
-            </form>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <div className="iw-head">
-              <h2 id="iw-title">Your height and weight</h2>
-              <p>Used only to calculate your result on this screen. These two numbers are not sent or stored.</p>
+              <p>Enter your height and weight to see your result instantly. Nothing is saved or sent.</p>
             </div>
             <form className="iw-body" onSubmit={calculate} noValidate>
               <div className="iw-seg" role="group" aria-label="Height unit">
@@ -301,14 +185,14 @@ function Calculator({ onClose }) {
                 {unit === "cm" ? (
                   <div className="iw-row">
                     <label className="iw-lbl" htmlFor="iw-cm">Height (cm) *</label>
-                    <input id="iw-cm" inputMode="decimal" className={`iw-inp${errs.cm ? " err" : ""}`} value={m.cm} onChange={(e) => setMeas("cm", e.target.value)} placeholder="e.g. 165" />
+                    <input ref={firstRef} id="iw-cm" inputMode="decimal" className={`iw-inp${errs.cm ? " err" : ""}`} value={m.cm} onChange={(e) => setMeas("cm", e.target.value)} placeholder="e.g. 165" />
                     {errs.cm && <p className="iw-err">⚠ {errs.cm}</p>}
                   </div>
                 ) : (
                   <div className="iw-row">
                     <label className="iw-lbl" htmlFor="iw-ft">Height (ft / in) *</label>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <input id="iw-ft" inputMode="numeric" className={`iw-inp${errs.ft ? " err" : ""}`} value={m.ft} onChange={(e) => setMeas("ft", e.target.value)} placeholder="ft" />
+                      <input ref={firstRef} id="iw-ft" inputMode="numeric" className={`iw-inp${errs.ft ? " err" : ""}`} value={m.ft} onChange={(e) => setMeas("ft", e.target.value)} placeholder="ft" />
                       <input aria-label="Inches" inputMode="decimal" className={`iw-inp${errs.ft ? " err" : ""}`} value={m.inch} onChange={(e) => setMeas("inch", e.target.value)} placeholder="in" />
                     </div>
                     {errs.ft && <p className="iw-err">⚠ {errs.ft}</p>}
@@ -325,15 +209,15 @@ function Calculator({ onClose }) {
           </>
         )}
 
-        {step === 3 && zone && (
+        {res && zone && (
           <div className="iw-body iw-result" style={{ paddingTop: 30 }}>
             <p className="iw-bmi-cap">YOUR BODY MASS INDEX</p>
             <p className="iw-bmi-num" style={{ color: zone.color }}>{shown.toFixed(1)}</p>
             {animate && <span className="iw-cat" style={{ background: zone.color, color: zone.key === "over" ? "#422006" : "#fff" }}>{zone.label}</span>}
             {animate && <p className="iw-tip">{zone.tip}</p>}
 
-            <div className="iw-scale" aria-label={`BMI ${bmi}, ${zone.label}`}>
-              <div className="iw-marker" style={{ left: `${animate ? pct(bmi) : 0}%` }} />
+            <div className="iw-scale" aria-label={`BMI ${res.bmi}, ${zone.label}`}>
+              <div className="iw-marker" style={{ left: `${animate ? pct(res.bmi) : 0}%` }} />
               <div className={`iw-bar${animate ? " dim" : ""}`}>
                 {ZONES.map((z) => {
                   const lo = Math.max(SCALE_MIN, z.from || SCALE_MIN);
@@ -351,17 +235,20 @@ function Calculator({ onClose }) {
             </div>
 
             <div className="iw-ideal">
-              <strong>Your ideal weight range: {m.lo} – {m.hi} kg</strong><br />
-              {wtDiff}
+              <strong>Your ideal weight: {res.ideal} kg</strong>
+              <span style={{ opacity: .8 }}> (height {res.hCm} cm − 100)</span><br />
+              {diff > 0 && <>You are about <strong>{diff} kg</strong> above your ideal weight.</>}
+              {diff < 0 && <>You are about <strong>{Math.abs(diff)} kg</strong> below your ideal weight.</>}
+              {diff === 0 && <>You are right at your ideal weight. Keep it up!</>}
             </div>
 
             <div className="iw-lose">
               <button className="iw-lose-btn" onClick={() => { onClose(); navigate("/lose-weight"); }}>
-                ⚖️ Want to lose weight? Start here →
+                ⚖️ Know how to lose weight →
               </button>
             </div>
-            <p className="iw-note">BMI is a screening measure, not a diagnosis. It does not account for muscle, age or body shape, and health risks can begin at a lower BMI in South Asian adults. A doctor can tell you what it means for you.</p>
-            <button className="iw-btn ghost" style={{ marginTop: 12 }} onClick={() => { setBmi(null); setAnimate(false); setStep(2); }}>Recalculate</button>
+            <p className="iw-note">The scale uses BMI, a screening measure rather than a diagnosis. It does not account for muscle, age or body shape, and health risks can begin at a lower BMI in South Asian adults. A doctor can tell you what it means for you.</p>
+            <button className="iw-btn ghost" style={{ marginTop: 12 }} onClick={() => { setRes(null); setAnimate(false); }}>Recalculate</button>
           </div>
         )}
       </div>
