@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../components/Toast";
 import { Link } from "react-router-dom";
-import DataConsent from "../../components/DataConsent";
+import { DataNotice } from "../../components/DataConsent";
+import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import { PRIVACY_CONTACT as PC } from "../../config/privacyContact";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { authAPI } from "../../services/api";
@@ -42,13 +43,14 @@ function ContactForm(){
   const { t } = useTranslation();
   const SUBJECTS = t("contactPage.form.subjects", { returnObjects: true });
   const [form,setForm]=useState({full_name:"",email:"",mobile:"",subject:"",message:""});
-  const [consent,setConsent]=useState(false);
+  const { ask, policyModal } = usePolicyConsent();
   const [errors,setErrors]=useState({});
   const [loading,setLoading]=useState(false);
   const [done,setDone]=useState(false);
-  const validate=()=>{const e={};if(!form.full_name.trim())e.full_name=t("contactPage.form.errors.name");if(!/\S+@\S+\.\S+/.test(form.email))e.email=t("contactPage.form.errors.email");if(!form.mobile.trim())e.mobile=t("contactPage.form.errors.mobile");if(!form.subject)e.subject=t("contactPage.form.errors.subject");if(form.message.trim().length<10)e.message=t("contactPage.form.errors.message");if(!consent)e.consent="Please tick the consent box to continue";return e;};
+  const validate=()=>{const e={};if(!form.full_name.trim())e.full_name=t("contactPage.form.errors.name");if(!/\S+@\S+\.\S+/.test(form.email))e.email=t("contactPage.form.errors.email");if(!form.mobile.trim())e.mobile=t("contactPage.form.errors.mobile");if(!form.subject)e.subject=t("contactPage.form.errors.subject");if(form.message.trim().length<10)e.message=t("contactPage.form.errors.message");return e;};
   const handleChange=e=>{const{name,value}=e.target;setForm(p=>({...p,[name]:value}));if(errors[name])setErrors(p=>({...p,[name]:""}));};
-  const handleSubmit=async e=>{e.preventDefault();const errs=validate();if(Object.keys(errs).length){setErrors(errs);return;}setLoading(true);try {
+  const handleSubmit=async e=>{e.preventDefault();const errs=validate();if(Object.keys(errs).length){setErrors(errs);return;}ask(send);};
+  const send=async()=>{setLoading(true);try {
   const res = await fetch(
     (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1")
     + "/auth/contact",
@@ -60,7 +62,7 @@ function ContactForm(){
         email:     form.email,
         mobile:    form.mobile,
         subject:   form.subject,
-        message:   form.message,
+        message:   form.message + "\n\n" + policyAcceptedLine(),
       }),
     }
   );
@@ -75,7 +77,7 @@ function ContactForm(){
       <div style={{width:"68px",height:"68px",background:"#dcfce7",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px",fontSize:"30px"}}>✅</div>
       <h3 style={{fontSize:"24px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"8px"}}>{t("contactPage.form.successTitle")}</h3>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",color:"var(--wc-muted)",marginBottom:"22px"}}>{t("contactPage.form.successSub")}</p>
-      <button onClick={()=>{setDone(false);setForm({full_name:"",email:"",mobile:"",subject:"",message:""});setConsent(false);}} style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",fontWeight:"600",color:"var(--wc-green)",background:"transparent",border:"1.5px solid var(--wc-green)",padding:"10px 22px",borderRadius:"8px",cursor:"pointer"}}>{t("contactPage.form.sendAnother")}</button>
+      <button onClick={()=>{setDone(false);setForm({full_name:"",email:"",mobile:"",subject:"",message:""});}} style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",fontWeight:"600",color:"var(--wc-green)",background:"transparent",border:"1.5px solid var(--wc-green)",padding:"10px 22px",borderRadius:"8px",cursor:"pointer"}}>{t("contactPage.form.sendAnother")}</button>
     </div>
   );
   return(
@@ -105,7 +107,8 @@ function ContactForm(){
           </div>
         </div>
       </div>
-      <DataConsent checked={consent} onChange={(v)=>{setConsent(v);if(errors.consent)setErrors(p=>({...p,consent:""}));}} error={errors.consent} />
+      <DataNotice />
+      {policyModal}
       <div style={{height:"14px"}}/>
       <button type="submit" disabled={loading} style={{width:"100%",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",padding:"14px",borderRadius:"10px",border:"none",cursor:loading?"not-allowed":"pointer",opacity:loading?0.7:1,display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",boxShadow:"0 4px 16px rgba(91,158,50,.35)"}}>
         {loading?<><span className="spinner"/>{t("contactPage.form.sending")}</>:t("contactPage.form.send")}

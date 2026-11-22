@@ -21,10 +21,10 @@
  *     required to submit.
  */
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { DataNotice } from "../../components/DataConsent";
+import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -129,7 +129,7 @@ const PATHS = [
 const EMPTY = {
   approach: "", goal: "", journey: "",
   name: "", mobile: "", method: "", email: "", consent: false,
-  age_range: "", height: "", weight: "", history: "", health_consent: false,
+  age_range: "", height: "", weight: "", history: "",
 };
 
 function RadioGroup({ name, options, value, onChange }) {
@@ -147,6 +147,7 @@ function IntakeForm({ approach, setApproach }) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [showHealth, setShowHealth] = useState(false);
+  const { ask, policyModal } = usePolicyConsent();
 
   // A path card above sets the approach — keep the form in sync.
   useEffect(() => { if (approach) setF((p) => ({ ...p, approach })); }, [approach]);
@@ -168,9 +169,11 @@ function IntakeForm({ approach, setApproach }) {
     if (!f.method) er.method = "Choose a contact method";
     if (f.method === "Email" && !/\S+@\S+\.\S+/.test(f.email)) er.email = "Valid email required";
     if (!f.consent) er.consent = "Consent to be contacted is required";
-    if (healthFilled && !f.health_consent) er.health_consent = "Please tick the health-information consent, or clear the health details";
     if (Object.keys(er).length) { setErrs(er); return; }
+    ask(send);
+  };
 
+  const send = async () => {
     setLoading(true);
     try {
       const lines = [
@@ -179,11 +182,12 @@ function IntakeForm({ approach, setApproach }) {
         `Stage of journey: ${f.journey || "Not answered"}`,
         `Preferred contact method: ${f.method}`,
         "Consent to be contacted: YES",
+        policyAcceptedLine(),
       ];
       if (healthFilled) {
         lines.push(
           "",
-          "SECURE INTAKE (optional, shared with separate consent: YES)",
+          "SECURE INTAKE (optional, shared after reading and accepting the Privacy Policy)",
           `Age range: ${f.age_range || "-"}`,
           `Height: ${f.height.trim() || "-"}`,
           `Weight: ${f.weight.trim() || "-"}`,
@@ -311,16 +315,15 @@ function IntakeForm({ approach, setApproach }) {
                   placeholder="Existing conditions, medicines, previous weight-loss attempts or surgeries" />
               </div>
             </div>
-            <label className="lw-opt" style={{ marginTop: 14 }}>
-              <input type="checkbox" checked={f.health_consent} onChange={(e) => set("health_consent", e.target.checked)} />
-              <span>I consent to We Care 4 'all' collecting and using the health information I have entered above, only to guide me on weight-management options, as described in the <Link to="/privacy" style={{ color: "var(--wc-green)", fontWeight: 600 }}>Privacy Policy</Link>.</span>
-            </label>
-            {errs.health_consent && <p className="lw-err">⚠ {errs.health_consent}</p>}
+            <p style={{ fontSize: 12.5, color: "#64748b", lineHeight: 1.6, margin: "12px 0 0" }}>
+              Health details you enter here are covered by the Privacy Policy you will be asked to read and accept when you press the button below.
+            </p>
           </div>
         )}
       </div>
 
       <DataNotice health={showHealth || healthFilled} />
+      {policyModal}
 
       <button type="submit" disabled={loading} className="lw-btn" style={{ marginTop: 22 }}>
         {loading ? "Sending…" : "Start my weight-management journey →"}

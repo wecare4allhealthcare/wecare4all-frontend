@@ -1,13 +1,14 @@
 /**
  * DataConsent.jsx — DPDP Act, 2023 notice + consent (Nov 2026, admin request).
  *
- *  <DataNotice />        itemised notice only (what / who / your rights)
- *  <DataConsent ... />   the notice PLUS an UN-TICKED checkbox, placed
- *                        directly above a form's submit button.
+ *  <DataNotice />   short itemised notice (what / who / your rights) shown
+ *                   directly above a form's submit button.
  *
- * Rules followed: the checkbox is never pre-ticked, it is one purpose only
- * (marketing is never bundled into it), and the notice is shown on the form
- * itself rather than behind a footer link.
+ * Nov 2026: the consent TICK-BOX was replaced by a pop-up that shows the
+ * full Privacy Policy and makes the visitor scroll to the end and press
+ * "I Agree & Continue" (see PolicyConsentModal.jsx). So this component is
+ * now only the short notice; the line below tells the visitor what happens
+ * when they press Submit. Marketing consent is never bundled in.
  */
 import { Link } from "react-router-dom";
 
@@ -33,19 +34,9 @@ export function DataNotice({ health = true }) {
         <Link to="/data-request" style={{ color: "var(--wc-green)", fontWeight: 600 }}>Data Request page</Link> or our Grievance Officer. Full details in the{" "}
         <Link to="/privacy" style={{ color: "var(--wc-green)", fontWeight: 600 }}>Privacy Policy</Link>.
       </p>
-    </div>
-  );
-}
-
-export default function DataConsent({ checked, onChange, error, label, health = true }) {
-  return (
-    <div>
-      <DataNotice health={health} />
-      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "'Inter',sans-serif", fontSize: 13, color: "#374151", lineHeight: 1.6, cursor: "pointer", marginTop: 12 }}>
-        <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 4, flexShrink: 0 }} />
-        <span>{label || "I have read this notice and consent to We Care 4 'all' processing the information I enter here to arrange the service I have requested. *"}</span>
-      </label>
-      {error && <p style={{ color: "#ef4444", fontSize: 11.5, margin: "4px 0 0" }}>⚠ {error}</p>}
+      <p style={{ margin: "8px 0 0", fontWeight: 600, color: "var(--wc-navy)" }}>
+        When you press Submit, you will be shown the full Privacy Policy to read and accept before your request is sent.
+      </p>
     </div>
   );
 }

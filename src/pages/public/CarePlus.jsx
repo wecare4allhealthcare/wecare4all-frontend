@@ -24,7 +24,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
-import DataConsent from "../../components/DataConsent";
+import { DataNotice } from "../../components/DataConsent";
+import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -190,7 +191,7 @@ const EMPTY_FORM = {
   living: "", mobility: "",
   interests: [], hobbies: "", kind: "", language: "", extra: "",
   conditions: "", requirements: "",
-  confirm: false, consent: false,
+  confirm: false,
 };
 
 const cpErr = (m) => (m ? <p style={{ color: "#ef4444", fontSize: "11px", marginTop: "4px" }}>⚠ {m}</p> : null);
@@ -230,6 +231,7 @@ function ServiceRequestForm() {
   const toggle = (k, v) => setForm((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
   const onText = (e) => set(e.target.name, e.target.value);
 
+  const { ask, policyModal } = usePolicyConsent();
   const companion = form.services.includes("Companion Support");
   const nHealth = companion ? 9 : 4;
   const nConfirm = companion ? 10 : 5;
@@ -246,7 +248,6 @@ function ServiceRequestForm() {
     if (form.email.trim() && !/\S+@\S+\.\S+/.test(form.email)) e.email = "Enter a valid email or leave blank";
     if (!form.mobility) e.mobility = "Please select a mobility status";
     if (!form.confirm) e.confirm = "Please confirm the information is accurate";
-    if (!form.consent) e.consent = "Consent to handle personal and health information is required";
     return e;
   };
 
@@ -258,6 +259,10 @@ function ServiceRequestForm() {
       showToast("Please complete the fields marked *", "error");
       return;
     }
+    ask(send);
+  };
+
+  const send = async () => {
     setLoading(true);
     const f = form;
     const dash = (v) => (Array.isArray(v) ? (v.length ? v.join("; ") : "-") : (String(v || "").trim() || "-"));
@@ -301,7 +306,7 @@ function ServiceRequestForm() {
       "",
       `${nConfirm}. CONFIRMATION`,
       "Information confirmed accurate and applicant authorised to share it: YES",
-      "Separate consent for handling personal and health information: YES",
+      policyAcceptedLine(),
     );
     try {
       const res = await fetch(`${API}/auth/contact`, {
@@ -422,8 +427,8 @@ function ServiceRequestForm() {
         <span>I confirm that the information provided is accurate to the best of my knowledge and that I am authorised to share these details for the purpose of assessing and arranging care.</span>
       </label>
       {cpErr(errors.confirm)}
-      <DataConsent checked={form.consent} onChange={(v) => set("consent", v)} error={errors.consent}
-        label="I have read this notice and give my separate consent for We Care 4 'all' to collect and handle the personal and health information in this form to assess and arrange care. *" />
+      <DataNotice />
+      {policyModal}
 
       <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "12.5px", color: "#64748b", lineHeight: 1.7, margin: "16px 0 0", background: "var(--wc-warm-white)", border: "1px solid var(--wc-border)", borderRadius: "10px", padding: "12px 14px" }}>
         <strong>Note:</strong> This is a preliminary service-request form, not a clinical assessment or booking confirmation. Our team will review the details, clarify care requirements and confirm availability and suitability before assigning a caregiver.

@@ -683,11 +683,11 @@ function Hero() {
         </W>
       </div>
 
-      <div className="wave-bot">
-        <svg viewBox="0 0 1440 60" xmlns="http://www.w3.org/2000/svg" style={{ display:"block",width:"100%" }}>
-          <path d="M0,44 C360,80 1080,10 1440,44 L1440,60 L0,60 Z" fill="#f0f6fc"/>
-        </svg>
-      </div>
+      {/* Nov 2026 (admin: "do we need that gap between the ideal body weight
+          banner and the video?"): the light curved wave that used to sit at
+          the bottom of the hero was removed. It was designed to blend into a
+          light section, but the dark Ideal Body Weight banner now follows
+          directly, so the wave only showed up as a pale gap. */}
       {showRoleModal && (
         <RoleModal
           show={true}
