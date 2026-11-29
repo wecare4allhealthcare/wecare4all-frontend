@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import CertificateLink, { isCertShown } from "./CertificateViewer";
+import CertificateLink, { isCertShown, useCertText } from "./CertificateViewer";
 import { ISO_CERT, EURO_CERT } from "../config/certificates";
 
 const TXT = {
@@ -156,6 +156,7 @@ export default function IsoBadge({ variant = "footer" }) {
 
   // footer (trust bar)
   return (
+    <div>
     <CertificateLink ariaLabel={`${txt.view} - ${ISO_CERT.standard}`}
       style={{ ...reset, background: "none", padding: 0, display: "flex", alignItems: "center", gap: "14px" }}>
       <span style={{ width: "64px", height: "64px", background: "#fff", borderRadius: "10px", display: "flex",
@@ -170,6 +171,40 @@ export default function IsoBadge({ variant = "footer" }) {
         </span>
       </span>
     </CertificateLink>
+    <div style={{ marginLeft: "78px" }}>
+      <CertMeta cert={ISO_CERT} />
+      <VerifyLine cert={ISO_CERT} />
+    </div>
+    </div>
+  );
+}
+
+/**
+ * Visible "Certificate No. ... | Date of issue ..." line: what a visitor needs to
+ * check the certificate on the verification site. Renders nothing until filled.
+ */
+export function CertMeta({ cert = ISO_CERT, style }) {
+  const txt = useCertText();
+  if (!cert || (!cert.certNo && !cert.issuedOn)) return null;
+  const parts = [
+    cert.certNo && `${txt.certNo} ${cert.certNo}`,
+    cert.issuedOn && `${txt.issuedOn}: ${cert.issuedOn}`,
+  ].filter(Boolean);
+  return <p style={{ margin: "3px 0 0", fontSize: "11.5px", color: "rgba(255,255,255,.82)", lineHeight: 1.5, ...style }}>{parts.join("  |  ")}</p>;
+}
+
+/** Visible link to the verification site, e.g. "Verify: www.iafcertsearch.org". */
+export function VerifyLine({ cert = ISO_CERT, style }) {
+  const txt = useCertText();
+  if (!cert?.verifyUrl) return null;
+  return (
+    <p style={{ margin: "3px 0 0", fontSize: "11.5px", color: "rgba(255,255,255,.82)", ...style }}>
+      {txt.verifyShort}:{" "}
+      <a href={cert.verifyUrl} target="_blank" rel="noopener noreferrer"
+        style={{ color: "var(--wc-green-lighter)", fontWeight: 600, textDecoration: "underline" }}>
+        {cert.verifyLabel || cert.verifyUrl.replace(/^https?:\/\//, "")}
+      </a>
+    </p>
   );
 }
 

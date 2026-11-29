@@ -15,7 +15,11 @@ const TXT = {
     scope: "Scope",
     issuedBy: "Issued by",
     certNo: "Certificate No.",
+    issuedOn: "Date of issue",
     validUntil: "Valid until",
+    verifyTitle: "Verify this certificate online",
+    verifyNote: "To check it, enter the Certificate No. and Date of issue shown above.",
+    verifyShort: "Verify",
     certifiedBy: "Certification details",
     verify: "Verify this certificate on IAF CertSearch",
     visit: "Visit website",
@@ -30,7 +34,11 @@ const TXT = {
     scope: "நோக்கம்",
     issuedBy: "வழங்கியது",
     certNo: "சான்றிதழ் எண்",
+    issuedOn: "வழங்கிய தேதி",
     validUntil: "செல்லுபடியாகும் நாள்",
+    verifyTitle: "இந்தச் சான்றிதழை இணையத்தில் சரிபார்க்க",
+    verifyNote: "சரிபார்க்க, மேலே உள்ள சான்றிதழ் எண்ணையும் வழங்கிய தேதியையும் உள்ளிடவும்.",
+    verifyShort: "சரிபார்க்க",
     certifiedBy: "சான்றிதழ் விவரங்கள்",
     verify: "IAF CertSearch-ல் இந்தச் சான்றிதழைச் சரிபார்க்க",
     visit: "இணையதளம்",
@@ -41,7 +49,7 @@ const TXT = {
 /** A certificate is shown when it is not switched off and has a PDF, an image or certification bodies to show. */
 export function isCertShown(c) {
   if (!c || c.show === false) return false;
-  return Boolean(c.file || c.preview || (c.bodies || []).length > 0);
+  return Boolean(c.file || c.preview || c.verifyUrl || (c.bodies || []).length > 0);
 }
 
 export function useCertText() {
@@ -117,7 +125,7 @@ export default function CertificateLink({ children, className, style, ariaLabel,
   const label = ariaLabel || `${txt.view} - ${c.standard}`;
 
   // Nothing to show in a viewer: plain link, opens the PDF in a new tab.
-  if (!imgSrc && bodies.length === 0 && !certSearch) {
+  if (!imgSrc && bodies.length === 0 && !certSearch && !c.verifyUrl) {
     return (
       <a href={file} target="_blank" rel="noopener noreferrer"
         className={className} style={style} aria-label={label}>
@@ -130,6 +138,7 @@ export default function CertificateLink({ children, className, style, ariaLabel,
     c.scope && [txt.scope, c.scope],
     c.issuer && [txt.issuedBy, c.issuer],
     c.certNo && [txt.certNo, c.certNo],
+    c.issuedOn && [txt.issuedOn, c.issuedOn],
     c.validUntil && [txt.validUntil, c.validUntil],
   ].filter(Boolean);
 
@@ -181,6 +190,16 @@ export default function CertificateLink({ children, className, style, ariaLabel,
                     <BodyCard key={b.key || b.name} body={b} roleLabel={txt.roles[b.key] || ""} visit={txt.visit} />
                   ))}
                 </div>
+              </div>
+            )}
+            {c.verifyUrl && (
+              <div style={{ marginTop: "14px", padding: "12px 14px", background: "#f0fdf4", border: "1px solid #86efac", borderRadius: "10px" }}>
+                <p style={{ margin: "0 0 4px", fontSize: "12px", fontWeight: 700, color: "var(--wc-navy)" }}>{txt.verifyTitle}</p>
+                <a href={c.verifyUrl} target="_blank" rel="noopener noreferrer"
+                  style={{ fontSize: "14px", fontWeight: 700, color: "var(--wc-green-dark)", wordBreak: "break-all" }}>
+                  {c.verifyLabel || c.verifyUrl.replace(/^https?:\/\//, "")} →
+                </a>
+                <p style={{ margin: "6px 0 0", fontSize: "12px", color: "#475569", lineHeight: 1.5 }}>{txt.verifyNote}</p>
               </div>
             )}
             {certSearch && (

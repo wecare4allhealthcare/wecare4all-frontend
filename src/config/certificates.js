@@ -26,20 +26,28 @@
  *              certificate on iafcertsearch.org and `image` with the mark image
  *              IAF/QRO provides - use it unaltered, it must link to the database.
  *              Nothing is shown until `url` is filled.
- *  issuer / certNo / validUntil : optional extra rows (shown only if filled).
+ *  issuer / certNo / issuedOn / validUntil : extra rows (shown only if filled).
+ *              certNo + issuedOn are what a visitor needs to check the certificate on the
+ *              verification site, so they are also shown under the footer badges.
+ *  verifyUrl / verifyLabel : where the certificate can be checked online; the link text
+ *              shown is `verifyLabel` (keep it the SAME domain as the link).
  *  logo      : optional badge-tile mark for the ISO badge.
  */
 export const ISO_CERT = {
   show: true,
-  file: "",                       // e.g. "/assets/certificates/iso-9001-certificate.pdf" once the PDF is added
+  file: "/assets/certificates/iso-certificate.pdf",
   preview: "",
   logo: "",
   standard: "ISO 9001:2015",
   scope: "",
   badgeLine: "Quality Research Organization",
   issuer: "",
-  certNo: "",
-  validUntil: "",
+  // Taken from the certificate PDF (Date of Certification / Expiry / Certificate Number).
+  certNo: "3050261005119Q",
+  issuedOn: "5 October 2026",
+  validUntil: "4 October 2029",
+  verifyUrl: "https://www.iafcertsearch.org",
+  verifyLabel: "www.iafcertsearch.org",
   certSearch: { image: "/assets/img/logo/iaf_certsearch.webp", url: "" },
   bodies: [
     { key: "certification", short: "QRO", name: "QRO Certification LLP", logo: "/assets/img/logo/qro_logo.webp", url: "" },
@@ -58,8 +66,13 @@ export const EURO_CERT = {
   // Line under "Euro Cert International Certified" in the footer badge.
   descriptor: "ISO 7101:2023 Healthcare Quality Management",
   issuer: "",
+  // TODO (admin): fill these two from the ISO 7101:2023 certificate. They appear in the
+  // certificate pop-up and under the footer badge as soon as they are filled.
   certNo: "",
+  issuedOn: "",
   validUntil: "",
+  verifyUrl: "https://eurocertverify.com",
+  verifyLabel: "eurocertverify.com",
   certSearch: { image: "", url: "" },
   bodies: [
     { key: "certification", short: "EURO CERT", name: "Euro Cert Inspection Limited, UK", logo: "/assets/img/logo/euro_logo.jpeg", url: "" },

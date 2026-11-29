@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import IsoBadge, { EuroCertLink } from "./IsoBadge";
+import IsoBadge, { EuroCertLink, CertMeta, VerifyLine } from "./IsoBadge";
 import { EURO_CERT } from "../config/certificates";
 // public: true  → accessible without login, matches an actual public route
 // public: false → requires login; ProtectedRoute (role) decides the rest
@@ -228,6 +228,8 @@ export default function Footer() {
             <div>
               <p style={{color:"#fff",fontSize:"13px",fontWeight:"700",margin:0}}>Euro Cert International Certified</p>
               <p style={{color:"var(--wc-green-lighter)",fontSize:"12px",margin:"2px 0 0"}}>✓ {EURO_CERT.descriptor} — Verified Annually</p>
+              <CertMeta cert={EURO_CERT} />
+              <VerifyLine cert={EURO_CERT} />
               <EuroCertLink style={{display:"inline-block",marginTop:"4px",background:"none",border:"none",padding:0,cursor:"pointer",color:"#fff",fontSize:"12px",fontWeight:600,textDecoration:"underline",fontFamily:"inherit"}} />
             </div>
           </div>
