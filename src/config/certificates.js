@@ -58,7 +58,7 @@ export const ISO_CERT = {
 
 export const EURO_CERT = {
   show: true,
-  file: "/assets/certificates/iso-7101-certificate.pdf",
+  file: "/assets/certificates/euro-certificate.pdf",
   preview: "",
   logo: "/assets/img/logo/euro_logo.jpeg",
   standard: "ISO 7101:2023",
@@ -68,8 +68,8 @@ export const EURO_CERT = {
   issuer: "",
   // TODO (admin): fill these two from the ISO 7101:2023 certificate. They appear in the
   // certificate pop-up and under the footer badge as soon as they are filled.
-  certNo: "3050261005119Q",
-  issuedOn: "5th October 2026",
+  certNo: "2026040213",
+  issuedOn: "2nd April 2026",
   validUntil: "",
   verifyUrl: "https://eurocertverify.com",
   verifyLabel: "eurocertverify.com",
