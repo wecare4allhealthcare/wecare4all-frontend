@@ -109,7 +109,7 @@ export default function FloatingAd() {
           <span style={{ position:"absolute", bottom:"6px", left:"8px",
             fontFamily:"'Inter',sans-serif", fontSize:"9px", fontWeight:"700",
             padding:"2px 8px", borderRadius:"4px", background: accentBg, color:"#fff" }}>
-            {isStrat ? "⭐ Featured Partner" : "🚀 Growth Partner"}
+            Partner Hospital
           </span>
         </div>
         <div style={{ padding:"12px 14px" }}>

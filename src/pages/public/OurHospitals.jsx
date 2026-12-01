@@ -201,17 +201,6 @@ function StrategicCard({ h, idx }) {
         backgroundPosition: "center", backgroundRepeat: "no-repeat"}}>
         <div style={{position:"absolute",inset:0,
           background:"linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.65) 100%)"}}/>
-        {/* Tier ribbon */}
-        <div style={{position:"absolute",top:0,left:0,
-          background:"linear-gradient(90deg,#1d4ed8,#3b82f6)",
-          padding:"6px 20px 6px 16px",borderBottomRightRadius:"16px",
-          display:"flex",alignItems:"center",gap:"6px"}}>
-          <span style={{fontSize:"14px"}}>⭐</span>
-          <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
-            fontWeight:"700",color:"#fff",letterSpacing:"0.5px"}}>
-            {t("ourHospitalsPage.strategicPartnerBadge")}
-          </span>
-        </div>
         {/* Accreditations top right */}
         {accrs.length > 0 && (
           <div style={{position:"absolute",top:"10px",right:"14px",
@@ -369,15 +358,6 @@ function GrowthCard({ h, idx }) {
         backgroundPosition: "center", backgroundRepeat: "no-repeat"}}>
         <div style={{position:"absolute",inset:0,
           background:"linear-gradient(180deg,rgba(0,0,0,.04) 0%,rgba(0,0,0,.55) 100%)"}}/>
-        {/* Ribbon */}
-        <div style={{position:"absolute",top:0,left:0,
-          background:"linear-gradient(90deg,var(--wc-green),var(--wc-green-light))",
-          padding:"5px 16px 5px 12px",borderBottomRightRadius:"12px"}}>
-          <span style={{fontFamily:"'Inter',sans-serif",fontSize:"10px",
-            fontWeight:"700",color:"#fff",letterSpacing:"0.5px"}}>
-            🚀 {t("ourHospitalsPage.growthPartnerBadge")}
-          </span>
-        </div>
         {/* Banner dots */}
         {banners.length > 1 && (
           <div style={{position:"absolute",bottom:"10px",right:"12px",display:"flex",gap:"5px"}}>
@@ -533,7 +513,9 @@ function EmptyState({ tab }) {
 export default function OurHospitals() {
   const { t } = useTranslation();
   const [hospitals, setHospitals] = useState(null);
-  const [tab, setTab] = useState("all");
+  // Nov 2026: tier tabs removed (tiers are not shown to visitors) — one list,
+  // ordered Strategic, then Growth, then Basic.
+  const tab = "all";
 
   useEffect(() => {
     document.title = "Our Partner Hospitals — We Care 4 'all'";
@@ -558,7 +540,7 @@ export default function OurHospitals() {
     <div className="oh" style={{background:"#f8faff",minHeight:"100vh"}}>
       <style>{CSS}</style>
       <SEO title="Our Partner Hospitals" path="/our-hospitals"
-        description="Browse our verified partner hospital network — Strategic, Growth, and Basic tier hospitals across India."/>
+        description="Browse our verified partner hospital network across India."/>
 
       {/* Hero */}
       <div className="oh-hero" style={{background:"linear-gradient(135deg,var(--wc-navy) 0%,var(--wc-navy-mid) 60%,#0a2840 100%)",
@@ -585,8 +567,6 @@ export default function OurHospitals() {
               marginTop:"28px",flexWrap:"wrap"}}>
               {[
                 { val:hospitals.length, label:t("ourHospitalsPage.statTotalHospitals") },
-                { val:strategic.length, label:t("ourHospitalsPage.statStrategicPartners") },
-                { val:growth.length,    label:t("ourHospitalsPage.statGrowthPartners")   },
               ].map((s,i)=>(
                 <div key={i} style={{background:"rgba(255,255,255,.10)",
                   borderRadius:"12px",padding:"12px 24px",backdropFilter:"blur(4px)",
@@ -605,30 +585,6 @@ export default function OurHospitals() {
         </div>
       </div>
 
-        {/* Sticky below the 72px navbar. (Aug 2026: was temporarily
-            108px while a top contact strip existed above the navbar —
-            removed in favor of a floating call button, see
-            CallFloatButton.jsx, so this is back to 72px.) */}
-        <div style={{background:"#fff",borderBottom:"1px solid #e8f0fb",
-        position:"sticky",top:"72px",zIndex:10}}>
-        <div className="oh-tabbar-wrap">
-        <div className="oh-tabbar" style={{maxWidth:"1200px",margin:"0 auto"}}>
-          {[
-            { id:"all",       label:`${t("ourHospitalsPage.tabAll")} (${(hospitals||[]).length})`       },
-            { id:"strategic", label:`⭐ ${t("ourHospitalsPage.tabStrategic")} (${strategic.length})`    },
-            { id:"growth",    label:`🚀 ${t("ourHospitalsPage.tabGrowth")} (${growth.length})`          },
-            { id:"basic",     label:`🌿 ${t("ourHospitalsPage.tabNetwork")} (${basic.length})`          },
-          ].map(t2=>(
-            <button key={t2.id} className={`oh-tab${tab===t2.id?" on":""}`}
-              onClick={()=>setTab(t2.id)}>
-              {t2.label}
-            </button>
-          ))}
-        </div>
-        <div className="oh-tabbar-fade"/>
-        </div>
-      </div>
-
       {/* Content */}
       <div className="oh-content-pad" style={{maxWidth:"1200px",margin:"0 auto",padding:"36px 24px 72px"}}>
 
@@ -643,14 +599,6 @@ export default function OurHospitals() {
             {/* Strategic */}
             {(tab==="all"||tab==="strategic") && strategic.length > 0 && (
               <div style={{marginBottom:"48px"}}>
-                {tab==="all" && (
-                  <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"20px"}}>
-                    <div style={{width:"3px",height:"24px",borderRadius:"2px",
-                      background:"linear-gradient(180deg,#1d4ed8,#3b82f6)"}}/>
-                    <h2 style={{fontFamily:"'Manrope',sans-serif",fontSize:"22px",
-                      fontWeight:"700",color:"var(--wc-navy)",margin:0}}>{t("ourHospitalsPage.sectionFeaturedStrategic")}</h2>
-                  </div>
-                )}
                 <div style={{display:"grid",gap:"28px"}}>
                   {strategic.map((h,i)=><StrategicCard key={h.id} h={h} idx={i}/>)}
                 </div>
@@ -660,14 +608,6 @@ export default function OurHospitals() {
             {/* Growth */}
             {(tab==="all"||tab==="growth") && growth.length > 0 && (
               <div style={{marginBottom:"48px"}}>
-                {tab==="all" && (
-                  <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"20px"}}>
-                    <div style={{width:"3px",height:"24px",borderRadius:"2px",
-                      background:"linear-gradient(180deg,var(--wc-green),var(--wc-green-light))"}}/>
-                    <h2 style={{fontFamily:"'Manrope',sans-serif",fontSize:"22px",
-                      fontWeight:"700",color:"var(--wc-navy)",margin:0}}>{t("ourHospitalsPage.sectionGrowthPartners")}</h2>
-                  </div>
-                )}
                 <div className="oh-growth-grid" style={{display:"grid",
                   gridTemplateColumns:"repeat(auto-fill,minmax(min(320px,100%),1fr))",gap:"22px"}}>
                   {growth.map((h,i)=><GrowthCard key={h.id} h={h} idx={i}/>)}
@@ -678,14 +618,6 @@ export default function OurHospitals() {
             {/* Basic */}
             {(tab==="all"||tab==="basic") && basic.length > 0 && (
               <div>
-                {tab==="all" && (
-                  <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"20px"}}>
-                    <div style={{width:"3px",height:"24px",borderRadius:"2px",
-                      background:"linear-gradient(180deg,var(--wc-muted),#6b7688)"}}/>
-                    <h2 style={{fontFamily:"'Manrope',sans-serif",fontSize:"22px",
-                      fontWeight:"700",color:"var(--wc-navy)",margin:0}}>{t("ourHospitalsPage.sectionNetworkHospitals")}</h2>
-                  </div>
-                )}
                 <div className="oh-basic-grid" style={{display:"grid",
                   gridTemplateColumns:"repeat(auto-fill,minmax(min(320px,100%),1fr))",gap:"12px"}}>
                   {basic.map((h,i)=><BasicCard key={h.id} h={h} idx={i}/>)}

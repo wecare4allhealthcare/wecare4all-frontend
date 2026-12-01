@@ -239,7 +239,8 @@ export default function HospitalProfile() {
                      : [];
 
   const tierColor = isStrat ? "#1d4ed8" : isGrowth ? "var(--wc-green)" : "var(--wc-muted)";
-  const tierLabel = isStrat ? "⭐ Strategic Partner" : isGrowth ? "🚀 Growth Partner" : "🌿 Network Hospital";
+  // Nov 2026: partnership tier is never shown to visitors (admin dashboard only).
+  const tierLabel = "Partner Hospital";
   const tierBg    = isStrat ? "linear-gradient(135deg,#1d4ed8,#3b82f6)"
                              : isGrowth ? "linear-gradient(135deg,var(--wc-green),var(--wc-green-light))"
                              : "linear-gradient(135deg,var(--wc-muted),#6b7688)";

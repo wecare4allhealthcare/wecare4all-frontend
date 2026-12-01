@@ -108,7 +108,7 @@ export function SidebarAd() {
             borderRadius:"6px",padding:"3px 10px"}}>
             <span style={{fontFamily:"'Inter',sans-serif",fontSize:"9.5px",
               fontWeight:"700",color:"#fff",letterSpacing:"0.5px"}}>
-              {isStrat ? "⭐ FEATURED" : "🚀 PARTNER"}
+              PARTNER
             </span>
           </div>
 
@@ -318,7 +318,7 @@ export function InlineAd({ hospitals, cycleIdx }) {
               <span style={{fontFamily:"'Inter',sans-serif",fontSize:"9.5px",
                 fontWeight:"700",padding:"2px 9px",borderRadius:"4px",
                 background: accentBg, color:"#fff",letterSpacing:"0.4px"}}>
-                {isStrat ? "⭐ Featured Partner" : "🚀 Growth Partner"}
+                Partner Hospital
               </span>
               {(h.accreditations||[]).slice(0,1).map((a,i) => (
                 <span key={i} style={{fontFamily:"'Inter',sans-serif",fontSize:"9.5px",

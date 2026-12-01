@@ -89,7 +89,7 @@ function HospitalCard({ h, delay }) {
           padding:"5px 14px 5px 12px",borderBottomRightRadius:"12px"}}>
           <span style={{fontFamily:"'Inter',sans-serif",fontSize:"10px",fontWeight:"700",
             color:"#fff",letterSpacing:"0.6px",textTransform:"uppercase"}}>
-            {isStrat ? "⭐ Featured Partner" : "🚀 Growth Partner"}
+            Partner Hospital
           </span>
         </div>
 

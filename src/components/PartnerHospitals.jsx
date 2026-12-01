@@ -145,7 +145,7 @@ function StrategicCard({ h }) {
         <div style={{position:"absolute",top:"18px",left:"18px",background:"linear-gradient(135deg,var(--wc-teal),#0ea5e9)",
           color:"#fff",fontSize:"11px",fontWeight:"700",padding:"5px 14px",borderRadius:"50px",
           letterSpacing:"0.5px",boxShadow:"0 4px 14px rgba(3,105,161,.4)"}}>
-          ⭐ FEATURED STRATEGIC PARTNER
+          PARTNER HOSPITAL
         </div>
         {/* Hospital name overlay — logo badge (Sep 2026: real uploaded
             logo, professionally placed beside the name). */}
@@ -262,7 +262,7 @@ function GrowthCard({ h }) {
         <div style={{position:"absolute",top:"12px",left:"12px",
           background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
           fontSize:"10px",fontWeight:"700",padding:"4px 10px",borderRadius:"50px",letterSpacing:"0.5px"}}>
-          🚀 GROWTH PARTNER
+          PARTNER HOSPITAL
         </div>
         {banners.length > 1 && (
           <div style={{position:"absolute",bottom:"10px",right:"10px",display:"flex",gap:"5px"}}>
@@ -409,10 +409,6 @@ export default function PartnerHospitals({ title = "Our Partner Hospitals", limi
             {/* Strategic — full width cards */}
             {strategic.length > 0 && (
               <div>
-                {strategic.length > 0 && (
-                  <p style={{fontSize:"11px",fontWeight:"700",color:"var(--wc-teal)",textTransform:"uppercase",
-                    letterSpacing:"1.5px",marginBottom:"16px"}}>⭐ Featured Strategic Partners</p>
-                )}
                 <div style={{display:"grid",gap:"24px"}}>
                   {strategic.map(h => <StrategicCard key={h.id} h={h}/>)}
                 </div>
@@ -422,8 +418,6 @@ export default function PartnerHospitals({ title = "Our Partner Hospitals", limi
             {/* Growth — 2-col grid */}
             {growth.length > 0 && (
               <div>
-                <p style={{fontSize:"11px",fontWeight:"700",color:"var(--wc-green)",textTransform:"uppercase",
-                  letterSpacing:"1.5px",marginBottom:"16px"}}>🚀 Growth Partners</p>
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(300px,100%),1fr))",gap:"20px"}}>
                   {growth.map(h => <GrowthCard key={h.id} h={h}/>)}
                 </div>
@@ -433,8 +427,6 @@ export default function PartnerHospitals({ title = "Our Partner Hospitals", limi
             {/* Basic — compact 3–4 col grid */}
             {basic.length > 0 && (
               <div>
-                <p style={{fontSize:"11px",fontWeight:"700",color:"var(--wc-muted)",textTransform:"uppercase",
-                  letterSpacing:"1.5px",marginBottom:"16px"}}>🌿 Network Hospitals</p>
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(200px,100%),1fr))",gap:"16px"}}>
                   {basic.map(h => <BasicCard key={h.id} h={h}/>)}
                 </div>

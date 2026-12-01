@@ -55,7 +55,6 @@ export default function HeaderAdStrip() {
   if (!hospitals || hospitals.length === 0) return null;
 
   const h        = hospitals[idx];
-  const isStrat  = h.tier === "strategic";
   const specs    = (h.specialties || []).slice(0, 3);
 
   return (
@@ -70,7 +69,7 @@ export default function HeaderAdStrip() {
         <span style={{ fontFamily:"'Inter',sans-serif", fontSize:"10.5px", fontWeight:"700",
           color:"var(--wc-green-pale)", letterSpacing:"1px", textTransform:"uppercase", flexShrink:0,
           display:"flex", alignItems:"center", gap:"5px" }}>
-          🏥 {isStrat ? "Featured Hospital" : "Growth Partner"}
+          🏥 Partner Hospital
         </span>
 
         <div style={{ width:"1px", height:"22px", background:"rgba(255,255,255,.14)", flexShrink:0 }}/>
