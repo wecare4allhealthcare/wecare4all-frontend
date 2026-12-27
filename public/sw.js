@@ -24,7 +24,7 @@
  *    fresh automatically without needing any manual cache-busting logic.
  */
 
-const CACHE_NAME = "wc4a-shell-v2";
+const CACHE_NAME = "wc4a-shell-v3";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
