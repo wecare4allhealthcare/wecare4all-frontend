@@ -27,11 +27,20 @@ function readSessionUser() {
   }
 }
 
+function formatZegoError(err) {
+  if (!err) return "Could not join the video consultation.";
+  if (typeof err === "string") return err;
+  return err.message || err.msg || err.errorMessage || JSON.stringify(err);
+}
+
 export default function ZegoVideoCall({ appointmentId, onEnd }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const zpRef = useRef(null);
   const leavingRef = useRef(false);
+  const joinedRef = useRef(false);
+  const unmountingRef = useRef(false);
+  const initGenRef = useRef(0);
   const fileInputRef = useRef(null);
   const pollRef = useRef(null);
 
@@ -45,6 +54,11 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
   const session = readSessionUser();
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
+
+  const showError = useCallback((message) => {
+    setStatus("error");
+    setErrorMsg(message);
+  }, []);
 
   const finishCall = useCallback(async () => {
     if (leavingRef.current) return;
@@ -79,13 +93,15 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
   }, [appointmentId]);
 
   useEffect(() => {
-    let cancelled = false;
+    const gen = ++initGenRef.current;
+    unmountingRef.current = false;
+    joinedRef.current = false;
+    leavingRef.current = false;
 
     const start = async () => {
       const { token } = readSessionUser();
       if (!token) {
-        setStatus("error");
-        setErrorMsg("Not logged in.");
+        showError("Not logged in.");
         return;
       }
 
@@ -101,26 +117,44 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(body.detail || "Could not start the video consultation.");
+          const detail = Array.isArray(body.detail)
+            ? body.detail.map((item) => item.msg || item).join(" ")
+            : body.detail;
+          throw new Error(detail || `Could not start the video consultation (${res.status}).`);
         }
         creds = body;
       } catch (err) {
-        if (!cancelled) {
-          setStatus("error");
-          setErrorMsg(err.message || "Could not start the video consultation.");
+        if (initGenRef.current === gen && !unmountingRef.current) {
+          showError(formatZegoError(err) || "Could not start the video consultation.");
         }
         return;
       }
 
-      if (cancelled || !containerRef.current) return;
+      if (initGenRef.current !== gen || unmountingRef.current || !containerRef.current) return;
+
+      const appId = Number(creds.app_id);
+      const roomId = String(creds.room_id || "");
+      const userId = String(creds.user_id || "");
+      const userName = String(creds.user_name || "User");
+      const zegoToken = String(creds.token || "");
+
+      if (!appId || !zegoToken.startsWith("04") || !roomId || !userId) {
+        showError("Video consultation credentials were incomplete. Please try again.");
+        return;
+      }
 
       try {
+        if (zpRef.current) {
+          try { zpRef.current.destroy(); } catch { /* previous StrictMode instance */ }
+          zpRef.current = null;
+        }
+
         const kitToken = ZegoUIKitPrebuilt.generateKitTokenForProduction(
-          creds.app_id,
-          creds.token,
-          creds.room_id,
-          creds.user_id,
-          creds.user_name,
+          appId,
+          zegoToken,
+          roomId,
+          userId,
+          userName,
         );
         const zp = ZegoUIKitPrebuilt.create(kitToken);
         zpRef.current = zp;
@@ -128,24 +162,49 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
           container: containerRef.current,
           scenario: { mode: ZegoUIKitPrebuilt.OneONoneCall },
           showPreJoinView: false,
+          showLeavingView: false,
           showMyMicrophoneToggleButton: true,
           showMyCameraToggleButton: true,
           showScreenSharingButton: true,
           showTextChat: true,
           turnOnMicrophoneWhenJoining: true,
           turnOnCameraWhenJoining: true,
+          autoLeaveRoomWhenOnlySelfInRoom: false,
+          maxUsers: 2,
+          onJoinRoom: () => {
+            if (initGenRef.current !== gen || unmountingRef.current) return;
+            joinedRef.current = true;
+            setStatus("in-call");
+            setErrorMsg("");
+          },
           onLeaveRoom: () => {
+            // Ignore StrictMode remounts, destroy() during init, and failed joins.
+            // Only an actual in-room hang-up should complete/leave the consultation.
+            if (unmountingRef.current || initGenRef.current !== gen) return;
+            if (!joinedRef.current) {
+              showError("The consultation room closed before the call connected. Check camera/microphone permission and try again.");
+              return;
+            }
             finishCall();
           },
           onReturnToHomeScreenClicked: () => {
+            if (unmountingRef.current || initGenRef.current !== gen) return;
+            if (!joinedRef.current) {
+              showError("The consultation room closed before the call connected. Please try again.");
+              return;
+            }
             finishCall();
           },
         });
-        if (!cancelled) setStatus("in-call");
+        // Reveal the ZEGOCLOUD room UI immediately so the local camera
+        // preview is visible while login finishes. onJoinRoom then marks
+        // the call as fully connected.
+        if (initGenRef.current === gen && !unmountingRef.current) {
+          setStatus("joining");
+        }
       } catch (err) {
-        if (!cancelled) {
-          setStatus("error");
-          setErrorMsg(err.message || "Could not join the video consultation.");
+        if (initGenRef.current === gen && !unmountingRef.current) {
+          showError(formatZegoError(err));
         }
       }
     };
@@ -155,16 +214,19 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
     pollRef.current = setInterval(syncFiles, 4000);
 
     return () => {
-      cancelled = true;
+      unmountingRef.current = true;
       clearInterval(pollRef.current);
+      // Do not end the appointment here. StrictMode remounts this effect,
+      // and destroy() can fire onLeaveRoom while the room is still joining.
+      const zp = zpRef.current;
+      zpRef.current = null;
       try {
-        zpRef.current?.destroy?.();
+        zp?.destroy?.();
       } catch {
         /* ignore */
       }
-      zpRef.current = null;
     };
-  }, [appointmentId, finishCall, syncFiles]);
+  }, [appointmentId, finishCall, showError, syncFiles]);
 
   const uploadFile = async (file) => {
     if (!file) return;
@@ -201,7 +263,7 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
     <div style={{ position: "fixed", inset: 0, background: "#06101f", fontFamily: "'Inter',sans-serif" }}>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
 
-      {status !== "in-call" && (
+      {(status === "connecting" || status === "error") && (
         <div style={{
           position: "absolute", inset: 0, zIndex: 20, display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "center", gap: "14px", color: "#fff",
