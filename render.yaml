@@ -23,7 +23,8 @@
 #
 # CSP allowances, and why each one is here (nothing broader than
 # needed):
-#   script-src 'self' https://checkout.razorpay.com
+#   script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:
+#     https://checkout.razorpay.com https://*.zegocloud.com https://*.zego.im
 #     — Razorpay's checkout widget is loaded inline via a <script src>
 #       pointed at this domain (see loadRazorpayScript() in
 #       patient/Payment.jsx, hospital/Dashboard.jsx, etc). Stripe is
@@ -31,6 +32,9 @@
 #       Stripe's own hosted checkout (window.location.href =
 #       checkout_url in Payment.jsx), so nothing from stripe.com ever
 #       needs to execute inside this site's own page.
+#       ZEGOCLOUD UIKit Prebuilt (@zegocloud/zego-uikit-prebuilt) needs
+#       'unsafe-inline', 'unsafe-eval', and blob: scripts, plus its own
+#       CDN hosts, to start a 1-on-1 video room.
 #   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com
 #     — Google Fonts stylesheet, plus 'unsafe-inline' because the app
 #       is built entirely on inline style={{...}} objects (see the
@@ -38,15 +42,18 @@
 #       than a CSS-in-JS library with nonce support.
 #   font-src https://fonts.gstatic.com — where Google Fonts actually
 #     serves the font files from, separate from the stylesheet domain.
-#   img-src 'self' data: https: — hospital/doctor photos and review
+#   img-src 'self' blob: data: https: — hospital/doctor photos and review
 #     screenshots come from Supabase Storage on a project-specific
 #     subdomain that can change, so this stays broad rather than
-#     hardcoding one *.supabase.co host.
-#   media-src 'self' blob: data: https://*.supabase.co — WebRTC video
-#     call streams (blob:) and any stored video content.
+#     hardcoding one *.supabase.co host. blob: covers ZEGOCLOUD preview
+#     frames and local camera snapshots.
+#   media-src 'self' blob: data: https://*.supabase.co
+#     https://*.zegocloud.com https://*.zego.im — ZEGOCLOUD video/audio
+#     streams (blob:) and any stored video content.
 #   connect-src — the API domain (fetch calls), Supabase (direct
-#     storage/realtime access from the browser), and Razorpay's own
-#     API calls during checkout.
+#     storage/realtime access from the browser), Razorpay's own
+#     API calls during checkout, and ZEGOCLOUD signaling:
+#     https/wss://*.zegocloud.com, *.zego.im, and *.coolzcloud.com.
 #   frame-src https://checkout.razorpay.com https://api.razorpay.com —
 #     Razorpay's checkout widget renders inside an iframe from these.
 #   worker-src 'self' blob: — the PWA service worker (sw.js).
@@ -85,12 +92,12 @@ services:
         name: Content-Security-Policy
         value: >-
           default-src 'self';
-          script-src 'self' https://checkout.razorpay.com https://www.googletagmanager.com;
+          script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://checkout.razorpay.com https://www.googletagmanager.com https://*.zegocloud.com https://*.zego.im;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' https://fonts.gstatic.com;
-          img-src 'self' data: https:;
-          media-src 'self' blob: data: https://*.supabase.co;
-          connect-src 'self' https://*.supabase.co wss://*.supabase.co https://checkout.razorpay.com https://api.razorpay.com https://api.wecare4all.in wss://api.wecare4all.in https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com;
+          img-src 'self' blob: data: https: https://*.zegocloud.com https://*.zego.im;
+          media-src 'self' blob: data: https://*.supabase.co https://*.zegocloud.com https://*.zego.im;
+          connect-src 'self' https://*.supabase.co wss://*.supabase.co https://checkout.razorpay.com https://api.razorpay.com https://api.wecare4all.in wss://api.wecare4all.in https://wecare4all-backend.onrender.com wss://wecare4all-backend.onrender.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.zegocloud.com https://*.zego.im wss://*.zegocloud.com wss://*.zego.im https://*.coolzcloud.com wss://*.coolzcloud.com;
           frame-src https://checkout.razorpay.com https://api.razorpay.com;
           worker-src 'self' blob:;
           object-src 'none';
