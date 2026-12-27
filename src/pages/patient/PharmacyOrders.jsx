@@ -11,19 +11,9 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { showToast } from "../../components/Toast";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) { resolve(true); return; }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
 
 const G = `
 .po{font-family:'Inter',sans-serif;color:#1e293b;background:#f0f6fc;min-height:100vh;}
@@ -149,11 +139,10 @@ export default function PharmacyOrders() {
       const order = await res.json();
       if (!res.ok) { showToast(order.detail || "Couldn't start payment.", "error"); setPayingRazorpayId(null); return; }
 
-      const rz = new window.Razorpay({
-        key: order.key_id, amount: order.amount, currency: order.currency,
-        name: "We Care 4 'all'", description: "Pharmacy Order",
-        order_id: order.order_id, theme: { color: "var(--wc-green)" },
-        handler: async (response) => {
+      openRazorpayCheckout({
+        order,
+        description: "Pharmacy Order",
+        onSuccess: async (response) => {
           const vRes = await fetch(`${API}/pharmacy/orders/verify`, {
             method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({
@@ -163,12 +152,18 @@ export default function PharmacyOrders() {
             }),
           });
           if (vRes.ok) { showToast("Payment successful!", "success"); fetchAll(); }
-          else showToast("Payment verification failed. Contact support.", "error");
+          else showToast("Payment received but verification failed. Contact support.", "error");
           setPayingRazorpayId(null);
         },
-        modal: { ondismiss: () => setPayingRazorpayId(null) },
+        onDismiss: () => {
+          setPayingRazorpayId(null);
+          showToast("Payment window closed. You can try again when ready.", "info");
+        },
+        onFailed: (response) => {
+          setPayingRazorpayId(null);
+          showToast(razorpayFailureMessage(response), "error");
+        },
       });
-      rz.open();
     } catch { showToast("Payment error.", "error"); setPayingRazorpayId(null); }
   };
 

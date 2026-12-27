@@ -18,6 +18,7 @@ import { showToast } from "../../components/Toast";
 import SEO from "../../components/SEO";
 import TwoFactorSettings from "../../components/TwoFactorSettings";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -227,16 +228,6 @@ export default function CompanyDashboard() {
   );
 }
 
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) { resolve(true); return; }
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
 
 function Billing({ company, onActivated }) {
   const { t } = useTranslation();
@@ -296,13 +287,10 @@ function Billing({ company, onActivated }) {
       const order = await orderRes.json();
       if (!orderRes.ok) throw new Error(order.detail || t("companyDashboard.billing.orderFailed"));
 
-      const rz = new window.Razorpay({
-        key: order.key_id, amount: order.amount, currency: order.currency,
-        name: "We Care 4 'all'",
+      openRazorpayCheckout({
+        order,
         description: `${plan.plan_name} Plan (${cycle}) — ${company.company_name}`,
-        order_id: order.order_id,
-        theme: { color: "var(--wc-green)" },
-        handler: async (response) => {
+        onSuccess: async (response) => {
           try {
             const vRes = await fetch(`${API}/company/subscription/verify`, {
               method: "POST",
@@ -321,9 +309,15 @@ function Billing({ company, onActivated }) {
             showToast(t("companyDashboard.billing.paymentReceivedButFailed", { message: ex.message }), "error");
           } finally { setPaying(null); }
         },
-        modal: { ondismiss: () => setPaying(null) },
+        onDismiss: () => {
+          setPaying(null);
+          showToast("Payment window closed. You can try again when ready.", "info");
+        },
+        onFailed: (response) => {
+          setPaying(null);
+          showToast(razorpayFailureMessage(response), "error");
+        },
       });
-      rz.open();
     } catch (ex) { showToast(ex.message, "error"); setPaying(null); }
   };
 

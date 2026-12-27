@@ -48,7 +48,7 @@ const FAQ_EN = {
       },
       {
         q: "Is my payment secure?",
-        a: "Yes. You can pay via Razorpay or Stripe — both trusted payment gateways — and choose whichever you prefer at checkout. We never see or store your card details. The amount is set by us on the server and cannot be altered by the app. You'll receive a payment confirmation email with a reference ID.",
+        a: "Yes. You can pay via Razorpay using UPI, cards, net banking, or wallets. We never see or store your card details. The amount is set by us on the server and cannot be altered by the app. You'll receive a payment confirmation email with a reference ID.",
       },
       {
         q: "How do I view my prescription?",
@@ -324,7 +324,7 @@ const FAQ_TA = {
       },
       {
         q: "என் பணம் செலுத்துதல் பாதுகாப்பானதா?",
-        a: "ஆம். Razorpay அல்லது Stripe மூலம் செலுத்தலாம் — இரண்டும் நம்பகமான payment gateways — checkout-ல் நீங்கள் விரும்பியதைத் தேர்ந்தெடுக்கலாம். உங்கள் கார்டு விவரங்களை நாங்கள் ஒருபோதும் பார்க்க/சேமிக்க மாட்டோம். தொகை சர்வரில் நாங்களே நிர்ணயிக்கிறோம், ஆப் மாற்ற முடியாது. reference ID-உடன் payment confirmation ஈமெயில் கிடைக்கும்.",
+        a: "ஆம். Razorpay மூலம் UPI, கார்டு, நெட் பேங்கிங் அல்லது வாலட் மூலம் செலுத்தலாம். உங்கள் கார்டு விவரங்களை நாங்கள் ஒருபோதும் பார்க்க/சேமிக்க மாட்டோம். தொகை சர்வரில் நாங்களே நிர்ணயிக்கிறோம், ஆப் மாற்ற முடியாது. reference ID-உடன் payment confirmation ஈமெயில் கிடைக்கும்.",
       },
       {
         q: "என் மருந்துச் சீட்டை (prescription) எப்படி பார்ப்பது?",

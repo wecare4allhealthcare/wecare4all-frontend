@@ -7,6 +7,7 @@ import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -258,19 +259,6 @@ function PhotosTab({ profile, token, onUpdated }) {
   );
 }
 
-// Same pattern as patient/Payment.jsx — loaded once, reused for the
-// hospital subscription checkout below.
-function loadRazorpayScript() {
-  return new Promise(resolve => {
-    if (window.Razorpay) { resolve(true); return; }
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
-
 function BillingTab({ profile, token }) {
   const [sub, setSub] = useState(null);
   const [paying, setPaying] = useState(false);
@@ -308,13 +296,10 @@ function BillingTab({ profile, token }) {
       const order = await res.json();
       if (!res.ok) throw new Error(order.detail || "Order creation failed");
 
-      const rz = new window.Razorpay({
-        key: order.key_id, amount: order.amount, currency: order.currency,
-        name: "We Care 4 'all'",
+      openRazorpayCheckout({
+        order,
         description: `${order.tier === "strategic" ? "Strategic" : "Growth"} Partnership Subscription — ${profile.hospital_name}`,
-        order_id: order.order_id,
-        theme: { color: "var(--wc-green)" },
-        handler: async (response) => {
+        onSuccess: async (response) => {
           try {
             const vRes = await fetch(`${API}/hospital/subscription/verify`, {
               method: "POST",
@@ -332,9 +317,15 @@ function BillingTab({ profile, token }) {
             setError(`Payment received but verification failed: ${ex.message}. Please contact support.`);
           } finally { setPaying(false); }
         },
-        modal: { ondismiss: () => setPaying(false) },
+        onDismiss: () => {
+          setPaying(false);
+          setError("Payment window closed. You can try again when ready.");
+        },
+        onFailed: (response) => {
+          setPaying(false);
+          setError(razorpayFailureMessage(response));
+        },
       });
-      rz.open();
     } catch (ex) { setError(ex.message); setPaying(false); }
   };
 

@@ -163,8 +163,8 @@ export default function PaymentVerifications({ token }) {
         </div>
         <p style={{ fontSize: 11.5, color: "#94a3b8", margin: "0 0 14px" }}>
           {form.manual_upi_enabled
-            ? "ON — patients see the UPI QR code instead of Razorpay/Stripe at checkout."
-            : "OFF — patients pay via Razorpay/Stripe as usual."}
+            ? "ON — patients see the UPI QR code instead of Razorpay at checkout."
+            : "OFF — patients pay via Razorpay as usual."}
         </p>
         <input style={inp} placeholder="UPI ID (e.g. 9025786467@okbizaxis)" value={form.upi_id} onChange={(e) => setForm(f => ({ ...f, upi_id: e.target.value }))} />
         <input style={inp} placeholder="Payee display name" value={form.payee_name} onChange={(e) => setForm(f => ({ ...f, payee_name: e.target.value }))} />
@@ -219,7 +219,7 @@ export default function PaymentVerifications({ token }) {
       {/* Patient-facing manual UPI payments — added when GST is
           pending and Home Healthcare/Pharmacy previously had NO online
           payment path at all (COD/manual-only), and Lab Tests/Family
-          Plan already have Razorpay+Stripe as their "real" gateway but
+          Plan already have Razorpay as their online gateway but
           fall back to this same manual queue while manual UPI is on. */}
       <PatientPaymentQueue token={token} pendingUrl="/admin/lab-bookings/pending-payment-verifications"
         verifyUrlBase="/admin/lab-bookings" listKey="bookings"
@@ -243,7 +243,7 @@ export default function PaymentVerifications({ token }) {
 
 // ── Generic manual-UPI verification queue for the four patient-side
 // payment flows added alongside pharmacy/lab-tests/home-healthcare/
-// family-plan Stripe support: pendingUrl/verifyUrlBase are full API
+// family-plan payments: pendingUrl/verifyUrlBase are full API
 // paths (not guessed/assembled) because these four route files don't
 // all share one prefix convention — home_healthcare.py's router has
 // its own /home-healthcare prefix, the other three don't — see the

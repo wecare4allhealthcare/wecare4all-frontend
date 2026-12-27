@@ -5,24 +5,13 @@
  * Bookings" below.
  */
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import SEO from "../../components/SEO";
 import { showToast } from "../../components/Toast";
 import { Money } from "../../utils/currency";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) { resolve(true); return; }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
 
 const G = `
 .lt{font-family:'Inter',sans-serif;color:#1e293b;max-width:820px;margin:0 auto;padding:28px 20px 60px;}
@@ -51,9 +40,8 @@ export default function LabTests() {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
-  const [pendingPayment, setPendingPayment] = useState(null); // {bookingId, amount} once booked, before gateway choice
-  const [stripeLoading, setStripeLoading] = useState(false);
-  const [paymentSettings, setPaymentSettings] = useState(null); // manual_upi_enabled toggle — checked before offering Razorpay/Stripe
+  const [pendingPayment, setPendingPayment] = useState(null); // {bookingId, amount} once booked, before Razorpay / manual UPI
+  const [paymentSettings, setPaymentSettings] = useState(null); // manual_upi_enabled toggle — checked before offering Razorpay
 
   useEffect(() => {
     (async () => {
@@ -65,27 +53,6 @@ export default function LabTests() {
   }, []);
 
   const token = () => localStorage.getItem("wc4a_token");
-
-  // Stripe redirects back here after checkout (see success_url/
-  // cancel_url in stripe_payments.py's create-session/lab-booking).
-  // The webhook marks the booking paid asynchronously in the
-  // background, so this can't show "paid" immediately — it just lets
-  // the patient know what happened and switches them to "My Bookings"
-  // so they can watch the status update once the webhook lands,
-  // instead of silently landing back on the catalog with no feedback.
-  const [searchParams] = useSearchParams();
-  useEffect(() => {
-    const stripeResult = searchParams.get("stripe");
-    if (stripeResult === "success") {
-      showToast("Payment received! Confirming your booking — this can take a few seconds.", "success");
-      setView("bookings");
-      loadBookings();
-    } else if (stripeResult === "cancelled") {
-      showToast("Payment was cancelled. Your booking is saved — you can pay again anytime.", "info");
-      setView("bookings");
-      loadBookings();
-    }
-  }, [searchParams]);
 
   const loadTests = async () => {
     try {
@@ -141,9 +108,6 @@ export default function LabTests() {
         resetAndRefresh();
         return;
       }
-      // Let the patient pick Razorpay (India) or Stripe (international)
-      // instead of auto-launching Razorpay — same choice Payment.jsx
-      // (consultation fees) already gives.
       setPendingPayment({ bookingId: json.booking_id, amount: json.total_amount });
     } catch { showToast("Couldn't reach the server.", "error"); }
     finally { setSaving(false); }
@@ -159,11 +123,10 @@ export default function LabTests() {
       const order = await res.json();
       if (!res.ok) { showToast(order.detail || "Couldn't start payment.", "error"); return; }
 
-      const rz = new window.Razorpay({
-        key: order.key_id, amount: order.amount, currency: order.currency,
-        name: "We Care 4 'all'", description: "Lab Test Booking",
-        order_id: order.order_id, theme: { color: "var(--wc-green)" },
-        handler: async (response) => {
+      openRazorpayCheckout({
+        order,
+        description: "Lab Test Booking",
+        onSuccess: async (response) => {
           const vRes = await fetch(`${API}/lab-bookings/verify`, {
             method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
             body: JSON.stringify({
@@ -173,25 +136,12 @@ export default function LabTests() {
             }),
           });
           if (vRes.ok) { showToast("Payment successful! Booking confirmed.", "success"); setPendingPayment(null); resetAndRefresh(); }
-          else showToast("Payment verification failed. Contact support.", "error");
+          else showToast("Payment received but verification failed. Contact support.", "error");
         },
+        onDismiss: () => showToast("Payment window closed. You can try again when ready.", "info"),
+        onFailed: (response) => showToast(razorpayFailureMessage(response), "error"),
       });
-      rz.open();
     } catch { showToast("Payment error.", "error"); }
-  };
-
-  const payViaStripe = async (bookingId) => {
-    setStripeLoading(true);
-    try {
-      const res = await fetch(`${API}/payments/stripe/create-session/lab-booking`, {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ booking_id: bookingId }),
-      });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.detail || "Couldn't start Stripe checkout.", "error"); return; }
-      window.location.href = json.checkout_url; // hand off to Stripe's hosted checkout
-    } catch { showToast("Payment error.", "error"); }
-    finally { setStripeLoading(false); }
   };
 
   const resetAndRefresh = () => {
@@ -307,12 +257,9 @@ export default function LabTests() {
             {saving ? "Booking…" : <>Confirm Booking — <Money amount={total} showUsd={false}/></>}
           </button>
 
-          {/* Payment — while GST registration is pending, admin turns
-              on manual UPI globally (see /admin/payment-settings), and
-              every payment surface in the app — including this one —
-              shows the QR fallback instead of Razorpay/Stripe. Flip
-              that one admin toggle off later and Razorpay/Stripe comes
-              back everywhere automatically, no code changes needed. */}
+          {/* Payment — admin can turn on manual UPI globally; when that
+              toggle is on this screen shows the QR fallback instead of
+              Razorpay. */}
           {pendingPayment && (
             <div style={{ marginTop: 16 }}>
               {paymentSettings?.manual_upi_enabled ? (
@@ -328,11 +275,7 @@ export default function LabTests() {
                   </p>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     <button className="lt-btn" onClick={() => payViaRazorpay(pendingPayment.bookingId)}>
-                      Pay via Razorpay (India)
-                    </button>
-                    <button className="lt-btn" style={{ background: "#635bff" }} disabled={stripeLoading}
-                      onClick={() => payViaStripe(pendingPayment.bookingId)}>
-                      {stripeLoading ? "Loading…" : "Pay via Stripe (International)"}
+                      Pay via Razorpay
                     </button>
                   </div>
                 </div>

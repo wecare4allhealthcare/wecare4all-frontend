@@ -4,24 +4,13 @@
  * to one patient/family instead of a company.
  */
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import SEO from "../../components/SEO";
 import { showToast } from "../../components/Toast";
 import { Money } from "../../utils/currency";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) { resolve(true); return; }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
 
 const G = `
 .fp{font-family:'Inter',sans-serif;color:#1e293b;max-width:820px;margin:0 auto;padding:28px 20px 60px;}
@@ -40,9 +29,8 @@ export default function FamilyPlan() {
   const [cycle, setCycle] = useState("monthly");
   const [loading, setLoading] = useState(true);
   const [subscribing, setSubscribing] = useState(null); // plan id being subscribed to
-  const [pendingPlan, setPendingPlan] = useState(null); // {plan, } once /patient/subscribe succeeds, before gateway choice
-  const [stripeLoading, setStripeLoading] = useState(false);
-  const [paymentSettings, setPaymentSettings] = useState(null); // manual_upi_enabled toggle — checked before offering Razorpay/Stripe
+  const [pendingPlan, setPendingPlan] = useState(null); // plan once /patient/subscribe succeeds, before Razorpay / manual UPI
+  const [paymentSettings, setPaymentSettings] = useState(null); // manual_upi_enabled toggle — checked before offering Razorpay
 
   const token = () => localStorage.getItem("wc4a_token");
 
@@ -70,24 +58,6 @@ export default function FamilyPlan() {
     })();
   }, []);
 
-  // Stripe redirects back here after checkout (see success_url/
-  // cancel_url in stripe_payments.py's create-session/subscription).
-  // The webhook activates the plan asynchronously, so this can't show
-  // "active" immediately — it just gives feedback and re-fetches so
-  // the status updates once the webhook lands.
-  const [searchParams] = useSearchParams();
-  useEffect(() => {
-    const stripeResult = searchParams.get("stripe");
-    if (stripeResult === "success") {
-      showToast("Payment received! Activating your plan — this can take a few seconds.", "success");
-      setPendingPlan(null);
-      loadSubscription();
-    } else if (stripeResult === "cancelled") {
-      showToast("Payment was cancelled. You can try again anytime.", "info");
-      setPendingPlan(null);
-    }
-  }, [searchParams]);
-
   const subscribe = async (plan) => {
     setSubscribing(plan.id);
     try {
@@ -97,9 +67,6 @@ export default function FamilyPlan() {
       });
       const sJson = await res.json();
       if (!res.ok) { showToast(sJson.detail || "Couldn't select this plan.", "error"); return; }
-      // Let the patient pick Razorpay (India) or Stripe (international)
-      // instead of auto-launching Razorpay — same choice Payment.jsx
-      // (consultation fees) already gives.
       setPendingPlan(plan);
     } catch { showToast("Couldn't reach the server.", "error"); }
     finally { setSubscribing(null); }
@@ -115,11 +82,10 @@ export default function FamilyPlan() {
       const order = await orderRes.json();
       if (!orderRes.ok) { showToast(order.detail || "Couldn't start payment.", "error"); return; }
 
-      const rz = new window.Razorpay({
-        key: order.key_id, amount: order.amount, currency: order.currency,
-        name: "We Care 4 'all'", description: `${plan.name} — Family Health Plan`,
-        order_id: order.order_id, theme: { color: "var(--wc-green)" },
-        handler: async (response) => {
+      openRazorpayCheckout({
+        order,
+        description: `${plan.name} — Family Health Plan`,
+        onSuccess: async (response) => {
           const vRes = await fetch(`${API}/patient/subscription/verify`, {
             method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
             body: JSON.stringify({
@@ -129,24 +95,12 @@ export default function FamilyPlan() {
             }),
           });
           if (vRes.ok) { showToast("Subscribed! Your plan is now active.", "success"); window.location.reload(); }
-          else showToast("Payment verification failed. Contact support.", "error");
+          else showToast("Payment received but verification failed. Contact support.", "error");
         },
+        onDismiss: () => showToast("Payment window closed. You can try again when ready.", "info"),
+        onFailed: (response) => showToast(razorpayFailureMessage(response), "error"),
       });
-      rz.open();
     } catch { showToast("Payment error.", "error"); }
-  };
-
-  const payViaStripe = async () => {
-    setStripeLoading(true);
-    try {
-      const res = await fetch(`${API}/payments/stripe/create-session/subscription`, {
-        method: "POST", headers: { Authorization: `Bearer ${token()}` },
-      });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.detail || "Couldn't start Stripe checkout.", "error"); return; }
-      window.location.href = json.checkout_url;
-    } catch { showToast("Payment error.", "error"); }
-    finally { setStripeLoading(false); }
   };
 
   const isActive = sub && sub.status === "paid" && new Date(sub.expires_at) > new Date();
@@ -196,10 +150,9 @@ export default function FamilyPlan() {
           </div>
           {!plans.length && <p style={{ color: "#94a3b8", fontSize: 13.5 }}>No plans available right now.</p>}
 
-          {/* Payment — while GST registration is pending, admin turns
-              on manual UPI globally, and every payment surface in the
-              app — including this one — shows the QR fallback instead
-              of Razorpay/Stripe. */}
+          {/* Payment — admin can turn on manual UPI globally; when that
+              toggle is on this screen shows the QR fallback instead of
+              Razorpay. */}
           {pendingPlan && (
             <div style={{ marginTop: 20 }}>
               {paymentSettings?.manual_upi_enabled ? (
@@ -215,11 +168,7 @@ export default function FamilyPlan() {
                   </p>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     <button className="fp-btn" onClick={() => payViaRazorpay(pendingPlan)}>
-                      Pay via Razorpay (India)
-                    </button>
-                    <button className="fp-btn" style={{ background: "#635bff" }} disabled={stripeLoading}
-                      onClick={payViaStripe}>
-                      {stripeLoading ? "Loading…" : "Pay via Stripe (International)"}
+                      Pay via Razorpay
                     </button>
                   </div>
                 </div>

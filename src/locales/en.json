@@ -1748,7 +1748,6 @@
     "verificationFailed": "Verification failed",
     "verificationErrorPrefix": "Payment received but verification failed: ",
     "verificationErrorSuffix": ". Please contact support.",
-    "stripeStartFailed": "Couldn't start international payment",
     "loading": "Loading payment details…",
     "errorTitle": "Error",
     "backToDashboard": "← Dashboard",
@@ -1770,20 +1769,17 @@
     "time": "Time",
     "type": "Type",
     "consultationFee": "Consultation Fee",
-    "stripeCancelledNote": "Stripe checkout was cancelled — no charge was made. Try again below whenever you're ready.",
+    "checkoutClosed": "Payment window closed. No charge was made — you can try again whenever you're ready.",
+    "joinVideoAfterApproval": "Payment is confirmed. Join Video will appear here once the doctor accepts this appointment.",
     "openingPayment": "Opening Payment…",
     "payViaRazorpay": "Pay ₹{{amount}} via Razorpay →",
-    "or": "OR",
-    "redirecting": "Redirecting…",
-    "payViaStripe": "🌍 Pay in USD via Stripe (International) →",
-    "stripeNote": "For patients outside India paying with a foreign card",
     "paymentMethods": [
       "UPI",
       "Cards",
       "Net Banking",
       "Wallets"
     ],
-    "securedNote": "🔒 Secured by Razorpay & Stripe · 256-bit SSL encryption"
+    "securedNote": "🔒 Secured by Razorpay · 256-bit SSL encryption"
   },
   "profilePage": {
     "designationLabels": {

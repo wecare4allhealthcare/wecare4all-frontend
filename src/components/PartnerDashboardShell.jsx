@@ -22,19 +22,9 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { showToast } from "./Toast";
 import BankTransferDetails from "./BankTransferDetails";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) { resolve(true); return; }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
 
 const G = `
 .pds{font-family:'Inter',sans-serif;color:#1e293b;background:#f0f6fc;min-height:100vh;}
@@ -164,11 +154,10 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
     const order = await orderRes.json();
     if (!orderRes.ok) { showToast(order.detail || "Couldn't start payment.", "error"); return; }
 
-    const rz = new window.Razorpay({
-      key: order.key_id, amount: order.amount, currency: order.currency,
-      name: "We Care 4 'all'", description: `${plan.name} — ${cfg.portalLabel}`,
-      order_id: order.order_id, theme: { color: "var(--wc-green)" },
-      handler: async (response) => {
+    openRazorpayCheckout({
+      order,
+      description: `${plan.name} — ${cfg.portalLabel}`,
+      onSuccess: async (response) => {
         const vRes = await fetch(`${API}${cfg.verify}`, {
           method: "POST", headers: { "Content-Type": "application/json", ...authHeader },
           body: JSON.stringify({
@@ -178,10 +167,11 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
           }),
         });
         if (vRes.ok) { showToast("Subscribed! Your listing is going live.", "success"); window.location.reload(); }
-        else showToast("Payment verification failed. Contact support.", "error");
+        else showToast("Payment received but verification failed. Contact support.", "error");
       },
+      onDismiss: () => showToast("Payment window closed. You can try again when ready.", "info"),
+      onFailed: (response) => showToast(razorpayFailureMessage(response), "error"),
     });
-    rz.open();
   };
 
   const subscribe = async (plan) => {

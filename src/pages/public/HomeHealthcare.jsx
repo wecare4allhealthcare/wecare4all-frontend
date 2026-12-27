@@ -16,6 +16,7 @@ import { LoginRequiredModal } from "../../components/LoginRequiredModal";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
 import MedicineDeliveryModal, { MedicineSuccessModal, isMedicineService } from "../../components/MedicineDelivery";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -473,17 +474,6 @@ function BookingModal({ svc, onClose, onBooked }) {
   );
 }
 
-function loadRazorpayScript() {
-  return new Promise((resolve) => {
-    if (window.Razorpay) { resolve(true); return; }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
-
 function SuccessModal({ result, onClose, medicine = false }) {
   const { t } = useTranslation();
   const { isLoggedIn } = useAuth();
@@ -504,7 +494,7 @@ function SuccessModal({ result, onClose, medicine = false }) {
 
   const payViaRazorpay = async () => {
     const loaded = await loadRazorpayScript();
-    if (!loaded) return;
+    if (!loaded) { alert("Couldn't load payment gateway. Check your internet."); return; }
     setPayingRazorpay(true);
     try {
       const token = localStorage.getItem("wc4a_token");
@@ -514,11 +504,10 @@ function SuccessModal({ result, onClose, medicine = false }) {
       const order = await res.json();
       if (!res.ok) { setPayingRazorpay(false); return; }
 
-      const rz = new window.Razorpay({
-        key: order.key_id, amount: order.amount, currency: order.currency,
-        name: "We Care 4 'all'", description: medicine ? "Medicines Delivery Charge" : "Home Healthcare Booking",
-        order_id: order.order_id, theme: { color: "var(--wc-green)" },
-        handler: async (response) => {
+      openRazorpayCheckout({
+        order,
+        description: medicine ? "Medicines Delivery Charge" : "Home Healthcare Booking",
+        onSuccess: async (response) => {
           const vRes = await fetch(`${API}/home-healthcare/bookings/verify`, {
             method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({
@@ -528,11 +517,15 @@ function SuccessModal({ result, onClose, medicine = false }) {
             }),
           });
           if (vRes.ok) setPaid(true);
+          else alert("Payment received but verification failed. Contact support.");
           setPayingRazorpay(false);
         },
-        modal: { ondismiss: () => setPayingRazorpay(false) },
+        onDismiss: () => setPayingRazorpay(false),
+        onFailed: (response) => {
+          setPayingRazorpay(false);
+          alert(razorpayFailureMessage(response));
+        },
       });
-      rz.open();
     } catch { setPayingRazorpay(false); }
   };
 

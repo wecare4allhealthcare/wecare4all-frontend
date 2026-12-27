@@ -3,11 +3,12 @@
  * Called after booking appointment with consultation fee
  */
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import { LoginRequiredModal } from "../../components/LoginRequiredModal";
 import BankTransferDetails from "../../components/BankTransferDetails";
+import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -24,33 +25,17 @@ const G = `
 .btn-pay:disabled{opacity:.6;cursor:not-allowed;transform:none;}
 `;
 
-// Load Razorpay script dynamically
-function loadRazorpayScript() {
-  return new Promise(resolve => {
-    if (window.Razorpay) { resolve(true); return; }
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
-
 export default function Payment() {
   const { t }                 = useTranslation();
   const { appointmentId }     = useParams();
-  const { user, isLoggedIn }  = useAuth();
+  const { isLoggedIn }  = useAuth();
   const navigate              = useNavigate();
-  const [searchParams]        = useSearchParams();
   const [appt,    setAppt]    = useState(null);
   const [loading, setLoading] = useState(true);
   const [paying,  setPaying]  = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [stripeLoading, setStripeLoading] = useState(false);
   const [paid,    setPaid]    = useState(false);
   const [error,   setError]   = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [stripeCancelled, setStripeCancelled] = useState(false);
   const [paymentSettings, setPaymentSettings] = useState(null);
   const [qrFailed, setQrFailed] = useState(false);
   const [upiReference, setUpiReference] = useState("");
@@ -90,32 +75,8 @@ export default function Payment() {
     fetchAppointment();
   }, [appointmentId]);
 
-  useEffect(() => {
-    // Returning from Stripe's hosted checkout — the real confirmation
-    // comes from the webhook (see stripe_payments.py), which can lag a
-    // second or two behind the redirect, so poll briefly rather than
-    // trusting the URL param itself (which the user's browser controls
-    // and isn't proof anything was actually paid).
-    if (searchParams.get("stripe") === "success" && !paid) {
-      setConfirming(true);
-      let attempts = 0;
-      const poll = setInterval(async () => {
-        attempts++;
-        await fetchAppointment();
-        if (attempts >= 8) clearInterval(poll); // ~16s, then give up gracefully
-      }, 2000);
-      return () => clearInterval(poll);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (searchParams.get("stripe") === "cancelled") setStripeCancelled(true);
-  }, [searchParams]);
-
-  useEffect(() => { if (paid) setConfirming(false); }, [paid]);
-
-  const fetchAppointment = async () => {
-    setLoading(true);
+  const fetchAppointment = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const token = localStorage.getItem("wc4a_token");
       // Aug 2026 (client request): a guest can reach this page with an
@@ -134,10 +95,12 @@ export default function Payment() {
       const found = json.appointment;
       if (found.payment_status === "paid") { setPaid(true); }
       setAppt(found);
+      return found.payment_status === "paid";
     } catch (ex) {
       setError(ex.message);
+      return false;
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -160,22 +123,15 @@ export default function Payment() {
       const order  = await res.json();
       if (!res.ok) throw new Error(order.detail || t("paymentPage.orderCreationFailed"));
 
-      // Open Razorpay checkout
-      const rzOptions = {
-        key:         order.key_id,
-        amount:      order.amount,
-        currency:    order.currency,
-        name:        "We Care 4 'all'",
+      openRazorpayCheckout({
+        order,
         description: `Consultation — ${appt.doctors?.full_name || "Doctor"}`,
-        order_id:    order.order_id,
         prefill: {
           name:    order.patient_name,
           email:   order.patient_email,
           contact: order.patient_mobile,
         },
-        theme:    { color: "var(--wc-green)" },
-        handler: async (response) => {
-          // Verify payment
+        onSuccess: async (response) => {
           try {
             const vRes = await fetch(`${API}/payments/verify`, {
               method: "POST",
@@ -184,45 +140,33 @@ export default function Payment() {
                 razorpay_order_id:   response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature:  response.razorpay_signature,
-                appointment_id:      appointmentId,
               }),
             });
             const vJson = await vRes.json();
             if (!vRes.ok) throw new Error(vJson.detail || t("paymentPage.verificationFailed"));
             setPaid(true);
+            await fetchAppointment(true);
           } catch (ex) {
-            setError(`${t("paymentPage.verificationErrorPrefix")}${ex.message}${t("paymentPage.verificationErrorSuffix")}`);
+            const alreadyPaid = await fetchAppointment(true);
+            if (!alreadyPaid) {
+              setError(`${t("paymentPage.verificationErrorPrefix")}${ex.message}${t("paymentPage.verificationErrorSuffix")}`);
+            }
           } finally {
             setPaying(false);
           }
         },
-        modal: { ondismiss: () => setPaying(false) },
-      };
-
-      const rz = new window.Razorpay(rzOptions);
-      rz.open();
+        onDismiss: () => {
+          setPaying(false);
+          setError(t("paymentPage.checkoutClosed"));
+        },
+        onFailed: (response) => {
+          setPaying(false);
+          setError(razorpayFailureMessage(response));
+        },
+      });
     } catch (ex) {
       setError(ex.message);
       setPaying(false);
-    }
-  };
-
-  const handleStripePay = async () => {
-    if (!isLoggedIn) { setShowLoginModal(true); return; }
-    setStripeLoading(true); setError("");
-    try {
-      const token = localStorage.getItem("wc4a_token");
-      const res   = await fetch(`${API}/payments/stripe/create-session`, {
-        method: "POST",
-        headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
-        body: JSON.stringify({ appointment_id: appointmentId }),
-      });
-      const json  = await res.json();
-      if (!res.ok) throw new Error(json.detail || t("paymentPage.stripeStartFailed"));
-      window.location.href = json.checkout_url; // hand off to Stripe's hosted checkout
-    } catch (ex) {
-      setError(ex.message);
-      setStripeLoading(false);
     }
   };
 
@@ -271,25 +215,26 @@ export default function Payment() {
           </div>
 
           <div style={{padding:"24px 26px"}}>
-            {confirming ? (
-              <div style={{textAlign:"center",padding:"20px 0"}}>
-                <div style={{width:"36px",height:"36px",border:"3px solid var(--wc-border)",borderTop:"3px solid var(--wc-green)",
-                  borderRadius:"50%",animation:"spin .8s linear infinite",margin:"0 auto 16px"}}/>
-                <h3 style={{fontSize:"18px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"8px"}}>
-                  {t("paymentPage.confirming")}
-                </h3>
-                <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13.5px",color:"var(--wc-muted)"}}>
-                  {t("paymentPage.confirmingNote")}
-                </p>
-              </div>
-            ) : paid ? (
+            {paid ? (
               <div style={{textAlign:"center",padding:"20px 0"}}>
                 <div style={{width:"64px",height:"64px",background:"#dcfce7",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",fontSize:"28px"}}>✅</div>
                 <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"8px"}}>{t("paymentPage.successTitle")}</h3>
                 <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"var(--wc-muted)",marginBottom:"22px"}}>{t("paymentPage.successDesc")}</p>
-                <Link to="/patient/dashboard" style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"14px",padding:"12px 24px",borderRadius:"9px"}}>
-                  {t("paymentPage.goToDashboard")}
-                </Link>
+                <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"10px"}}>
+                  {appt?.appointment_type === "video" && appt?.status === "approved" && (paid || appt?.payment_status === "paid") && (
+                    <Link to={`/patient/video/${appointmentId}`} style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"14px",padding:"12px 24px",borderRadius:"9px"}}>
+                      {t("patientDashboard.card.joinVideo")}
+                    </Link>
+                  )}
+                  {appt?.appointment_type === "video" && appt?.status !== "approved" && (
+                    <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",color:"var(--wc-muted)",margin:0}}>
+                      {t("paymentPage.joinVideoAfterApproval")}
+                    </p>
+                  )}
+                  <Link to="/patient/dashboard" style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"14px",padding:"12px 24px",borderRadius:"9px"}}>
+                    {t("paymentPage.goToDashboard")}
+                  </Link>
+                </div>
               </div>
             ) : (proofSubmitted || appt?.payment_status === "pending_verification") ? (
               <div style={{textAlign:"center",padding:"20px 0"}}>
@@ -321,33 +266,12 @@ export default function Payment() {
                   ))}
                 </div>
 
-                {/* Amount — USD equivalent shown alongside ₹ (using the same
-                    usd_inr_rate Stripe actually charges at, from
-                    /payment-settings) so an international patient knows
-                    roughly what they'll pay before picking Stripe below,
-                    instead of only seeing an unfamiliar ₹ figure. */}
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",background:"var(--wc-sage)",border:"1px solid #86efac",borderRadius:"11px",marginBottom:"20px"}}>
                   <span style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",fontWeight:"600",color:"var(--wc-navy)"}}>{t("paymentPage.consultationFee")}</span>
-                  <span style={{textAlign:"right"}}>
-                    <span style={{fontFamily:"'Manrope',sans-serif",fontSize:"26px",fontWeight:"700",color:"var(--wc-green)",display:"block"}}>
-                      ₹{appt?.payment_amount || 0}
-                    </span>
-                    {paymentSettings?.usd_inr_rate > 0 && (
-                      <span style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688"}}>
-                        ≈ ${(Number(appt?.payment_amount || 0) / paymentSettings.usd_inr_rate).toFixed(2)} USD
-                      </span>
-                    )}
+                  <span style={{fontFamily:"'Manrope',sans-serif",fontSize:"26px",fontWeight:"700",color:"var(--wc-green)"}}>
+                    ₹{appt?.payment_amount || 0}
                   </span>
                 </div>
-
-                {stripeCancelled && (
-                  <div style={{background:"var(--wc-warm-white)",border:"1px solid var(--wc-border)",borderRadius:"9px",
-                    padding:"10px 14px",marginBottom:"14px"}}>
-                    <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"var(--wc-muted)",margin:0}}>
-                      {t("paymentPage.stripeCancelledNote")}
-                    </p>
-                  </div>
-                )}
 
                 {error && <p style={{fontFamily:"'Inter',sans-serif",color:"#dc2626",fontSize:"13px",marginBottom:"14px"}}>⚠ {error}</p>}
 
@@ -412,27 +336,6 @@ export default function Payment() {
                     </span>
                   ) : t("paymentPage.payViaRazorpay",{amount:appt?.payment_amount || 0})}
                 </button>
-
-                <div style={{display:"flex",alignItems:"center",gap:"10px",margin:"16px 0"}}>
-                  <div style={{flex:1,height:"1px",background:"var(--wc-border)"}}/>
-                  <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",color:"#6b7688"}}>{t("paymentPage.or")}</span>
-                  <div style={{flex:1,height:"1px",background:"var(--wc-border)"}}/>
-                </div>
-
-                <button onClick={handleStripePay} disabled={stripeLoading}
-                  className="btn-pay" style={{background:"linear-gradient(135deg,#1e293b,#334155)",
-                    boxShadow:"0 4px 18px rgba(30,41,59,.3)"}}>
-                  {stripeLoading ? (
-                    <span style={{display:"inline-flex",alignItems:"center",gap:"8px",justifyContent:"center"}}>
-                      <span style={{width:"15px",height:"15px",border:"2px solid rgba(255,255,255,.4)",borderTop:"2px solid #fff",borderRadius:"50%",animation:"spin .75s linear infinite",display:"inline-block"}}/>
-                      {t("paymentPage.redirecting")}
-                    </span>
-                  ) : t("paymentPage.payViaStripe")}
-                </button>
-                <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",color:"#6b7688",
-                  textAlign:"center",marginTop:"6px"}}>
-                  {t("paymentPage.stripeNote")}
-                </p>
 
                 <div style={{display:"flex",justifyContent:"center",gap:"16px",marginTop:"14px",flexWrap:"wrap"}}>
                   {t("paymentPage.paymentMethods",{returnObjects:true}).map(m=>(
