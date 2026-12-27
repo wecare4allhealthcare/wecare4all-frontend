@@ -2,9 +2,8 @@ import { Link } from "react-router-dom";
 
 
 export default function CreateVideoBtn({ appointmentId }) {
-  // No "room creation" step needed anymore — with the native
-  // WebRTC signaling backend, the appointment_id itself IS the room
-  // key. Just navigate to our own internal video call page.
+  // The appointment_id is the ZEGOCLOUD room key. Navigate to the
+  // doctor video page; the Token04 is minted when they actually join.
   return (
     <Link to={`/doctor/video/${appointmentId}`}
       style={{padding:"7px 14px",borderRadius:"7px",background:"var(--wc-green)",color:"#fff",

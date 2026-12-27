@@ -15,6 +15,7 @@
     "format:check": "prettier --check \"src/**/*.{js,jsx}\""
   },
   "dependencies": {
+    "@zegocloud/zego-uikit-prebuilt": "^2.18.5",
     "axios": "^1.7.2",
     "dompurify": "^3.4.13",
     "i18next": "^23.11.5",

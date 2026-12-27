@@ -1,11 +1,12 @@
 /**
- * VideoCall.jsx (doctor) — native video consultation page, mirrors the
- * patient version. No external video service — talks directly to our
- * own backend's WebSocket signaling endpoint.
+ * VideoCall.jsx (doctor) — doctor video consultation page. The
+ * ready-to-join screen stays here; once the doctor joins,
+ * ZegoVideoCall.jsx starts the ZEGOCLOUD 1-on-1 consultation.
+ * Leaving the call marks the appointment completed.
  */
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import NativeVideoCall from "../../components/NativeVideoCall";
+import ZegoVideoCall from "../../components/ZegoVideoCall";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -42,7 +43,7 @@ export default function DoctorVideoCall() {
   };
 
   if (joined) {
-    return <NativeVideoCall appointmentId={appointmentId} onEnd={handleEnd} />;
+    return <ZegoVideoCall appointmentId={appointmentId} onEnd={handleEnd} />;
   }
 
   return (

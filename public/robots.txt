@@ -6,10 +6,5 @@ Disallow: /patient
 Disallow: /hospital/dashboard
 Disallow: /pharmacy
 Disallow: /login
-Disallow: /doctors
-Disallow: /home-healthcare
-Disallow: /international-patients
-Disallow: /our-hospitals
-Disallow: /partner-with-us
 
 Sitemap: https://YOUR-DOMAIN-HERE.example/sitemap.xml
