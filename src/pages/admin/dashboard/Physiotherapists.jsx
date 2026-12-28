@@ -8,14 +8,15 @@ const inp = { width: "100%", border: "1.5px solid var(--wc-border)", borderRadiu
 const lbl = { display: "block", fontSize: 11.5, fontWeight: 700, color: "#374151", marginBottom: 4, fontFamily: "'Inter',sans-serif" };
 const empty = { full_name: "", email: "", phone: "", qualification: "", specialization: "", experience_years: "",
   consultation_fee: "", home_visit_fee: "", mode: "all", city: "", area: "", bio: "", registration_number: "",
-  is_verified: true, is_active: true, commission_rate: 20, login_email: "" };
+  is_verified: true, is_active: true, commission_rate: 20, login_email: "", password: "" };
 
 function Field({ label, children }) {
   return <div><label style={lbl}>{label}</label>{children}</div>;
 }
 
 function PhysioForm({ initial, onClose, onSaved }) {
-  const [form, setForm] = useState(initial || empty);
+  const [form, setForm] = useState({ ...(initial || empty), password: "" });
+  const [created, setCreated] = useState(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -25,6 +26,18 @@ function PhysioForm({ initial, onClose, onSaved }) {
     e.preventDefault();
     if (saving) return;
     setErr("");
+    if (!editing && !(form.password || "").trim()) {
+      setErr("Password is required so the physiotherapist can log in.");
+      return;
+    }
+    if ((form.password || "").trim() && form.password.trim().length < 6) {
+      setErr("Password must be at least 6 characters.");
+      return;
+    }
+    if (!editing && !(form.login_email || form.email || "").trim()) {
+      setErr("Email or linked login email is required.");
+      return;
+    }
     setSaving(true);
     try {
       const payload = { ...form };
@@ -32,11 +45,19 @@ function PhysioForm({ initial, onClose, onSaved }) {
         payload[k] = payload[k] === "" ? (k === "commission_rate" ? 20 : 0) : Number(payload[k]);
       });
       if (!editing) delete payload.id;
-      if (editing) await physioRequest(`/admin/${initial.id}`, { method: "PUT", body: payload });
-      else await physioRequest("/admin", { method: "POST", body: payload });
-      showToast(editing ? "Physiotherapist updated" : "Physiotherapist added", "success");
-      onSaved();
-      onClose();
+      if (editing) {
+        if (payload.password) payload.new_password = payload.password;
+        delete payload.password;
+        await physioRequest(`/admin/${initial.id}`, { method: "PUT", body: payload });
+        showToast("Physiotherapist updated", "success");
+        onSaved();
+        onClose();
+      } else {
+        const json = await physioRequest("/admin", { method: "POST", body: payload });
+        showToast("Physiotherapist added", "success");
+        onSaved();
+        setCreated(json.credentials || { email: form.login_email || form.email, password: form.password });
+      }
     } catch (ex) {
       setErr(ex.message);
     } finally {
@@ -51,6 +72,18 @@ function PhysioForm({ initial, onClose, onSaved }) {
           <h3 style={{ color: "#fff", margin: 0, fontSize: 17 }}>{editing ? "Edit Physiotherapist" : "Add New Physiotherapist"}</h3>
           <button type="button" onClick={onClose} aria-label="Close" style={{ background: "rgba(255,255,255,.15)", border: "none", color: "#fff", width: 32, height: 32, borderRadius: 8, cursor: "pointer" }}>×</button>
         </div>
+        {created ? (
+          <div style={{ padding: 24, textAlign: "center", fontFamily: "'Inter',sans-serif" }}>
+            <div style={{ fontSize: 36, marginBottom: 10 }}>✅</div>
+            <h3 style={{ color: "var(--wc-navy)", margin: "0 0 12px" }}>Physiotherapist created</h3>
+            <div style={{ background: "var(--wc-sage)", border: "1px solid #86efac", borderRadius: 10, padding: 14, textAlign: "left", marginBottom: 14 }}>
+              <p style={{ fontSize: 12, fontWeight: 700, color: "#15803d", margin: "0 0 8px" }}>Share these login details</p>
+              <p style={{ margin: "0 0 4px", fontSize: 13 }}><span style={{ color: "var(--wc-muted)" }}>Email: </span><strong>{created.email}</strong></p>
+              <p style={{ margin: 0, fontSize: 13 }}><span style={{ color: "var(--wc-muted)" }}>Password: </span><strong>{created.password}</strong></p>
+            </div>
+            <button type="button" className="btn-sm btn-navy" onClick={onClose}>Close</button>
+          </div>
+        ) : (
         <form onSubmit={save} style={{ padding: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 11, fontFamily: "'Inter',sans-serif" }}>
           <div style={{ gridColumn: "span 2" }}><Field label="Full Name *"><input style={inp} value={form.full_name} onChange={(e) => set("full_name", e.target.value)} required /></Field></div>
           <Field label="Email"><input style={inp} type="email" value={form.email || ""} onChange={(e) => set("email", e.target.value)} /></Field>
@@ -73,7 +106,10 @@ function PhysioForm({ initial, onClose, onSaved }) {
           <Field label="Area"><input style={inp} value={form.area || ""} onChange={(e) => set("area", e.target.value)} /></Field>
           <Field label="Registration Number"><input style={inp} value={form.registration_number || ""} placeholder="IAP / state council" onChange={(e) => set("registration_number", e.target.value)} /></Field>
           <Field label="Commission (%)"><input style={inp} type="number" min="0" max="100" value={form.commission_rate} onChange={(e) => set("commission_rate", e.target.value)} /></Field>
-          <Field label="Linked Login Email"><input style={inp} type="email" value={form.login_email || ""} placeholder="Account used to join video calls" onChange={(e) => set("login_email", e.target.value)} /></Field>
+          <Field label="Linked Login Email"><input style={inp} type="email" value={form.login_email || ""} placeholder="Used to log in as Physiotherapist" onChange={(e) => set("login_email", e.target.value)} /></Field>
+          <Field label={editing ? "Reset Password" : "Password *"}>
+            <input style={inp} type="text" value={form.password || ""} placeholder={editing ? "Leave blank to keep current password" : "At least 6 characters"} onChange={(e) => set("password", e.target.value)} autoComplete="new-password" />
+          </Field>
           <div style={{ gridColumn: "span 2" }}><Field label="Bio"><textarea style={{ ...inp, minHeight: 70, resize: "vertical" }} value={form.bio || ""} onChange={(e) => set("bio", e.target.value)} /></Field></div>
           <div style={{ gridColumn: "span 2", display: "flex", gap: 16 }}>
             {[["is_verified", "Verified"], ["is_active", "Active"]].map(([k, label]) => (
@@ -90,6 +126,7 @@ function PhysioForm({ initial, onClose, onSaved }) {
             <button type="button" className="btn-sm btn-outline" onClick={onClose}>Cancel</button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

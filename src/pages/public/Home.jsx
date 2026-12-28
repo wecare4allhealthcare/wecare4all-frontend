@@ -23,6 +23,8 @@ import { useScrollAnimation, useCountUp } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
 import IsoBadge from "../../components/IsoBadge";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
+import IdealWeightBanner from "../../components/IdealWeightCalculator";
+import WeightLossModal from "../../components/WeightLossModal";
 import { trackPhoneClick, trackWhatsAppClick } from "../../utils/analytics";
 
 const G = `
@@ -1310,6 +1312,7 @@ export default function Home() {
   // interaction. Memoizing on ratingData keeps the same object
   // reference except on the one real change (null → fetched).
   const [ratingData, setRatingData] = useState(null);
+  const [weightOpen, setWeightOpen] = useState(false);
   useEffect(() => {
     const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
     (async () => {
@@ -1352,8 +1355,17 @@ export default function Home() {
       <style>{G}</style>
       <Ticker />
       <Hero />
-      {/* Nov 2026 client request: attention-grabbing "Find your IDEAL BODY
-          WEIGHT" banner + calculator, directly under the hero. */}
+      {/* Weight-loss content lives on /lose-weight and also opens here as a
+          modal so it stays reachable from the homepage/dashboard. */}
+      <IdealWeightBanner onKnowHow={() => setWeightOpen(true)} />
+      <div style={{ background: "var(--wc-sage)", padding: "14px 20px", textAlign: "center" }}>
+        <button type="button" onClick={() => setWeightOpen(true)}
+          style={{ border: "none", background: "transparent", color: "var(--wc-navy)", fontFamily: "'Inter',sans-serif",
+            fontWeight: 700, fontSize: 14, cursor: "pointer", textDecoration: "underline" }}>
+          ⚖️ Lose Weight Scientifically — view weight-management options
+        </button>
+      </div>
+      {weightOpen && <WeightLossModal onClose={() => setWeightOpen(false)} />}
       <HospitalLogoStrip />
       <section id="quick-enquiry" style={{ background:"#f0f6fc", padding:"36px 0" }}>
         <div style={{ maxWidth:"720px", margin:"0 auto", padding:"0 20px" }}>

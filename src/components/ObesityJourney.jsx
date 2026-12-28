@@ -75,7 +75,7 @@ const SHIRT = "#0e7490";
 const PANTS = "#1e3a5f";
 const WOOD = "#8b6b4a";
 
-export default function ObesityJourney() {
+export default function ObesityJourney({ inModal = false }) {
   return (
     <section className="oj" aria-label="From the dinner table to a healthier weight">
       <style>{CSS}</style>
@@ -141,7 +141,9 @@ export default function ObesityJourney() {
           <span className="c3">Walk the line. Lighter, healthier, happier.</span>
         </div>
 
-        <Link to="/lose-weight" className="oj-btn">Know how to lose weight →</Link>
+        {inModal
+          ? <a href="#paths" className="oj-btn">Know how to lose weight →</a>
+          : <Link to="/lose-weight" className="oj-btn">Know how to lose weight →</Link>}
       </div>
     </section>
   );

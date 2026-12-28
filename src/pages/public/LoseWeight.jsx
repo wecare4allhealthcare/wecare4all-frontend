@@ -341,7 +341,7 @@ const LOSE_WEIGHT_JSONLD = [
   breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Lose Weight Scientifically", path: "/lose-weight" }]),
 ];
 
-export default function LoseWeight() {
+export default function LoseWeight({ embedded = false }) {
   const [heroRef, heroVis] = useScrollAnimation();
   const [pathsRef, pathsVis] = useScrollAnimation();
   const [appRef, appVis] = useScrollAnimation();
@@ -361,13 +361,15 @@ export default function LoseWeight() {
   return (
     <div className="lw">
       <style>{G}</style>
-      <SEO title="Lose Weight Scientifically | Medical Weight Management | We Care 4 'all'" path="/lose-weight"
-        description="Lose weight scientifically with the right guidance. Explore lifestyle modification, medical weight management and bariatric surgery options, and connect with the appropriate medical professionals through We Care 4 'all'."
-        keywords="lose weight, weight loss chennai, obesity treatment, medical weight management, bariatric surgery, weight loss doctor"
-        jsonLd={LOSE_WEIGHT_JSONLD} />
+      {!embedded && (
+        <SEO title="Lose Weight Scientifically | Medical Weight Management | We Care 4 'all'" path="/lose-weight"
+          description="Lose weight scientifically with the right guidance. Explore lifestyle modification, medical weight management and bariatric surgery options, and connect with the appropriate medical professionals through We Care 4 'all'."
+          keywords="lose weight, weight loss chennai, obesity treatment, medical weight management, bariatric surgery, weight loss doctor"
+          jsonLd={LOSE_WEIGHT_JSONLD} />
+      )}
 
       <IdealWeightBanner />
-      <ObesityJourney />
+      <ObesityJourney inModal={embedded} />
 
       {/* HERO */}
       <section style={{ background: "linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy) 60%,var(--wc-navy-deep))", padding: "72px 0 60px", position: "relative", overflow: "hidden" }}>

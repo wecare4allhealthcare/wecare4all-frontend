@@ -19,7 +19,7 @@ export default function ProtectedRoute({ children, role }) {
     // with one of those roles fell through to the "/" fallback instead
     // of their own dashboard (Aug 2026 audit fix, found while
     // investigating a separate doctor-dashboard file-mixup bug).
-    const map = { patient:"/patient/dashboard", doctor:"/doctor/dashboard", admin:"/admin/dashboard",
+    const map = { patient:"/patient/dashboard", doctor:"/doctor/dashboard", physiotherapist:"/physiotherapist/dashboard", admin:"/admin/dashboard",
       hospital:"/hospital/dashboard", pharmacy:"/pharmacy/dashboard", lab:"/lab/dashboard",
       company_super_admin:"/company/dashboard", hr_admin:"/company/dashboard" };
     return <Navigate to={map[userRole]||"/"} replace />;

@@ -88,6 +88,7 @@ const PaymentHistory = lazy(() => import("./pages/patient/PaymentHistory"));
 const HomeBookings = lazy(() => import("./pages/patient/HomeBookings"));
 const PhysiotherapyBookings = lazy(() => import("./pages/patient/PhysiotherapyBookings"));
 const PhysiotherapyVideo = lazy(() => import("./pages/patient/PhysiotherapyVideo"));
+const PhysiotherapistDashboard = lazy(() => import("./pages/physiotherapist/Dashboard"));
 const PatientChatList = lazy(() => import("./pages/patient/ChatList"));
 
 // Doctor
@@ -497,7 +498,7 @@ function AppRoutes() {
       <Route
         path="/physiotherapy/video/:bookingId"
         element={
-          <ProtectedRoute role={["patient", "admin"]}>
+          <ProtectedRoute role={["patient", "admin", "physiotherapist"]}>
             <PhysiotherapyVideo />
           </ProtectedRoute>
         }
@@ -515,6 +516,15 @@ function AppRoutes() {
         element={
           <ProtectedRoute role="patient">
             <PatientChatList />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/physiotherapist/dashboard"
+        element={
+          <ProtectedRoute role="physiotherapist">
+            <PhysiotherapistDashboard />
           </ProtectedRoute>
         }
       />

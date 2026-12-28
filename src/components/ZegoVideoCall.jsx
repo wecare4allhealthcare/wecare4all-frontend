@@ -71,7 +71,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
         return;
       }
       const { role } = readSessionUser();
-      navigateRef.current(role === "doctor" ? "/doctor/dashboard" : "/patient/dashboard");
+      navigateRef.current(role === "doctor" ? "/doctor/dashboard" : role === "physiotherapist" ? "/physiotherapist/dashboard" : "/patient/dashboard");
     };
 
     const start = async () => {

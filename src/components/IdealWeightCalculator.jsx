@@ -125,7 +125,7 @@ function useCountUp(target, run, ms = 1600) {
   return v;
 }
 
-function Calculator({ onClose }) {
+function Calculator({ onClose, onKnowHow }) {
   const navigate = useNavigate();
   const [unit, setUnit] = useState("cm");
   const [m, setM] = useState({ cm: "", ft: "", inch: "", kg: "" });
@@ -243,7 +243,7 @@ function Calculator({ onClose }) {
             </div>
 
             <div className="iw-lose">
-              <button className="iw-lose-btn" onClick={() => { onClose(); navigate("/lose-weight"); }}>
+              <button className="iw-lose-btn" onClick={() => { onClose(); if (onKnowHow) onKnowHow(); else navigate("/lose-weight"); }}>
                 ⚖️ Know how to lose weight →
               </button>
             </div>
@@ -256,7 +256,7 @@ function Calculator({ onClose }) {
   );
 }
 
-export default function IdealWeightBanner() {
+export default function IdealWeightBanner({ onKnowHow }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -271,7 +271,7 @@ export default function IdealWeightBanner() {
           <button className="iw-glow-btn" onClick={() => setOpen(true)}>⚖️ Check my ideal weight</button>
         </div>
       </section>
-      {open && <Calculator onClose={() => setOpen(false)} />}
+      {open && <Calculator onClose={() => setOpen(false)} onKnowHow={onKnowHow} />}
     </>
   );
 }

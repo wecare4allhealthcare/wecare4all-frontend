@@ -423,6 +423,7 @@ export default function Navbar() {
   const dashLink = isHospitalIntent ? "/patient/hospital-consultancy" : {
     patient:              "/patient/dashboard",
     doctor:               "/doctor/dashboard",
+    physiotherapist:      "/physiotherapist/dashboard",
     admin:                "/admin/dashboard",
     hospital:             "/hospital/dashboard",
     pharmacy:              "/pharmacy/dashboard",

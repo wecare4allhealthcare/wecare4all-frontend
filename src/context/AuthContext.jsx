@@ -92,6 +92,7 @@ export function AuthProvider({ children }) {
       role:       user?.role || null,
       isPatient:  user?.role === "patient",
       isDoctor:   user?.role === "doctor",
+      isPhysiotherapist: user?.role === "physiotherapist",
       isAdmin:    user?.role === "admin",
       isHospital: user?.role === "hospital",
       login, logout,

@@ -629,6 +629,7 @@ function StaffTab({ onSuccess, initialType }) {
                : type==="hospital" ? authAPI.hospitalLogin
                : type==="pharmacy" ? authAPI.pharmacyLogin
                : type==="lab" ? authAPI.labLogin
+               : type==="physiotherapist" ? authAPI.physioLogin
                : authAPI.doctorLogin;
       const r  = await fn(email, password);
       if (r.data.requires_2fa) { setPending2FA(r.data.pre_auth_token); return; }
@@ -647,6 +648,7 @@ function StaffTab({ onSuccess, initialType }) {
     doctor: t("loginPage.staffTab.loginAsDoctor"),
     pharmacy: t("loginPage.staffTab.loginAsPharmacy"),
     lab: "Login as Lab Center",
+    physiotherapist: t("loginPage.staffTab.loginAsPhysio", "Login as Physiotherapist →"),
   }[type];
 
   return (
@@ -674,6 +676,7 @@ function StaffTab({ onSuccess, initialType }) {
                 producing "👨‍⚕️👨‍⚕️ Doctor" style duplicates. Let the
                 translated strings supply the icon on their own. */}
             <option value="doctor">{t("loginPage.staffTab.doctorTab")}</option>
+            <option value="physiotherapist">{t("loginPage.staffTab.physioTab", "🏃 Physiotherapist")}</option>
             <option value="hospital">{t("loginPage.staffTab.hospitalTab")}</option>
             <option value="pharmacy">{t("loginPage.staffTab.pharmacyTab")}</option>
             <option value="lab">🧪 Lab Center</option>
@@ -907,7 +910,7 @@ export default function Login() {
   const [params]   = useSearchParams();
   const [tab, setTab]         = useState("id");
   const rawStaffParam = params.get("staff");
-  const staffParam = ["doctor","admin","hospital","pharmacy","lab","company","employee"].includes(rawStaffParam) ? rawStaffParam : null;
+  const staffParam = ["doctor","physiotherapist","admin","hospital","pharmacy","lab","company","employee"].includes(rawStaffParam) ? rawStaffParam : null;
   const [showStaff, setShowStaff] = useState(!!staffParam);
   const redirect = params.get("redirect");
 
@@ -991,6 +994,7 @@ export default function Login() {
     const dest = redirect || {
       patient:  "/patient/dashboard",
       doctor:   "/doctor/dashboard",
+      physiotherapist: "/physiotherapist/dashboard",
       admin:    "/admin/dashboard",
       hospital: "/hospital/dashboard",
       pharmacy: "/pharmacy/dashboard",

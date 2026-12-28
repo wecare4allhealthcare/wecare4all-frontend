@@ -2101,6 +2101,7 @@
       "credentialsRequired": "Email and password required",
       "invalidCredentials": "Invalid credentials",
       "doctorTab": "👨‍⚕️ Doctor",
+      "physioTab": "🏃 Physiotherapist",
       "hospitalTab": "🏥 Hospital",
       "pharmacyTab": "💊 Pharmacy",
       "adminTab": "🔐 Admin",
@@ -2112,13 +2113,14 @@
       "loginAsAdmin": "Login as Admin →",
       "loginAsHospital": "Login as Hospital →",
       "loginAsPharmacy": "Login as Pharmacy →",
-      "loginAsDoctor": "Login as Doctor →"
+      "loginAsDoctor": "Login as Doctor →",
+      "loginAsPhysio": "Login as Physiotherapist →"
     },
     "main": {
       "teamLogin": "Business & Partner Login",
       "hospitalLogin": "Hospital / Nursing Home Login",
       "patientLogin": "Patient Login",
-      "teamLoginSub": "For Doctors, Hospitals, Pharmacies, Labs, Companies & Admin",
+      "teamLoginSub": "For Doctors, Physiotherapists, Hospitals, Pharmacies, Labs, Companies & Admin",
       "otpSub": "Secure OTP-based access",
       "consentPrefix": "I have read and agree to the",
       "termsConditions": "Terms & Conditions",
@@ -2136,7 +2138,7 @@
       "methodSms": "📱 Mobile OTP",
       "backToHome": "← Back to Home",
       "staffToggleToPatient": "← Back to Patient Login",
-      "staffToggleToStaff": "Doctor, Hospital, Pharmacy, Lab or Business? Login here →",
+      "staffToggleToStaff": "Doctor, Physiotherapist, Hospital, Pharmacy, Lab or Business? Login here →",
       "heroTitle1": "Your Health,",
       "heroTitle2": "Our Priority.",
       "heroSubtitle": "Login to access expert specialists, book consultations, and manage your complete healthcare journey — all in one secure platform.",

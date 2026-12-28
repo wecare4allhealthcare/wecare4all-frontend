@@ -17,6 +17,7 @@ import { useModalA11y } from "../../hooks/useModalA11y";
 import { downloadICS, googleCalendarUrl } from "../../utils/calendarExport";
 import { downloadPrescriptionPDF, downloadAppointmentHistoryPDF, downloadAppointmentSummaryPDF, downloadHealthSummaryPDF } from "../../utils/pdfExport";
 import SetPasswordPopup, { consumePendingPasswordSetup } from "./SetPasswordPopup";
+import WeightLossModal from "../../components/WeightLossModal";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -597,6 +598,7 @@ export default function PatientDashboard() {
   // the "here's your Patient ID, set a password" popup once, right
   // after the dashboard has loaded, per the client's requested flow.
   const [pendingPwSetup, setPendingPwSetup] = useState(null);
+  const [weightOpen, setWeightOpen] = useState(false);
   useEffect(() => {
     setPendingPwSetup(consumePendingPasswordSetup());
   }, []);
@@ -814,6 +816,7 @@ export default function PatientDashboard() {
           onDone={() => setPendingPwSetup(null)}
         />
       )}
+      {weightOpen && <WeightLossModal onClose={() => setWeightOpen(false)} />}
 
       {/* Header */}
       <div style={{background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",padding:"20px 16px 24px"}}>
@@ -939,6 +942,12 @@ export default function PatientDashboard() {
                   fontWeight:"600",color:"#374151"}}>{label}</span>
               </Link>
             ))}
+            <button type="button" className="quick-btn" onClick={() => setWeightOpen(true)}
+              style={{ cursor: "pointer", font: "inherit" }}>
+              <span style={{fontSize:"22px"}}>⚖️</span>
+              <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
+                fontWeight:"600",color:"#374151"}}>Weight Management</span>
+            </button>
           </div>
         </div>
 
