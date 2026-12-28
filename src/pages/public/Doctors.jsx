@@ -384,7 +384,7 @@ export function BookingModal({ doc, onClose, onSuccess }) {
       // visit their plan already covered.
       setSponsoredBy(json.is_company_sponsored ? "company" : (json.is_individual_sponsored ? "plan" : null));
       const covered = !!json.is_company_sponsored || !!json.is_individual_sponsored;
-      trackAppointmentBook(doc.provider_type === "physiotherapist" ? "physiotherapists" : "doctors");
+      trackAppointmentBook("doctors");
       setDone(true);
       setTimeout(()=>{onSuccess(json.appointment_id, covered);onClose();},2000);
     }catch(ex){setErr(ex.message);}
@@ -776,8 +776,7 @@ export function BookingModal({ doc, onClose, onSuccess }) {
 }
 
 // ── MAIN PAGE ─────────────────────────────────────────────────
-export default function Doctors({ providerType = "doctor" } = {}) {
-  const isPhysio = providerType === "physiotherapist";
+export default function Doctors() {
   const { t } = useTranslation();
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
@@ -840,7 +839,6 @@ export default function Doctors({ providerType = "doctor" } = {}) {
       if(t!=="all")p.set("type",t);
       if(q)p.set("search",q);
       p.set("page","1");
-      p.set("provider_type", providerType);
       const res=await fetch(`${API}/doctors?${p}`);
       if(!res.ok) throw new Error(`HTTP ${res.status}`);
       const json=await res.json();
@@ -863,7 +861,6 @@ export default function Doctors({ providerType = "doctor" } = {}) {
       if(spec!=="All")p.set("specialization",spec);
       if(type!=="all")p.set("type",type);
       if(search)p.set("search",search);
-      p.set("provider_type", providerType);
       const nextPage=page+1;
       p.set("page",String(nextPage));
       const res=await fetch(`${API}/doctors?${p}`);
@@ -900,7 +897,7 @@ export default function Doctors({ providerType = "doctor" } = {}) {
   const doctorsJsonLd = useMemo(() => {
     const breadcrumb = breadcrumbJsonLd([
       { name: "Home", path: "/" },
-      { name: isPhysio ? "Physiotherapists" : "Find a Doctor", path: isPhysio ? "/physiotherapists" : "/doctors" },
+      { name: "Find a Doctor", path: "/doctors" },
     ]);
     if (visibleDoctors.length === 0) return breadcrumb;
     return [
@@ -934,16 +931,14 @@ export default function Doctors({ providerType = "doctor" } = {}) {
         })),
       },
     ];
-  }, [visibleDoctors, isPhysio]);
+  }, [visibleDoctors]);
 
   return(
     <div className="dc">
       <style>{G}</style>
-      <SEO title={isPhysio ? "Find a Physiotherapist in Chennai" : "Find a Doctor Near Me — Specialists in Chennai"}
-        path={isPhysio ? "/physiotherapists" : "/doctors"}
-        description={isPhysio
-          ? "Find verified physiotherapists for clinic, online, or home physiotherapy sessions in Chennai. Book through We Care 4 'all'."
-          : "Find verified specialist doctors near you in Chennai — book video consultations, in-person visits, or home visits. Physicians, Diabetologists, Paediatricians, Cardiologists and 18+ specialties."}
+      <SEO title="Find a Doctor Near Me — Specialists in Chennai"
+        path="/doctors"
+        description="Find verified specialist doctors near you in Chennai — book video consultations, in-person visits, or home visits. Physicians, Diabetologists, Paediatricians, Cardiologists and 18+ specialties."
         jsonLd={doctorsJsonLd}
       />
 
@@ -967,11 +962,11 @@ export default function Doctors({ providerType = "doctor" } = {}) {
           <h1 style={{fontFamily:"'Manrope',sans-serif",
             fontSize:"clamp(28px,5vw,52px)",fontWeight:"700",
             color:"#fff",lineHeight:"1.1",marginBottom:"10px"}}>
-            {isPhysio ? "Find a" : t("doctorsPage.hero.title")} <span style={{color:"var(--wc-green-lighter)"}}>{isPhysio ? "Physiotherapist" : t("doctorsPage.hero.titleHighlight")}</span>
+            {t("doctorsPage.hero.title")} <span style={{color:"var(--wc-green-lighter)"}}>{t("doctorsPage.hero.titleHighlight")}</span>
           </h1>
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"clamp(14px,2vw,16px)",
             color:"rgba(255,255,255,.65)",maxWidth:"420px",fontWeight:"300",marginBottom:"24px"}}>
-            {isPhysio ? "Clinic, online, and home physiotherapy with verified professionals." : t("doctorsPage.hero.subtitle")}
+            {t("doctorsPage.hero.subtitle")}
           </p>
 
           {/* Search */}
@@ -982,7 +977,7 @@ export default function Doctors({ providerType = "doctor" } = {}) {
               alignSelf:"center",flexShrink:0}}>🔍</span>
             <input value={search}
               onChange={e=>handleFilter(spec,type,e.target.value)}
-              placeholder={isPhysio ? "Search physiotherapist, specialty, location…" : t("doctorsPage.hero.searchPlaceholder")}
+              placeholder={t("doctorsPage.hero.searchPlaceholder")}
               style={{flex:1,background:"transparent",border:"none",outline:"none",
                 fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"#fff",padding:"8px 0"}}/>
             {search&&

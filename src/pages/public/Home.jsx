@@ -359,9 +359,17 @@ function AudienceLookingFor({ icon, accent, label, placeholder, options }) {
           }}
         >
           <option value="" disabled style={{ color:"var(--wc-navy)" }}>{placeholder}</option>
-          {options.map(o => (
-            <option key={o.value} value={o.value} style={{ color:"var(--wc-navy)" }}>{o.label}</option>
-          ))}
+          {options.some(o => o.group)
+            ? [...new Set(options.map(o => o.group))].map(group => (
+                <optgroup key={group} label={group} style={{ color:"var(--wc-navy)" }}>
+                  {options.filter(o => o.group === group).map(o => (
+                    <option key={o.value} value={o.value} style={{ color:"var(--wc-navy)" }}>{o.label}</option>
+                  ))}
+                </optgroup>
+              ))
+            : options.map(o => (
+                <option key={o.value} value={o.value} style={{ color:"var(--wc-navy)" }}>{o.label}</option>
+              ))}
         </select>
         <button
           onClick={go}
@@ -435,6 +443,15 @@ function Hero() {
     { id:"video",    icon:"🎥", label:tabLabels[0] },
     { id:"inperson", icon:"🏥", label:tabLabels[1] },
     { id:"home",     icon:"🏠", label:tabLabels[2] },
+  ];
+  const doctorGroup = t("home.hero.groupDoctors", "Doctor Consultations");
+  const careGroup = t("home.hero.groupCare", "Rehabilitation & Care Services");
+  const patientOptions = [
+    { group:doctorGroup, value:"secondopinion", label:t("home.hero.optSecondOpinion", "Second Opinion"), path:"/second-opinion" },
+    { group:doctorGroup, value:"consultation", label:t("home.hero.optConsultation", "Consultation with a Specialist"), path:"/doctors" },
+    { group:careGroup, value:"physiotherapy", label:t("home.hero.optPhysiotherapy", "Physiotherapy & Rehabilitation"), path:"/physiotherapists" },
+    { group:careGroup, value:"homehealthcare", label:t("home.hero.optHomeHealthcare", "Home Healthcare"), path:"/home-healthcare" },
+    { group:careGroup, value:"careplus", label:t("home.hero.optCarePlus", "Geriatric or Hospice Care"), path:"/care-plus" },
   ];
   useEffect(() => { vRef.current?.play().catch(() => {}); }, []);
 
@@ -587,13 +604,7 @@ function Hero() {
                   icon="🧑‍⚕️" accent="var(--wc-green-light)"
                   label={t("home.hero.patientLookingFor", "I'm a Patient looking for")}
                   placeholder={t("home.hero.selectOption", "Select what you need")}
-                  options={[
-                    { value:"secondopinion", label:t("home.hero.optSecondOpinion", "Second Opinion"), path:"/second-opinion" },
-                    { value:"consultation", label:t("home.hero.optConsultation", "Consultation with a Specialist"), path:"/doctors" },
-                    { value:"physiotherapy", label:t("nav.findPhysio", "Physiotherapists"), path:"/physiotherapists" },
-                    { value:"homehealthcare", label:t("home.hero.optHomeHealthcare", "Home Healthcare"), path:"/home-healthcare" },
-                    { value:"careplus", label:t("home.hero.optCarePlus", "Geriatric or Hospice Care"), path:"/care-plus" },
-                  ]}
+                  options={patientOptions}
                 />
 
                 <div style={{ height:"1px", background:"rgba(255,255,255,.10)", margin:"18px 0" }} />
@@ -663,13 +674,7 @@ function Hero() {
               icon="🧑‍⚕️" accent="var(--wc-green-light)"
               label={t("home.hero.patientLookingFor", "I'm a Patient looking for")}
               placeholder={t("home.hero.selectOption", "Select what you need")}
-              options={[
-                { value:"secondopinion", label:t("home.hero.optSecondOpinion", "Second Opinion"), path:"/second-opinion" },
-                { value:"consultation", label:t("home.hero.optConsultation", "Consultation with a Specialist"), path:"/doctors" },
-                { value:"physiotherapy", label:t("nav.findPhysio", "Physiotherapists"), path:"/physiotherapists" },
-                { value:"homehealthcare", label:t("home.hero.optHomeHealthcare", "Home Healthcare"), path:"/home-healthcare" },
-                { value:"careplus", label:t("home.hero.optCarePlus", "Geriatric or Hospice Care"), path:"/care-plus" },
-              ]}
+              options={patientOptions}
             />
             <div style={{ height:"1px", background:"rgba(255,255,255,.10)", margin:"16px 0" }} />
             <AudienceLookingFor

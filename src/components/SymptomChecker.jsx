@@ -113,7 +113,7 @@ export default function SymptomChecker() {
     // live specialties list — they're always shown (the target doctor
     // either exists in search results or doesn't, same as any name
     // search would behave).
-    if (p.specialty && availableSpecialties && availableSpecialties.size > 0 && !availableSpecialties.has(p.specialty)) return false;
+    if (p.specialty && p.specialty !== "Physiotherapy" && availableSpecialties && availableSpecialties.size > 0 && !availableSpecialties.has(p.specialty)) return false;
     if (!search.trim()) return true;
     return p.label.toLowerCase().includes(search.trim().toLowerCase());
   });
@@ -126,6 +126,8 @@ export default function SymptomChecker() {
     // different query param.
     if (problem.doctorSearch) {
       navigate(`/doctors?search=${encodeURIComponent(problem.doctorSearch)}`);
+    } else if (problem.specialty === "Physiotherapy") {
+      navigate("/physiotherapists");
     } else {
       navigate(`/doctors?specialization=${encodeURIComponent(problem.specialty)}`);
     }

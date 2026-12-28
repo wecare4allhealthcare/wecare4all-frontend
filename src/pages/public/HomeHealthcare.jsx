@@ -829,23 +829,12 @@ export default function HomeHealthcarePage() {
             {t("homeHealthcarePage.overview.intro")}
           </p>
 
-          <h3 style={{fontFamily:"'Manrope',sans-serif",fontSize:"clamp(20px,3vw,28px)",
-            fontWeight:"700",color:"var(--wc-navy)",textAlign:"center",marginBottom:"20px"}}>
-            {t("homeHealthcarePage.overview.physioTitle")}
-          </h3>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(220px,100%),1fr))",
-            gap:"16px",marginBottom:"36px"}}>
-            {t("homeHealthcarePage.overview.physioItems",{returnObjects:true}).map((it,i)=>(
-              <div key={i} style={{background:"#fff",border:"1px solid var(--wc-border)",borderRadius:"14px",
-                padding:"20px",boxShadow:"0 2px 10px rgba(18,59,74,.05)"}}>
-                <div style={{fontSize:"22px",marginBottom:"8px"}}>{it.icon}</div>
-                <div style={{fontFamily:"'Inter',sans-serif",fontSize:"14.5px",fontWeight:"700",
-                  color:"var(--wc-navy)",marginBottom:"6px"}}>{it.title}</div>
-                <div style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",lineHeight:"1.65",
-                  color:"var(--wc-muted)"}}>{it.desc}</div>
-              </div>
-            ))}
-          </div>
+          <p style={{textAlign:"center",margin:"-12px 0 28px"}}>
+            <Link to="/physiotherapists" style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",
+              fontWeight:"700",color:"var(--wc-teal)"}}>
+              {t("homeHealthcarePage.overview.physioLink")}
+            </Link>
+          </p>
 
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(220px,100%),1fr))",
             gap:"16px",marginBottom:"12px"}}>

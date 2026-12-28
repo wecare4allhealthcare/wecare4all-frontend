@@ -29,7 +29,7 @@ function formatZegoError(err) {
   return err.message || err.msg || err.errorMessage || JSON.stringify(err);
 }
 
-export default function ZegoVideoCall({ appointmentId, onEnd }) {
+export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, onEnd }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const zpRef = useRef(null);
@@ -90,7 +90,9 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ appointment_id: appointmentId }),
+          body: JSON.stringify(physiotherapyBookingId
+            ? { physiotherapy_booking_id: physiotherapyBookingId }
+            : { appointment_id: appointmentId }),
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -183,7 +185,7 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
       // Do not destroy the room or redirect here. Polling and parent
       // re-renders must not tear down a call that is still joining.
     };
-  }, [appointmentId]);
+  }, [appointmentId, physiotherapyBookingId]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#06101f", fontFamily: "'Inter',sans-serif" }}>
@@ -214,7 +216,7 @@ export default function ZegoVideoCall({ appointmentId, onEnd }) {
         </div>
       )}
 
-      <MedicalReportsDrawer appointmentId={appointmentId} />
+      {!physiotherapyBookingId && <MedicalReportsDrawer appointmentId={appointmentId} />}
     </div>
   );
 }

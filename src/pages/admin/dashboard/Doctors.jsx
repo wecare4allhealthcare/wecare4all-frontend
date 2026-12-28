@@ -17,7 +17,6 @@ export default function Doctors({ token }) {
   const [page,setPage]=useState(1);
   const [totalPages,setTotalPages]=useState(1);
   const [totalCount,setTotalCount]=useState(0);
-  const [roleFilter,setRoleFilter]=useState("all");
   // Previously fetched every doctor in a single request — loading time
   // grew directly with the total doctor count. Now a real server-side
   // page (see get_doctors in routes/admin.py, which stays backward
@@ -69,19 +68,7 @@ export default function Doctors({ token }) {
         action={<button className="btn-sm btn-navy"
           style={{padding:"9px 18px",fontSize:"13px"}}
           onClick={()=>setShowAdd(true)}>{t("adminPages.doctors.addDoctor")}</button>}/>
-      <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"14px"}}>
-        {[["all","All"],["doctor","Doctors"],["physiotherapist","Physiotherapists"]].map(([id,label])=>(
-          <button key={id} onClick={()=>setRoleFilter(id)}
-            style={{padding:"6px 12px",borderRadius:"8px",cursor:"pointer",
-              border:roleFilter===id?"1.5px solid var(--wc-green)":"1.5px solid var(--wc-border)",
-              background:roleFilter===id?"var(--wc-sage)":"#fff",
-              color:roleFilter===id?"var(--wc-green)":"var(--wc-muted)",
-              fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"600"}}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {loading?<Spinner/>:data.filter(d=>roleFilter==="all"|| (d.provider_type||"doctor")===roleFilter).map(d=>(
+      {loading?<Spinner/>:data.map(d=>(
         <div key={d.id} className="data-row">
           <div style={{display:"flex",justifyContent:"space-between",
             alignItems:"center",flexWrap:"wrap",gap:"10px"}}>
@@ -122,9 +109,6 @@ export default function Doctors({ token }) {
                     color:d.is_active?"#15803d":"#991b1b"}}>
                   {d.is_active?t("adminPages.shared.active"):t("adminPages.shared.inactive")}
                 </span>
-                {(d.provider_type==="physiotherapist") && (
-                  <span className="badge" style={{background:"#eff8ff",color:"var(--wc-teal)"}}>Physiotherapist</span>
-                )}
               </div>
               <div style={{display:"flex",gap:"12px",flexWrap:"wrap"}}>
                 {[d.specialization,d.qualification,

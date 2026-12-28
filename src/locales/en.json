@@ -12,7 +12,7 @@
     "homeHealthcare": "Home Healthcare",
     "carePlus": "Care+",
     "findDoctor": "Find Doctor",
-    "findPhysio": "Physiotherapists",
+    "findPhysio": "Physiotherapy",
     "secondOpinion": "Second Opinion",
     "partner": "Partner",
     "hospitalConsultancy": "Hospital Consultancy",
@@ -84,6 +84,9 @@
       "selectOption": "Select what you need",
       "optSecondOpinion": "Second Opinion",
       "optConsultation": "Consultation with a Specialist",
+      "optPhysiotherapy": "Physiotherapy & Rehabilitation",
+      "groupDoctors": "Doctor Consultations",
+      "groupCare": "Rehabilitation & Care Services",
       "optHomeHealthcare": "Home Healthcare",
       "optCarePlus": "Geriatric or Hospice Care",
       "optMarketing": "Marketing, Branding, Insurance & Corporate Tie-ups",
@@ -686,6 +689,53 @@
     "clearFilters": "Clear Filters",
     "loadMore": "Load More Doctors"
   },
+  "physioPage": {
+    "badge": "Certified Physiotherapist",
+    "bookBtn": "Book Session →",
+    "modalTitle": "Book Physiotherapy Session",
+    "sessionType": "Session Type",
+    "videoNote": "🎥 Video physiotherapy sessions don't need a fixed time slot — submit your details and the physiotherapist will accept and connect with you shortly.",
+    "clinicAddressUnset": "Clinic address not set for this slot yet — please confirm with the physiotherapist.",
+    "homeVisitNote": "📍 The physiotherapist will visit you at this address.",
+    "onLeave": "Physiotherapist is on leave on this date",
+    "breadcrumbCurrent": "Physiotherapy & Rehabilitation",
+    "title": "Physiotherapy &",
+    "titleHighlight": "Rehabilitation",
+    "subtitle": "Book clinic, online, and home physiotherapy sessions with certified physiotherapists.",
+    "searchPlaceholder": "Search physiotherapist, therapy area, location…",
+    "allAreas": "All Therapy Areas",
+    "found": "{{count}} physiotherapist{{plural}} found",
+    "loading": "Loading physiotherapists…",
+    "loadError": "Couldn't load physiotherapists",
+    "noneFound": "No Physiotherapists Found",
+    "tryAll": "Try browsing all physiotherapists and booking a regular session instead.",
+    "tryDifferentSearch": "Try a different therapy area or search term.",
+    "loadMore": "Load More Physiotherapists",
+    "categoriesLabel": "Browse by therapy category",
+    "clearCategory": "Show all physiotherapists",
+    "categories": [
+      {
+        "icon": "🏃",
+        "title": "Post-Surgery Rehabilitation",
+        "desc": "For mobility recovery, muscle strengthening, and day-to-day functioning after surgery."
+      },
+      {
+        "icon": "💆",
+        "title": "Pain Management",
+        "desc": "Targeted physiotherapy for chronic pain, joint stiffness, and back or neck pain."
+      },
+      {
+        "icon": "🫁",
+        "title": "Respiratory Physiotherapy",
+        "desc": "Breathing exercises and chest physiotherapy for patients recovering from respiratory conditions."
+      },
+      {
+        "icon": "🧠",
+        "title": "Neuro Rehabilitation",
+        "desc": "For stroke recovery and movement or balance disorders."
+      }
+    ]
+  },
   "homeHealthcarePage": {
     "card": {
       "selected": "✓ Selected",
@@ -770,29 +820,7 @@
     },
     "overview": {
       "intro": "Professional nursing, physiotherapy, and attendant care delivered to your doorstep across Chennai. Book a verified professional for a one-time visit, a short course of sessions, or ongoing support — all confirmed within 2 hours.",
-      "physioTitle": "Physiotherapy & Rehabilitation",
-      "physioItems": [
-        {
-          "icon": "🏃",
-          "title": "Post-Surgery Rehabilitation",
-          "desc": "For mobility recovery, muscle strengthening, and day-to-day functioning after surgery."
-        },
-        {
-          "icon": "💆",
-          "title": "Pain Management",
-          "desc": "Targeted physiotherapy for chronic pain, joint stiffness, and back or neck pain."
-        },
-        {
-          "icon": "🫁",
-          "title": "Respiratory Physiotherapy",
-          "desc": "Breathing exercises and chest physiotherapy for patients recovering from respiratory conditions."
-        },
-        {
-          "icon": "🧠",
-          "title": "Neuro Rehabilitation",
-          "desc": "For stroke recovery and movement or balance disorders."
-        }
-      ],
+      "physioLink": "Looking for physiotherapy? Browse physiotherapists →",
       "otherItems": [
         {
           "icon": "💉",
@@ -849,6 +877,8 @@
       "announcements": "Announcements",
       "appointments": "Appointments",
       "doctors": "Doctors",
+      "physiotherapists": "Physiotherapists",
+      "physiotherapy_bookings": "Physiotherapy Bookings",
       "doctor_leave": "Doctor Leave",
       "empanelments": "Empanelments",
       "hospitals": "Hospital Partners",
@@ -976,6 +1006,30 @@
         "accountTypeHealthcare": "Healthcare Consultancy (patient)",
         "joinedOn": "Joined On"
       }
+    },
+    "physio": {
+      "heading": "Physiotherapists",
+      "add": "+ Add Physiotherapist",
+      "empty": "No physiotherapists added yet.",
+      "addTitle": "Add New Physiotherapist",
+      "createdTitle": "Physiotherapist Created!",
+      "shareWith": "Share with Physiotherapist:",
+      "createBtn": "Create Physiotherapist →",
+      "photoUploadFailedPrefix": "Physiotherapist created but photo upload failed: ",
+      "fullNamePlaceholder": "Full Name",
+      "specialization": "Therapy Area",
+      "subSpecializationPlaceholder": "Sports Rehabilitation",
+      "qualificationPlaceholder": "BPT, MPT",
+      "registrationNumberPlaceholder": "e.g. IAP/12345/2015",
+      "certificationsPlaceholder": "e.g. Certified Manual Therapist, Sports Injury Rehabilitation",
+      "awardsPlaceholder": "e.g. Best Physiotherapist Award 2022",
+      "fullBioNote": "(Physiotherapist's profile paragraph shown to patients)",
+      "bioPlaceholder": "e.g. Completed BPT in 2012 and MPT in Orthopaedics. Focuses on post-surgical rehabilitation, back and neck pain, and sports injuries...",
+      "loadFailed": "Failed to load physiotherapist",
+      "updateSuccess": "Physiotherapist profile updated",
+      "editTitle": "Edit Physiotherapist",
+      "fee": "Session Fee (₹)",
+      "slotsNote": "Weekly physiotherapy session slots — patients can only book within these windows."
     },
     "doctors": {
       "heading": "Doctors",

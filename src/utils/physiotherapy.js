@@ -1,0 +1,73 @@
+export const PHYSIO_API = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1"}/physiotherapy`;
+
+export const SESSION_TYPES = [
+  { id: "online", label: "Online", icon: "🎥" },
+  { id: "clinic", label: "Clinic", icon: "🏥" },
+  { id: "home_visit", label: "Home Visit", icon: "🏠" },
+];
+
+export const PHYSIO_SPECIALIZATIONS = [
+  "Post-Surgery Rehabilitation", "Pain Management", "Respiratory Physiotherapy", "Neuro Rehabilitation",
+  "Orthopedic", "Neurological", "Sports Rehab", "Post-Surgery",
+  "Cardiopulmonary", "Pediatric", "Geriatric", "Women's Health",
+];
+
+// Same order as physioPage.categories; ids match the backend category filter.
+export const PHYSIO_CATEGORIES = ["post_surgery", "pain_management", "respiratory", "neuro"];
+
+export const PAYMENT_LABELS = {
+  pending: "Payment pending",
+  pending_verification: "Verifying payment",
+  paid: "Paid",
+  refund_pending: "Refund pending",
+  refunded: "Refunded",
+};
+
+export function sessionLabel(type) {
+  return SESSION_TYPES.find((s) => s.id === type)?.label || type;
+}
+
+export function availableSessions(physio) {
+  return SESSION_TYPES.filter((s) => physio?.mode === "all" || physio?.mode === s.id);
+}
+
+export function sessionFee(physio, type) {
+  const fee = Number(physio?.consultation_fee || 0);
+  return type === "home_visit" ? Number(physio?.home_visit_fee || 0) || fee : fee;
+}
+
+export function qualificationBadges(qualification) {
+  return String(qualification || "").split(/[,/|]/).map((q) => q.trim()).filter(Boolean);
+}
+
+export function rupees(value) {
+  return `₹${Number(value || 0).toLocaleString("en-IN")}`;
+}
+
+export function formatSlot(booking) {
+  const d = booking.preferred_date
+    ? new Date(`${booking.preferred_date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+    : "";
+  return [d, booking.preferred_time && `${String(booking.preferred_time).slice(0, 5)} IST`].filter(Boolean).join(" · ");
+}
+
+export function canJoinVideo(b) {
+  return b.session_type === "online" && b.status === "approved" && b.payment_status === "paid";
+}
+
+export async function physioRequest(path, { method = "GET", body, form } = {}) {
+  const token = localStorage.getItem("wc4a_token");
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(`${PHYSIO_API}${path}`, {
+    method, headers,
+    body: form || (body !== undefined ? JSON.stringify(body) : undefined),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = Array.isArray(json.detail) ? json.detail.map((d) => d.msg).join(" ") : json.detail;
+    throw new Error(detail || "Something went wrong. Please try again.");
+  }
+  return json;
+}

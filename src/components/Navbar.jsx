@@ -35,6 +35,8 @@ import { useTranslation } from "react-i18next";
 // instead of four to keep in sync going forward.
 const TOP_LEVEL_LINKS = [
   { to:"/",         key:"nav.home"    },
+  // Physiotherapy stands on its own, apart from the Doctors listing.
+  { to:"/physiotherapists", key:"nav.findPhysio" },
   { to:"/blog",       key:"nav.blog"    },
   { to:"/contact",   key:"nav.contact" },
 ];
@@ -42,7 +44,6 @@ const TOP_LEVEL_LINKS = [
 const PATIENT_GROUP_LINKS = [
   { to:"/healthcare-consultancy", key:"nav.healthcareConsultancy"  },
   { to:"/doctors",                key:"nav.findDoctor"            },
-  { to:"/physiotherapists",       key:"nav.findPhysio"            },
   { to:"/second-opinion",         key:"nav.secondOpinion"         },
   { to:"/healthcare-provider",    key:"nav.services"              },
   { to:"/home-healthcare",        key:"nav.homeHealthcare"        },
@@ -320,7 +321,7 @@ export default function Navbar() {
               ))}
               <NavDropdown label={t("nav.forPatients")} links={PATIENT_GROUP_LINKS}
                 linkColor={linkColor} activeClr={activeClr} onDark={onDark} t={t}
-                isActive={PATIENT_GROUP_LINKS.some(l => l.to === location.pathname)} />
+                isActive={PATIENT_GROUP_LINKS.some(l => l.to === location.pathname || location.pathname.startsWith(`${l.to}/`))} />
               <NavDropdown label={t("nav.forHospitals")} links={HOSPITAL_GROUP_LINKS}
                 linkColor={linkColor} activeClr={activeClr} onDark={onDark} t={t}
                 isActive={HOSPITAL_GROUP_LINKS.some(l => l.to === location.pathname)} />
@@ -486,7 +487,7 @@ export default function Navbar() {
 
             {/* Nav links */}
             <div style={{ padding:"10px 14px", flex:1, overflowY:"auto" }}>
-              {navLinks.slice(0, 1).map(({ to, key }) => (
+              {navLinks.slice(0, 2).map(({ to, key }) => (
                 <NavLink key={to} to={to} end={to === "/"}
                   onClick={() => setMenuOpen(false)}
                   style={({ isActive }) => ({
@@ -546,7 +547,7 @@ export default function Navbar() {
 
               <div style={{ height:"1px", background:"var(--wc-border)", margin:"14px 16px" }} />
 
-              {navLinks.slice(1).map(({ to, key }) => (
+              {navLinks.slice(2).map(({ to, key }) => (
                 <NavLink key={to} to={to} end={to === "/"}
                   onClick={() => setMenuOpen(false)}
                   style={({ isActive }) => ({

@@ -24,6 +24,7 @@ const Contact = lazy(() => import("./pages/public/Contact"));
 const HealthcareProvider = lazy(() => import("./pages/public/HealthcareProvider"));
 const Doctors = lazy(() => import("./pages/public/Doctors"));
 const Physiotherapists = lazy(() => import("./pages/public/Physiotherapists"));
+const PhysiotherapistProfile = lazy(() => import("./pages/public/PhysiotherapistProfile"));
 const DoctorPublicProfile = lazy(() => import("./pages/public/DoctorPublicProfile"));
 const SecondOpinion = lazy(() => import("./pages/public/SecondOpinion"));
 const InternationalPatients = lazy(() => import("./pages/public/InternationalPatients"));
@@ -85,6 +86,8 @@ const DoctorVideoCall = lazy(() => import("./pages/doctor/VideoCall"));
 const Payment = lazy(() => import("./pages/patient/Payment"));
 const PaymentHistory = lazy(() => import("./pages/patient/PaymentHistory"));
 const HomeBookings = lazy(() => import("./pages/patient/HomeBookings"));
+const PhysiotherapyBookings = lazy(() => import("./pages/patient/PhysiotherapyBookings"));
+const PhysiotherapyVideo = lazy(() => import("./pages/patient/PhysiotherapyVideo"));
 const PatientChatList = lazy(() => import("./pages/patient/ChatList"));
 
 // Doctor
@@ -171,6 +174,14 @@ function ProtectedRoute({ children, role }) {
   return children;
 }
 
+// Older links filtered the doctors list by Physiotherapy; that now has its own page.
+function DoctorsRoute() {
+  const { search } = useLocation();
+  const specialization = new URLSearchParams(search).get("specialization") || "";
+  if (/^physio/i.test(specialization.trim())) return <Navigate to="/physiotherapists" replace />;
+  return <Doctors />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -221,9 +232,13 @@ function AppRoutes() {
             `if(!isLoggedIn){navigate("/login?redirect=/doctors");return;}`
             — so removing the page-level gate needed zero changes to the
             booking flow itself. */}
-        <Route path="/doctors" element={<Doctors />} />
+        <Route path="/doctors" element={<DoctorsRoute />} />
         <Route path="/doctors/:id" element={<DoctorPublicProfile />} />
         <Route path="/physiotherapists" element={<Physiotherapists />} />
+        {["/physiotherapy", "/physiotherapy-rehabilitation", "/specialties/physiotherapy"].map((path) => (
+          <Route key={path} path={path} element={<Navigate to="/physiotherapists" replace />} />
+        ))}
+        <Route path="/physiotherapists/:id" element={<PhysiotherapistProfile />} />
         <Route path="/second-opinion" element={<SecondOpinion />} />
         {/* Public — blog is a public marketing/SEO surface; the backend
             GET /blog/posts and /blog/posts/{slug} endpoints are already
@@ -465,6 +480,22 @@ function AppRoutes() {
         element={
           <ProtectedRoute role="patient">
             <PaymentHistory />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/patient/physiotherapy"
+        element={
+          <ProtectedRoute role="patient">
+            <PhysiotherapyBookings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/physiotherapy/video/:bookingId"
+        element={
+          <ProtectedRoute role={["patient", "admin"]}>
+            <PhysiotherapyVideo />
           </ProtectedRoute>
         }
       />

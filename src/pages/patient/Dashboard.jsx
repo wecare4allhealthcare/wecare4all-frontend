@@ -930,6 +930,7 @@ export default function PatientDashboard() {
               ...(paymentsEnabled ? [{to:"/patient/payments",     icon:"💳",label:t("patientDashboard.quick.payments")}] : []),
               {to:"/home-healthcare",      icon:"🏠",label:t("patientDashboard.quick.homeHealthcare")},
               {to:"/patient/home-bookings",icon:"📋",label:t("patientDashboard.quick.myVisits")},
+              {to:"/patient/physiotherapy",icon:"🏃",label:"Physiotherapy"},
               {to:"/contact",              icon:"📞",label:t("patientDashboard.quick.getHelp")},
             ].map(({to,icon,label})=>(
               <Link key={label} to={to} className="quick-btn">

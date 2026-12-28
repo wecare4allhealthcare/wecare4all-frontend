@@ -22,6 +22,8 @@ import Analytics                from "./dashboard/Analytics";
 import Overview                  from "./dashboard/Overview";
 import Appointments               from "./dashboard/Appointments";
 import Doctors                     from "./dashboard/Doctors";
+import Physiotherapists             from "./dashboard/Physiotherapists";
+import PhysiotherapyBookings        from "./dashboard/PhysiotherapyBookings";
 import DoctorLeaveOverview          from "./dashboard/DoctorLeaveOverview";
 import Empanelments                  from "./dashboard/Empanelments";
 import Hospitals                      from "./dashboard/Hospitals";
@@ -285,6 +287,8 @@ const NAV = [
   {id:"announcements",icon:"📢"},
   {id:"appointments", icon:"📅"},
   {id:"doctors",      icon:"👨‍⚕️"},
+  {id:"physiotherapists", icon:"🏃"},
+  {id:"physiotherapy_bookings", icon:"📋"},
   {id:"doctor_leave", icon:"🏖️"},
   {id:"empanelments", icon:"🏥"},
   {id:"hospitals",    icon:"🏨"},
@@ -438,6 +442,8 @@ export default function AdminDashboard() {
         {section==="announcements"&& <Announcements token={token}/>}
         {section==="appointments" && <Appointments token={token}/>}
         {section==="doctors"      && <Doctors token={token}/>}
+        {section==="physiotherapists" && <Physiotherapists token={token}/>}
+        {section==="physiotherapy_bookings" && <PhysiotherapyBookings token={token}/>}
         {section==="doctor_leave" && <DoctorLeaveOverview token={token}/>}
         {section==="empanelments" && <Empanelments token={token}/>}
         {section==="hospitals"    && <Hospitals token={token}/>}

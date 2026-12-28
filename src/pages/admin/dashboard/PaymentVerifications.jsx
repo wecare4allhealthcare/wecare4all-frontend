@@ -5,6 +5,7 @@
  * review/approve UTR references patients submit after paying.
  */
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { showToast } from "../../../components/Toast";
 import { API, Spinner } from "./shared";
 
@@ -233,6 +234,11 @@ export default function PaymentVerifications({ token }) {
         verifyUrlBase="/home-healthcare/admin" listKey="bookings"
         label="Home Healthcare Bookings" amountKey="calculated_price"
         subtitle={(b) => b.home_healthcare_services?.name || ""} />
+      <div style={{ marginTop: 18 }}>
+        <Link to="/admin/dashboard?tab=physiotherapy_bookings" style={{ fontSize: 13, fontWeight: 700, color: "var(--wc-teal)" }}>
+          Physiotherapy UTR verifications are managed in Physiotherapy Bookings →
+        </Link>
+      </div>
       <PatientPaymentQueue token={token} pendingUrl="/admin/pharmacy-orders/pending-payment-verifications"
         verifyUrlBase="/admin/pharmacy-orders" listKey="orders"
         label="Pharmacy Orders" amountKey="total_amount"

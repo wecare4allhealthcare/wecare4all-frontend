@@ -52,12 +52,11 @@ export default function DoctorPublicProfile() {
     );
   }
 
-  const isPhysio = doc.provider_type === "physiotherapist";
   const specs = (doc.specializations && doc.specializations.length ? doc.specializations : [doc.specialization]).filter(Boolean).join(" · ");
 
   return (
     <div style={{ background: "#f0f6fc", minHeight: "70vh" }}>
-      <SEO title={`${doc.full_name} — ${specs || (isPhysio ? "Physiotherapist" : "Specialist")}`}
+      <SEO title={`${doc.full_name} — ${specs || "Specialist"}`}
         description={`${doc.full_name}, ${doc.qualification || ""} ${specs}. Book a consultation or request a second opinion with We Care 4 'all'.`}
         path={`/doctors/${doc.id}`} image={doc.photo_url} jsonLd={jsonLd} />
 
@@ -70,7 +69,7 @@ export default function DoctorPublicProfile() {
           </div>
           <div>
             <p style={{ color: "var(--wc-green-pale)", fontFamily: "'Inter',sans-serif", fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", margin: "0 0 8px" }}>
-              {isPhysio ? "Verified Physiotherapist" : "Verified Specialist"}
+              Verified Specialist
             </p>
             <h1 style={{ fontFamily: "'Manrope',sans-serif", color: "#fff", fontSize: "clamp(26px,4vw,40px)", margin: "0 0 8px" }}>{doc.full_name}</h1>
             <p style={{ color: "rgba(255,255,255,.75)", fontFamily: "'Inter',sans-serif", margin: "0 0 8px" }}>{specs}</p>

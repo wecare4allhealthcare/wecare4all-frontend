@@ -86,7 +86,6 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
         consultation_fee: form.consultation_fee ? parseInt(form.consultation_fee) : null,
         available_online: form.available_online, available_home: form.available_home,
         available_in_person: form.available_in_person,
-        provider_type: form.provider_type || "doctor",
         is_active: form.is_active,
         ...(newPassword ? { new_password: newPassword } : {}),
       };
@@ -202,13 +201,6 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
                   <div style={{gridColumn:"span 2"}}>
                     <label style={lbl} htmlFor="admin-dashboard-email-login-email-contact-support-to-change">{t("adminPages.doctorForm.email")} <span style={{fontWeight:"400",color:"#6b7688"}}>{t("adminPages.editDoctorModal.emailLoginNote")}</span></label>
                     <input id="admin-dashboard-email-login-email-contact-support-to-change" style={{...inp,background:"#f1f5f9",color:"var(--wc-muted)"}} value={form.email||""} disabled/>
-                  </div>
-                  <div style={{gridColumn:"span 2"}}>
-                    <label style={lbl}>Provider role</label>
-                    <select style={inp} value={form.provider_type||"doctor"} onChange={e=>set("provider_type",e.target.value)}>
-                      <option value="doctor">Doctor / Specialist</option>
-                      <option value="physiotherapist">Physiotherapist</option>
-                    </select>
                   </div>
                   <div><label style={lbl} htmlFor="admin-dashboard-specialization-2">{t("adminPages.doctorForm.specialization")}</label>
                     <MultiSpecializationSelect id="admin-dashboard-specialization-2" value={form.specializations||[]} onChange={v=>set("specializations",v)}/></div>
