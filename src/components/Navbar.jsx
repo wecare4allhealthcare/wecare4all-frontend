@@ -35,40 +35,141 @@ import { useTranslation } from "react-i18next";
 // instead of four to keep in sync going forward.
 const TOP_LEVEL_LINKS = [
   { to:"/",         key:"nav.home"    },
-  // Physiotherapy stands on its own, apart from the Doctors listing.
-  { to:"/physiotherapists", key:"nav.findPhysio" },
   { to:"/blog",       key:"nav.blog"    },
   { to:"/contact",   key:"nav.contact" },
 ];
 
-const PATIENT_GROUP_LINKS = [
-  { to:"/healthcare-consultancy", key:"nav.healthcareConsultancy"  },
-  { to:"/doctors",                key:"nav.findDoctor"            },
-  { to:"/second-opinion",         key:"nav.secondOpinion"         },
-  { to:"/healthcare-provider",    key:"nav.services"              },
-  { to:"/home-healthcare",        key:"nav.homeHealthcare"        },
-  { to:"/care-plus",              key:"nav.carePlus"              },
-  { to:"/our-hospitals",          key:"nav.ourHospitals"          },
-  { to:"/international-patients", key:"nav.internationalPatients" },
-  // Moved here from HOSPITAL_GROUP_LINKS (Aug 2026 client decision):
-  // "put this page under Health care Consultancy... remove from
-  // hospital consultancy" — the buyer is a company, but the actual
-  // beneficiary (who the healthcare service is FOR) is the company's
-  // employees, i.e. patients, so it belongs in the seeker-facing group.
-  { to:"/corporate-wellness",     key:"nav.corporate"             },
-];
+const TEAL = "#0d3b3e";
+const EMERALD = "#22c55e";
 
-const HOSPITAL_GROUP_LINKS = [
-  { to:"/hospital-consultancy", key:"nav.hospitalConsultancy" },
-  { to:"/partner-with-us",      key:"nav.partner"             },
-  // About Us moved here (Aug 2026 client decision): "about us must
-  // inside hospital consultancy" — it's the founder/company-story
-  // page, conceptually part of the Hospital Consultancy audience's
-  // journey (HospitalConsultancy.jsx's own Team/About section already
-  // links here — see that file), not a general top-level page every
-  // visitor needs regardless of which side of the site they're on.
-  { to:"/about",                 key:"nav.about"               },
-];
+// Mega menu content. Labels and descriptions live under nav.mega.* in the locales.
+const MEGA_MENUS = {
+  seeker: {
+    label: "nav.forPatients",
+    help: "nav.mega.help", cta: "nav.mega.helpCta", ctaTo: "/contact",
+    categories: [
+      { id:"consult", icon:"stethoscope", links:[
+        { id:"findDoctor",    to:"/doctors",                icon:"user" },
+        { id:"secondOpinion", to:"/second-opinion",         icon:"clipboard" },
+        { id:"consultancy",   to:"/healthcare-consultancy", icon:"compass" },
+      ]},
+      { id:"rehab", icon:"home", links:[
+        { id:"physio",   to:"/physiotherapists",   icon:"activity" },
+        { id:"homeCare", to:"/home-healthcare",    icon:"home" },
+        { id:"services", to:"/healthcare-provider", icon:"flask" },
+      ]},
+      { id:"programs", icon:"building", links:[
+        { id:"hospitals",     to:"/our-hospitals",          icon:"building" },
+        { id:"carePlus",      to:"/care-plus",              icon:"heart" },
+        { id:"international", to:"/international-patients", icon:"globe" },
+        // Kept on the seeker side: employees are the beneficiaries.
+        { id:"corporate",     to:"/corporate-wellness",     icon:"briefcase" },
+      ]},
+    ],
+  },
+  provider: {
+    label: "nav.forHospitals",
+    help: "nav.mega.partnerHelp", cta: "nav.mega.partnerCta", ctaTo: "/partner-with-us",
+    activePaths: ["/hospital-consultancy", "/partner-with-us", "/about"],
+    categories: [
+      { id:"hospitals", icon:"building", links:[
+        { id:"hospitalConsultancy", to:"/hospital-consultancy", icon:"compass" },
+        { id:"hospitalEmpanel",     to:"/partner-with-us",      icon:"handshake" },
+        { id:"hospitalLogin",       to:"/login?staff=hospital", icon:"login" },
+        { id:"about",               to:"/about",                icon:"info" },
+      ]},
+      { id:"clinicians", icon:"stethoscope", links:[
+        { id:"joinDoctor",  to:"/contact?join=doctor",          icon:"user" },
+        { id:"doctorLogin", to:"/login?staff=doctor",           icon:"login" },
+        { id:"joinPhysio",  to:"/contact?join=physiotherapist", icon:"activity" },
+      ]},
+      { id:"diagnostics", icon:"flask", links:[
+        { id:"labSignup",      to:"/lab/signup",          icon:"flask" },
+        { id:"labLogin",       to:"/login?staff=lab",     icon:"login" },
+        { id:"pharmacySignup", to:"/pharmacy/signup",     icon:"pill" },
+        { id:"pharmacyLogin",  to:"/login?staff=pharmacy", icon:"login" },
+      ]},
+      { id:"corporate", icon:"briefcase", links:[
+        { id:"corpEmpanel",   to:"/corporate-wellness", icon:"handshake" },
+        { id:"companySignup", to:"/company/signup",     icon:"briefcase" },
+        { id:"companyLogin",  to:"/company/login",      icon:"login" },
+      ]},
+    ],
+  },
+};
+
+const matchesPath = (to, pathname) => pathname === to || pathname.startsWith(`${to}/`);
+const menuIsActive = (menu, pathname) =>
+  (menu.activePaths || menu.categories.flatMap(c => c.links.map(l => l.to)))
+    .some(to => matchesPath(to, pathname));
+const activeCategory = (menu, pathname) =>
+  (menu.categories.find(c => c.links.some(l => matchesPath(l.to, pathname))) || menu.categories[0]).id;
+
+const ICONS = {
+  stethoscope: "M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2M20 11a1.5 1.5 0 1 0 0-.01",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
+  clipboard: "M9 4h6v3H9zM8 5H6v16h12V5h-2M9 12h6M9 16h4",
+  compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15.5 8.5l-2 5-5 2 2-5z",
+  activity: "M3 12h4l3-8 4 16 3-8h4",
+  home: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6",
+  flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
+  building: "M4 21V5l8-2v18M12 9h8v12M3 21h18M8 8h0M8 12h0M8 16h0M16 13h0M16 17h0",
+  heart: "M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20Z",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18",
+  briefcase: "M3 8h18v12H3zM9 8V5h6v3M3 13h18",
+  handshake: "M8 12l3 3 5-5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+  login: "M14 4h6v16h-6M3 12h11M10 8l4 4-4 4",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h0",
+  pill: "M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7zM6.5 10.5l7 7",
+  chevron: "M6 9l6 6 6-6",
+};
+
+function Icon({ name, size = 18, style }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      style={{ flexShrink:0, ...style }}>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+const MEGA_CSS = `
+.mm-panel{position:absolute;top:100%;left:0;right:0;background:#fff;border-top:3px solid ${EMERALD};box-shadow:0 24px 50px rgba(13,59,62,.22);opacity:0;visibility:hidden;transform:translateY(-10px);transition:opacity .2s ease,transform .22s ease,visibility 0s linear .22s;max-height:calc(100vh - 72px);overflow-y:auto;}
+.mm-panel.open{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .2s ease,transform .22s ease,visibility 0s;}
+.mm-inner{max-width:1200px;margin:0 auto;padding:22px 20px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:28px;}
+.mm-side{background:${TEAL};border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;}
+.mm-tab{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:none;border-radius:11px;background:transparent;color:rgba(255,255,255,.82);text-align:left;font-family:inherit;cursor:pointer;transition:background .18s,color .18s;}
+.mm-tab::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:${EMERALD};transform:scaleY(0);transition:transform .2s ease;}
+.mm-tab:hover{background:rgba(255,255,255,.07);color:#fff;}
+.mm-tab[aria-selected="true"]{background:rgba(34,197,94,.16);color:#fff;}
+.mm-tab[aria-selected="true"]::before{transform:scaleY(1);}
+.mm-tab[aria-selected="true"] svg{color:${EMERALD};}
+.mm-tab-t{display:block;font-size:13.5px;font-weight:700;line-height:1.3;}
+.mm-tab-d{display:block;font-size:11.5px;color:rgba(255,255,255,.6);margin-top:2px;line-height:1.35;}
+.mm-body{display:flex;flex-direction:column;min-width:0;animation:mmIn .22s ease;}
+@keyframes mmIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.mm-head{font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;color:${TEAL};margin:4px 0 12px;}
+.mm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.mm-link{display:flex;align-items:flex-start;gap:12px;padding:13px;border-radius:12px;border:1px solid transparent;text-decoration:none;color:${TEAL};transition:background .16s,border-color .16s,transform .16s;}
+.mm-link:hover,.mm-link[aria-current="page"]{background:#f0fdf4;border-color:rgba(34,197,94,.45);}
+.mm-link:hover{transform:translateY(-1px);}
+.mm-ic{width:38px;height:38px;border-radius:10px;background:rgba(13,59,62,.07);color:${TEAL};display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .16s,color .16s;}
+.mm-link:hover .mm-ic,.mm-link[aria-current="page"] .mm-ic{background:${TEAL};color:${EMERALD};}
+.mm-link-t{display:block;font-size:14px;font-weight:700;line-height:1.3;}
+.mm-link-d{display:block;font-size:12.5px;color:#5b6b6c;margin-top:3px;line-height:1.4;}
+.mm-foot{margin-top:auto;padding-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#5b6b6c;}
+.mm-cta{background:${EMERALD};color:${TEAL};font-weight:700;font-size:13px;padding:8px 16px;border-radius:9px;text-decoration:none;}
+.mm-cta:hover{filter:brightness(.95);}
+.mm-tab:focus-visible,.mm-link:focus-visible,.mm-cta:focus-visible,.ma-btn:focus-visible{outline:2px solid ${EMERALD};outline-offset:2px;}
+.ma-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:none;background:transparent;font-family:'Inter',sans-serif;text-align:left;cursor:pointer;}
+.ma-fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .25s ease,visibility 0s linear .25s;}
+.ma-fold.open{grid-template-rows:1fr;visibility:inherit;transition:grid-template-rows .25s ease,visibility 0s;}
+.ma-fold>div{overflow:hidden;min-height:0;}
+.ma-link{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;text-decoration:none;color:${TEAL};font-family:'Inter',sans-serif;}
+.ma-link[aria-current="page"]{background:#f0fdf4;box-shadow:inset 3px 0 0 ${EMERALD};}
+@media (prefers-reduced-motion:reduce){.mm-panel,.mm-panel.open,.mm-tab,.mm-tab::before,.mm-link,.mm-ic,.ma-fold,.ma-fold.open{transition:none;}.mm-body{animation:none;}}
+`;
 
 const DARK_PAGES = [
   "/","/about","/contact","/healthcare-provider",
@@ -81,64 +182,121 @@ const LANGS = [
   { code:"ta", label:"தமிழ்", flag:"🇮🇳" },
 ];
 
-// Click-to-toggle (not hover-only — more reliable on touch/hybrid
-// devices, and doesn't fire accidentally on scroll-past like a hover
-// menu can). Closes on outside click and on route change so it never
-// gets stuck open after a navigation.
-function NavDropdown({ label, links, linkColor, activeClr, onDark, isActive, t }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const location = useLocation();
+function MegaLink({ link, pathname, onNavigate, mobile, t }) {
+  const current = matchesPath(link.to, pathname);
+  return (
+    <Link to={link.to} onClick={onNavigate} className={mobile ? "ma-link" : "mm-link"}
+      aria-current={current ? "page" : undefined}>
+      <span className="mm-ic" style={mobile ? { width:32, height:32 } : undefined}>
+        <Icon name={link.icon} size={mobile ? 16 : 18} />
+      </span>
+      <span style={{ minWidth:0 }}>
+        <span className="mm-link-t">{t(`nav.mega.links.${link.id}.title`)}</span>
+        <span className="mm-link-d">{t(`nav.mega.links.${link.id}.desc`)}</span>
+      </span>
+    </Link>
+  );
+}
 
-  useEffect(() => { setOpen(false); }, [location.pathname]);
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [open]);
+function MegaPanel({ id, menu, open, pathname, onNavigate, onEnter, onLeave, t }) {
+  const [tab, setTab] = useState(() => activeCategory(menu, pathname));
+  useEffect(() => { if (open) setTab(activeCategory(menu, pathname)); }, [open, menu, pathname]);
+  const category = menu.categories.find(c => c.id === tab) || menu.categories[0];
+
+  const onKeyDown = (e, index) => {
+    const step = { ArrowDown:1, ArrowUp:-1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = menu.categories[(index + step + menu.categories.length) % menu.categories.length];
+    setTab(next.id);
+    document.getElementById(`mm-${id}-${next.id}`)?.focus();
+  };
 
   return (
-    <div ref={ref} style={{ position:"relative" }}>
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-haspopup="true"
-        aria-expanded={open}
-        style={{
-          display:"flex", alignItems:"center", gap:"4px",
-          padding:"7px 11px", borderRadius:"7px", border:"none", cursor:"pointer",
-          fontFamily:"'Inter',sans-serif", fontSize:"13px",
-          fontWeight: isActive || open ? "700" : "500",
-          color: isActive || open ? activeClr : linkColor,
-          background: (isActive || open) ? (onDark ? "rgba(91,158,50,0.18)" : "rgba(91,158,50,0.08)") : "transparent",
-          whiteSpace:"nowrap",
-        }}>
-        {label}
-        <span aria-hidden="true" style={{ fontSize:"10px", transform: open ? "rotate(180deg)" : "none", transition:"transform .15s" }}>▾</span>
-      </button>
-      {open && (
-        <div role="menu" style={{
-          position:"absolute", top:"calc(100% + 6px)", left:0, minWidth:"200px",
-          background:"#fff", borderRadius:"11px", border:"1px solid var(--wc-border)",
-          boxShadow:"0 14px 40px rgba(18,59,74,.18)", padding:"6px", zIndex:1001,
-        }}>
-          {links.map(({ to, key }) => (
-            <NavLink key={to} to={to} role="menuitem" onClick={() => setOpen(false)}
-              className="nbl"
-              style={({ isActive }) => ({
-                display:"block", padding:"10px 12px", borderRadius:"8px",
-                fontFamily:"'Inter',sans-serif", fontSize:"13.5px",
-                fontWeight: isActive ? "700" : "500",
-                color: isActive ? "var(--wc-green)" : "#1e293b",
-                background: isActive ? "var(--wc-sage)" : "transparent",
-                textDecoration:"none",
-              })}>
-              {t(key)}
-            </NavLink>
+    <div id={`mm-${id}`} className={`mm-panel${open ? " open" : ""}`} aria-hidden={!open}
+      onMouseEnter={onEnter} onMouseLeave={onLeave}>
+      <div className="mm-inner">
+        <div className="mm-side" role="tablist" aria-orientation="vertical" aria-label={t(menu.label)}>
+          {menu.categories.map((c, i) => (
+            <button key={c.id} id={`mm-${id}-${c.id}`} type="button" role="tab" className="mm-tab"
+              aria-selected={c.id === category.id} aria-controls={`mm-${id}-body`}
+              tabIndex={c.id === category.id ? 0 : -1}
+              onClick={() => setTab(c.id)} onMouseEnter={() => setTab(c.id)}
+              onKeyDown={(e) => onKeyDown(e, i)}>
+              <Icon name={c.icon} size={20} />
+              <span>
+                <span className="mm-tab-t">{t(`nav.mega.cats.${c.id}.title`)}</span>
+                <span className="mm-tab-d">{t(`nav.mega.cats.${c.id}.desc`)}</span>
+              </span>
+            </button>
           ))}
         </div>
-      )}
+        <div key={category.id} id={`mm-${id}-body`} role="tabpanel" className="mm-body"
+          aria-labelledby={`mm-${id}-${category.id}`}>
+          <p className="mm-head">{t(`nav.mega.cats.${category.id}.title`)}</p>
+          <div className="mm-grid">
+            {category.links.map(l => (
+              <MegaLink key={l.id} link={l} pathname={pathname} onNavigate={onNavigate} t={t} />
+            ))}
+          </div>
+          <div className="mm-foot">
+            <span>{t(menu.help)}</span>
+            <Link to={menu.ctaTo} className="mm-cta" onClick={onNavigate}>{t(menu.cta)} →</Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileAccordion({ id, menu, open, onToggle, pathname, onNavigate, t }) {
+  const [tab, setTab] = useState(() => activeCategory(menu, pathname));
+  useEffect(() => { setTab(activeCategory(menu, pathname)); }, [menu, pathname]);
+  const active = menuIsActive(menu, pathname);
+
+  return (
+    <div style={{ marginBottom:4 }}>
+      <button type="button" className="ma-btn" onClick={onToggle}
+        aria-expanded={open} aria-controls={`ma-${id}`}
+        style={{ padding:"13px 16px", borderRadius:9, fontSize:15, fontWeight:700,
+          color: open ? "#fff" : TEAL, background: open ? TEAL : active ? "#f0fdf4" : "transparent",
+          transition:"background .2s,color .2s" }}>
+        {t(menu.label)}
+        <Icon name="chevron" style={{ color: open ? EMERALD : TEAL, transform: open ? "rotate(180deg)" : "none", transition:"transform .2s" }} />
+      </button>
+      <div id={`ma-${id}`} className={`ma-fold${open ? " open" : ""}`}>
+        <div>
+          <div style={{ padding:"8px 0 4px" }}>
+            {menu.categories.map(c => {
+              const expanded = tab === c.id;
+              return (
+                <div key={c.id} style={{ border:`1px solid ${expanded ? "rgba(34,197,94,.5)" : "#e2e8e8"}`,
+                  borderRadius:11, marginBottom:8, overflow:"hidden" }}>
+                  <button type="button" className="ma-btn" aria-expanded={expanded}
+                    aria-controls={`ma-${id}-${c.id}`} onClick={() => setTab(expanded ? null : c.id)}
+                    style={{ padding:"11px 12px", fontSize:13.5, fontWeight:700, color:TEAL,
+                      background: expanded ? "#f0fdf4" : "#f7fafa" }}>
+                    <span style={{ display:"flex", alignItems:"center", gap:9 }}>
+                      <Icon name={c.icon} size={17} style={{ color: expanded ? "#16a34a" : TEAL }} />
+                      {t(`nav.mega.cats.${c.id}.title`)}
+                    </span>
+                    <Icon name="chevron" size={16} style={{ transform: expanded ? "rotate(180deg)" : "none", transition:"transform .2s" }} />
+                  </button>
+                  <div id={`ma-${id}-${c.id}`} className={`ma-fold${expanded ? " open" : ""}`}>
+                    <div>
+                      <div style={{ padding:6 }}>
+                        {c.links.map(l => (
+                          <MegaLink key={l.id} link={l} pathname={pathname} onNavigate={onNavigate} mobile t={t} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -169,7 +327,69 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  // Desktop mega menu: hover previews it, a click pins it open.
+  const [mega, setMega] = useState(null);
+  const [mobileGroup, setMobileGroup] = useState(null);
+  const navRef = useRef(null);
+  const hoverTimer = useRef(null);
+  const pinned = useRef(false);
+
+  const closeMega = () => {
+    clearTimeout(hoverTimer.current);
+    pinned.current = false;
+    setMega(null);
+  };
+  const hoverOpen = (id) => {
+    clearTimeout(hoverTimer.current);
+    if (mega === id) return;
+    hoverTimer.current = setTimeout(() => {
+      pinned.current = false;
+      setMega(id);
+    }, mega ? 0 : 80);
+  };
+  const hoverLeave = () => {
+    clearTimeout(hoverTimer.current);
+    if (pinned.current) return;
+    hoverTimer.current = setTimeout(() => setMega(null), 220);
+  };
+  const keepOpen = () => clearTimeout(hoverTimer.current);
+  const toggleMega = (id, keyboard) => {
+    clearTimeout(hoverTimer.current);
+    if (mega === id && pinned.current) { closeMega(); return; }
+    pinned.current = true;
+    setMega(id);
+    if (keyboard) {
+      setTimeout(() => document.querySelector(`#mm-${id} [aria-selected="true"]`)?.focus(), 0);
+    }
+  };
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  useEffect(() => {
+    if (!mega) return;
+    const onDown = (e) => {
+      const inside = e.target.closest?.(".mm-panel.open, [data-mega-trigger]");
+      if (!inside) closeMega();
+    };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      closeMega();
+      navRef.current?.querySelector(`[data-mega-trigger="${mega}"]`)?.focus();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mega]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    closeMega();
+  }, [location.key]);
+
+  useEffect(() => { if (isMobile) closeMega(); }, [isMobile]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -237,10 +457,11 @@ export default function Navbar() {
         .nb * { box-sizing:border-box; }
         .nbl { text-decoration:none; transition:opacity 0.18s; }
         .nbl:hover { opacity:0.72; }
+        ${MEGA_CSS}
       `}</style>
 
       {/* ── Navbar ── */}
-      <nav className="nb" style={{
+      <nav ref={navRef} className="nb" style={{
         position:"fixed", top:0, left:0, right:0, zIndex:1000,
         height:"72px",
         background: onDark ? "rgba(18,59,74,0.97)" : "#ffffff",
@@ -319,12 +540,28 @@ export default function Navbar() {
                   {t(key)}
                 </NavLink>
               ))}
-              <NavDropdown label={t("nav.forPatients")} links={PATIENT_GROUP_LINKS}
-                linkColor={linkColor} activeClr={activeClr} onDark={onDark} t={t}
-                isActive={PATIENT_GROUP_LINKS.some(l => l.to === location.pathname || location.pathname.startsWith(`${l.to}/`))} />
-              <NavDropdown label={t("nav.forHospitals")} links={HOSPITAL_GROUP_LINKS}
-                linkColor={linkColor} activeClr={activeClr} onDark={onDark} t={t}
-                isActive={HOSPITAL_GROUP_LINKS.some(l => l.to === location.pathname)} />
+              {Object.entries(MEGA_MENUS).map(([id, menu]) => {
+                const open = mega === id;
+                const lit = open || menuIsActive(menu, location.pathname);
+                return (
+                  <button key={id} type="button" data-mega-trigger={id}
+                    aria-haspopup="true" aria-expanded={open} aria-controls={`mm-${id}`}
+                    onClick={(e) => toggleMega(id, e.detail === 0)}
+                    onMouseEnter={() => hoverOpen(id)} onMouseLeave={hoverLeave}
+                    style={{
+                      display:"flex", alignItems:"center", gap:"5px",
+                      padding:"7px 11px", borderRadius:"7px", border:"none", cursor:"pointer",
+                      fontFamily:"'Inter',sans-serif", fontSize:"13px",
+                      fontWeight: lit ? "700" : "500",
+                      color: lit ? activeClr : linkColor,
+                      background: lit ? (onDark ? "rgba(91,158,50,0.18)" : "rgba(91,158,50,0.08)") : "transparent",
+                      whiteSpace:"nowrap",
+                    }}>
+                    {t(menu.label)}
+                    <Icon name="chevron" size={13} style={{ transform: open ? "rotate(180deg)" : "none", transition:"transform .2s" }} />
+                  </button>
+                );
+              })}
               {navLinks.slice(1).map(({ to, key }) => (
                 <NavLink key={to} to={to} end={to === "/"}
                   className="nbl"
@@ -437,6 +674,10 @@ export default function Navbar() {
             </button>
           )}
         </div>
+        {!isMobile && Object.entries(MEGA_MENUS).map(([id, menu]) => (
+          <MegaPanel key={id} id={id} menu={menu} open={mega === id} pathname={location.pathname}
+            onNavigate={closeMega} onEnter={keepOpen} onLeave={hoverLeave} t={t} />
+        ))}
       </nav>
 
       {/* ✅ Mobile drawer — only in DOM when mobile, transform-only open/close */}
@@ -446,7 +687,7 @@ export default function Navbar() {
           <div style={{
             position:"fixed",
             top:0, right:0, bottom:0,
-            width:"78%", maxWidth:"300px",
+            width:"86%", maxWidth:"340px",
             background:"#ffffff",
             zIndex:1100,
             // ✅ Only transform controls visibility — NO display:none
@@ -487,7 +728,7 @@ export default function Navbar() {
 
             {/* Nav links */}
             <div style={{ padding:"10px 14px", flex:1, overflowY:"auto" }}>
-              {navLinks.slice(0, 2).map(({ to, key }) => (
+              {navLinks.slice(0, 1).map(({ to, key }) => (
                 <NavLink key={to} to={to} end={to === "/"}
                   onClick={() => setMenuOpen(false)}
                   style={({ isActive }) => ({
@@ -503,51 +744,15 @@ export default function Navbar() {
                 </NavLink>
               ))}
 
-              {/* Grouped sections — both always shown together, no
-                  expand/collapse needed since the drawer already
-                  scrolls vertically. Small uppercase header labels the
-                  same way the two dropdowns above do on desktop. */}
-              <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", fontWeight:"700",
-                color:"#94a3b8", letterSpacing:"1px", textTransform:"uppercase",
-                margin:"14px 16px 6px" }}>{t("nav.forPatients")}</p>
-              {PATIENT_GROUP_LINKS.map(({ to, key }) => (
-                <NavLink key={to} to={to}
-                  onClick={() => setMenuOpen(false)}
-                  style={({ isActive }) => ({
-                    display:"block", padding:"12px 16px", borderRadius:"9px",
-                    fontSize:"14.5px", fontWeight: isActive ? "700" : "500",
-                    color: isActive ? "var(--wc-green)" : "#1e293b",
-                    background: isActive ? "var(--wc-sage)" : "transparent",
-                    textDecoration:"none", marginBottom:"3px",
-                    borderLeft: `3px solid ${isActive ? "var(--wc-green)" : "transparent"}`,
-                    fontFamily:"'Inter',sans-serif",
-                  })}>
-                  {t(key)}
-                </NavLink>
-              ))}
-
-              <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", fontWeight:"700",
-                color:"#94a3b8", letterSpacing:"1px", textTransform:"uppercase",
-                margin:"14px 16px 6px" }}>{t("nav.forHospitals")}</p>
-              {HOSPITAL_GROUP_LINKS.map(({ to, key }) => (
-                <NavLink key={to} to={to}
-                  onClick={() => setMenuOpen(false)}
-                  style={({ isActive }) => ({
-                    display:"block", padding:"12px 16px", borderRadius:"9px",
-                    fontSize:"14.5px", fontWeight: isActive ? "700" : "500",
-                    color: isActive ? "var(--wc-green)" : "#1e293b",
-                    background: isActive ? "var(--wc-sage)" : "transparent",
-                    textDecoration:"none", marginBottom:"3px",
-                    borderLeft: `3px solid ${isActive ? "var(--wc-green)" : "transparent"}`,
-                    fontFamily:"'Inter',sans-serif",
-                  })}>
-                  {t(key)}
-                </NavLink>
+              {Object.entries(MEGA_MENUS).map(([id, menu]) => (
+                <MobileAccordion key={id} id={id} menu={menu} open={mobileGroup === id}
+                  onToggle={() => setMobileGroup(g => g === id ? null : id)}
+                  pathname={location.pathname} onNavigate={() => setMenuOpen(false)} t={t} />
               ))}
 
               <div style={{ height:"1px", background:"var(--wc-border)", margin:"14px 16px" }} />
 
-              {navLinks.slice(2).map(({ to, key }) => (
+              {navLinks.slice(1).map(({ to, key }) => (
                 <NavLink key={to} to={to} end={to === "/"}
                   onClick={() => setMenuOpen(false)}
                   style={({ isActive }) => ({

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../components/Toast";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { DataNotice } from "../../components/DataConsent";
 import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import { PRIVACY_CONTACT as PC } from "../../config/privacyContact";
@@ -44,10 +44,17 @@ function ContactForm(){
   const { t } = useTranslation();
   const SUBJECTS = t("contactPage.form.subjects", { returnObjects: true });
   const [form,setForm]=useState({full_name:"",email:"",mobile:"",subject:"",message:""});
+  const [params]=useSearchParams();
+  const join=params.get("join");
+  // Navbar provider links preselect the matching enquiry subject.
+  const joinSubject=SUBJECTS[{doctor:8,physiotherapist:9}[join]];
   const { ask, policyModal } = usePolicyConsent();
   const [errors,setErrors]=useState({});
   const [loading,setLoading]=useState(false);
   const [done,setDone]=useState(false);
+  useEffect(()=>{
+    if(joinSubject){setDone(false);setForm(f=>({...f,subject:joinSubject}));}
+  },[joinSubject]);
   const validate=()=>{const e={};if(!form.full_name.trim())e.full_name=t("contactPage.form.errors.name");if(!/\S+@\S+\.\S+/.test(form.email))e.email=t("contactPage.form.errors.email");if(!form.mobile.trim())e.mobile=t("contactPage.form.errors.mobile");if(!form.subject)e.subject=t("contactPage.form.errors.subject");if(form.message.trim().length<10)e.message=t("contactPage.form.errors.message");return e;};
   const handleChange=e=>{const{name,value}=e.target;setForm(p=>({...p,[name]:value}));if(errors[name])setErrors(p=>({...p,[name]:""}));};
   const handleSubmit=async e=>{e.preventDefault();const errs=validate();if(Object.keys(errs).length){setErrors(errs);return;}ask(send);};

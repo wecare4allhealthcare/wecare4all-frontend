@@ -239,6 +239,9 @@ function AppRoutes() {
           <Route key={path} path={path} element={<Navigate to="/physiotherapists" replace />} />
         ))}
         <Route path="/physiotherapists/:id" element={<PhysiotherapistProfile />} />
+        <Route path="/services" element={<Navigate to="/healthcare-provider" replace />} />
+        <Route path="/hospitals" element={<Navigate to="/our-hospitals" replace />} />
+        <Route path="/corporates" element={<Navigate to="/corporate-wellness" replace />} />
         <Route path="/second-opinion" element={<SecondOpinion />} />
         {/* Public — blog is a public marketing/SEO surface; the backend
             GET /blog/posts and /blog/posts/{slug} endpoints are already

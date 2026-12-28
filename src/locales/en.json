@@ -24,7 +24,141 @@
     "helpline": "Immediate Help",
     "forPatients": "Healthcare Seeker",
     "forHospitals": "Healthcare Provider",
-    "healthcareConsultancy": "Healthcare Consultancy"
+    "healthcareConsultancy": "Healthcare Consultancy",
+    "mega": {
+      "help": "Need help choosing? Talk to our care team",
+      "helpCta": "Contact us",
+      "partnerHelp": "Want to grow with We Care 4 'all'?",
+      "partnerCta": "Partner with us",
+      "cats": {
+        "consult": {
+          "title": "Consultations & Second Opinion",
+          "desc": "Expert medical advice and guidance"
+        },
+        "rehab": {
+          "title": "Home & Rehab Care",
+          "desc": "Recovery and care at your convenience"
+        },
+        "programs": {
+          "title": "Hospitals & Programs",
+          "desc": "Hospitals and dedicated care programs"
+        },
+        "hospitals": {
+          "title": "Hospitals & Empanelment",
+          "desc": "Join our partner hospital network"
+        },
+        "clinicians": {
+          "title": "Doctors & Physiotherapists",
+          "desc": "Practise with We Care 4 'all'"
+        },
+        "diagnostics": {
+          "title": "Labs & Pharmacies",
+          "desc": "Serve patients through our platform"
+        },
+        "corporate": {
+          "title": "Corporate Partnerships",
+          "desc": "Healthcare for your workforce"
+        }
+      },
+      "links": {
+        "findDoctor": {
+          "title": "Find Doctor",
+          "desc": "Book verified specialist doctors"
+        },
+        "secondOpinion": {
+          "title": "Second Opinion",
+          "desc": "Get an expert review of your diagnosis"
+        },
+        "consultancy": {
+          "title": "Healthcare Consultancy",
+          "desc": "Personal guidance for your care journey"
+        },
+        "physio": {
+          "title": "Physiotherapy",
+          "desc": "Certified physiotherapists online or at home"
+        },
+        "homeCare": {
+          "title": "Home Healthcare",
+          "desc": "Nursing and attendant care at your doorstep"
+        },
+        "services": {
+          "title": "Services & Diagnostics",
+          "desc": "Explore our specialties and care services"
+        },
+        "hospitals": {
+          "title": "Partner Hospitals",
+          "desc": "Browse our trusted hospital network"
+        },
+        "carePlus": {
+          "title": "Care+ Family Plan",
+          "desc": "Geriatric, hospice and palliative care"
+        },
+        "international": {
+          "title": "International Patients",
+          "desc": "Coordinated treatment for overseas patients"
+        },
+        "corporate": {
+          "title": "Corporates & Manufacturing Industries",
+          "desc": "Health programs for your employees"
+        },
+        "hospitalConsultancy": {
+          "title": "Hospital Consultancy",
+          "desc": "Advisory services for healthcare institutions"
+        },
+        "hospitalEmpanel": {
+          "title": "Hospital Empanelment",
+          "desc": "Apply to become a partner hospital"
+        },
+        "hospitalLogin": {
+          "title": "Hospital Login",
+          "desc": "Access your hospital dashboard"
+        },
+        "about": {
+          "title": "About Us",
+          "desc": "Our story, mission and team"
+        },
+        "joinDoctor": {
+          "title": "Join as a Doctor",
+          "desc": "Apply to consult on our platform"
+        },
+        "doctorLogin": {
+          "title": "Doctor Login",
+          "desc": "Manage appointments and consultations"
+        },
+        "joinPhysio": {
+          "title": "Join as a Physiotherapist",
+          "desc": "Apply to offer physiotherapy sessions"
+        },
+        "labSignup": {
+          "title": "Lab Center Sign Up",
+          "desc": "Register your diagnostic lab"
+        },
+        "labLogin": {
+          "title": "Lab Center Login",
+          "desc": "Manage lab test bookings"
+        },
+        "pharmacySignup": {
+          "title": "Pharmacy Sign Up",
+          "desc": "Register your pharmacy"
+        },
+        "pharmacyLogin": {
+          "title": "Pharmacy Login",
+          "desc": "Manage pharmacy orders"
+        },
+        "corpEmpanel": {
+          "title": "Corporate Empanelment",
+          "desc": "Set up healthcare for your organisation"
+        },
+        "companySignup": {
+          "title": "Company Sign Up",
+          "desc": "Create your company account"
+        },
+        "companyLogin": {
+          "title": "Company Login",
+          "desc": "Access your company dashboard"
+        }
+      }
+    }
   },
   "lang": "EN",
   "common": {
@@ -2114,7 +2248,9 @@
         "Video Consultation",
         "International Patient",
         "Feedback",
-        "Other"
+        "Other",
+        "Join as a Doctor",
+        "Join as a Physiotherapist"
       ],
       "message": "Message *",
       "messagePh": "Tell us how we can help you...",
