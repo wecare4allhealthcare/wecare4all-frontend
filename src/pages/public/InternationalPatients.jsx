@@ -7,6 +7,7 @@ import { COLORS } from "../../theme";
 import IsoBadge, { EuroCertLink } from "../../components/IsoBadge";
 import { isCertShown } from "../../components/CertificateViewer";
 import { ISO_CERT } from "../../config/certificates";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 
 /* ============================== ICON SYSTEM ============================== */
 /* Lightweight, consistent stroke-icon set — no external dependency needed. */
@@ -365,7 +366,7 @@ export default function InternationalPatients() {
               </p>
               <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", marginBottom: "34px" }}>
                 <Link to="/doctors" className="btn-p">{t("internationalPatientsPage.bookConsultation")} <Icon name="arrowRight" size={17} /></Link>
-                <Link to="/contact" className="btn-ol">{t("internationalPatientsPage.contactUs")}</Link>
+                <a href="#international-enquiry" className="btn-ol">{t("internationalPatientsPage.contactUs")}</a>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
                 {[
@@ -680,10 +681,21 @@ export default function InternationalPatients() {
             </p>
             <div style={{ display: "flex", gap: "14px", justifyContent: "center", flexWrap: "wrap" }}>
               <Link to="/doctors" className="btn-p">{t("internationalPatientsPage.bookConsultation")} <Icon name="arrowRight" size={17} /></Link>
-              <Link to="/contact" className="btn-ol">{t("internationalPatientsPage.talkToTeam")}</Link>
+              <a href="#international-enquiry" className="btn-ol">{t("internationalPatientsPage.talkToTeam")}</a>
             </div>
           </div>
         </W>
+      </section>
+
+      <section id="international-enquiry" style={{ padding: "48px 16px 24px", background: "#f0f6fc" }}>
+        <div style={{ maxWidth: "720px", margin: "0 auto" }}>
+          <QuickEnquiryForm
+            subject="International Patient Enquiry"
+            heading="Planning treatment in India?"
+            sub="Share your name and mobile number. Our international patient team will call you back — no account needed."
+            cta="Request International Patient Help"
+          />
+        </div>
       </section>
 
       {/* ===== Legal disclaimer — compliance footnote ===== */}

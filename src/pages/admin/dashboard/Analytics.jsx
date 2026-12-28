@@ -7,6 +7,7 @@ import { API, Spinner, BarChart } from "./shared";
 export default function Analytics({ token }) {
   const { t } = useTranslation();
   const [data,    setData]    = useState(null);
+  const [conversions, setConversions] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(()=>{
@@ -17,6 +18,10 @@ export default function Analytics({ token }) {
           {headers:{Authorization:`Bearer ${token}`}});
         const json = await res.json();
         setData(json);
+        try {
+          const cRes = await fetch(`${API}/admin/analytics/conversions`, {headers:{Authorization:`Bearer ${token}`}});
+          if (cRes.ok) setConversions(await cRes.json());
+        } catch { setConversions(null); }
       }catch{setData(null);}
       finally{setLoading(false);}
     })();
@@ -94,6 +99,28 @@ export default function Analytics({ token }) {
           </div>
         ))}
       </div>
+
+      {conversions?.counts && (
+        <div style={{background:"#fff",border:"1px solid var(--wc-border)",borderRadius:"14px",padding:"20px",marginBottom:"24px"}}>
+          <h3 style={{fontSize:"16px",fontWeight:"700",color:"var(--wc-navy)",margin:"0 0 12px"}}>
+            Conversion summary (last 31 days)
+          </h3>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(140px,100%),1fr))",gap:"10px"}}>
+            {[
+              ["WhatsApp clicks", conversions.counts.whatsapp_click],
+              ["Phone clicks", conversions.counts.phone_click],
+              ["Enquiries", conversions.counts.enquiry_submit],
+              ["Appointments booked", conversions.counts.appointment_book],
+              ["Second opinions", conversions.counts.second_opinion_submit],
+            ].map(([label, value]) => (
+              <div key={label} style={{background:"var(--wc-warm-white)",borderRadius:"10px",padding:"12px"}}>
+                <p style={{margin:0,fontSize:"11px",color:"var(--wc-muted)",fontFamily:"'Inter',sans-serif"}}>{label}</p>
+                <p style={{margin:"4px 0 0",fontSize:"22px",fontWeight:"700",color:"var(--wc-navy)",fontFamily:"'Manrope',sans-serif"}}>{value||0}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Charts */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(280px,100%),1fr))",

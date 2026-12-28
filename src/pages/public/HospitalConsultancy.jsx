@@ -29,6 +29,7 @@
 import { Link } from "react-router-dom";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 
 const G = `
 .hc{font-family:'Inter',sans-serif;color:#1e293b;overflow-x:hidden;}
@@ -219,10 +220,20 @@ export default function HospitalConsultancy() {
             </p>
             <div style={{ display: "flex", gap: "14px", justifyContent: "center", flexWrap: "wrap" }}>
               <Link to="/partner-with-us" className="hc-btn">Partner With Us →</Link>
-              <Link to="/contact" className="hc-btn-outline" style={{ borderColor: "var(--wc-green-lighter)", color: "var(--wc-green-lighter)" }}>Contact Us</Link>
+              <a href="#hospital-consultancy-enquiry" className="hc-btn-outline" style={{ borderColor: "var(--wc-green-lighter)", color: "var(--wc-green-lighter)" }}>Talk to Our Hospital Team</a>
             </div>
           </div>
         </W>
+      </section>
+      <section id="hospital-consultancy-enquiry" style={{ padding: "48px 16px 64px", background: "#f0f6fc" }}>
+        <div style={{ maxWidth: "720px", margin: "0 auto" }}>
+          <QuickEnquiryForm
+            subject="Hospital Consultancy Enquiry"
+            heading="Want hospital consultancy support?"
+            sub="Share your name and mobile number. Our hospital consultancy team will call you back."
+            cta="Request Hospital Consultancy Callback"
+          />
+        </div>
       </section>
     </div>
   );

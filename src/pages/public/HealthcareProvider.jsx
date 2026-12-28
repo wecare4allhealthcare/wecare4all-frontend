@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { isEmojiSupported } from "../../utils/emojiSupport";
 import { useAuth } from "../../context/AuthContext";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 
 // Specialty icons started out as emoji-only. Renders a real <img> instead
 // whenever the value looks like a URL (e.g. an icon pasted from
@@ -242,6 +243,9 @@ export default function HealthcareProvider(){
           </div>
           <div style={{textAlign:"center",marginTop:"36px"}}>
             <button onClick={handleBookingClick} className="btn-p" style={{cursor:"pointer",border:"none"}}>{t("hp.bookAnySpecialty")}</button>
+            <div style={{marginTop:"12px"}}>
+              <a href="/second-opinion" style={{fontFamily:"'Inter',sans-serif",fontWeight:"700",color:"var(--wc-green)"}}>Need a second opinion? Upload your reports →</a>
+            </div>
           </div>
         </W>
       </section>
@@ -303,6 +307,16 @@ export default function HealthcareProvider(){
             </p>
           </div>
         </W>
+      </section>
+      <section style={{ padding: "48px 16px 64px", background: "#f0f6fc" }}>
+        <div style={{ maxWidth: "720px", margin: "0 auto" }}>
+          <QuickEnquiryForm
+            subject="Services Page Assistance"
+            heading="Not sure which service you need?"
+            sub="Tell us what you are looking for. Our team will guide you to the right specialist or home-care option."
+            cta="Find the Right Service"
+          />
+        </div>
       </section>
     </div>
   );

@@ -17,6 +17,7 @@ import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
 import MedicineDeliveryModal, { MedicineSuccessModal, isMedicineService } from "../../components/MedicineDelivery";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -868,8 +869,9 @@ export default function HomeHealthcarePage() {
               {t("homeHealthcarePage.availableServices")}
             </h2>
             <p style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",
-              color:"var(--wc-muted)",maxWidth:"420px",margin:"0 auto"}}>
-              {t("homeHealthcarePage.clickToBook")}
+              color:"var(--wc-muted)",maxWidth:"520px",margin:"0 auto"}}>
+              {t("homeHealthcarePage.clickToBook")} Instantly bookable services can be confirmed online within 2 hours.
+              Services that need a clinical assessment are coordinated by phone with our care team.
             </p>
           </div>
 
@@ -992,6 +994,16 @@ export default function HomeHealthcarePage() {
           onLogin={()=>navigate("/login")}
           onCancel={()=>setShowRoleBlock(false)}/>
       )}
+      <section style={{padding:"0 16px 60px"}}>
+        <div style={{maxWidth:"720px",margin:"0 auto"}}>
+          <QuickEnquiryForm
+            subject="Home Healthcare Assistance"
+            heading="Need a home visit arranged?"
+            sub="Book instantly from the catalog above, or send a quick request and our team will coordinate the visit by phone."
+            cta="Request Home Healthcare Help"
+          />
+        </div>
+      </section>
     </div>
   );
 }

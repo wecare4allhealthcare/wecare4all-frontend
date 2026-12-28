@@ -12,6 +12,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import { trackAppointmentBook } from "../../utils/analytics";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -207,6 +208,10 @@ function DoctorCard({ doc, onBook }) {
         {doc.location&&
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688",
             marginBottom:"10px"}}>📍 {doc.location}</p>}
+        <Link to={`/doctors/${doc.id}`} style={{display:"block",textAlign:"center",marginBottom:"8px",
+          fontFamily:"'Inter',sans-serif",fontSize:"13px",fontWeight:"700",color:"var(--wc-teal)"}}>
+          View profile
+        </Link>
         <button className="btn-book" onClick={()=>onBook(doc)}>
           {t("doctorsPage.card.bookBtn")}
         </button>
@@ -216,7 +221,7 @@ function DoctorCard({ doc, onBook }) {
 }
 
 // ── Booking Modal ─────────────────────────────────────────────
-function BookingModal({ doc, onClose, onSuccess }) {
+export function BookingModal({ doc, onClose, onSuccess }) {
   const { t } = useTranslation();
   const { user, isLoggedIn } = useAuth();
   const [date,     setDate]     = useState("");
@@ -377,6 +382,7 @@ function BookingModal({ doc, onClose, onSuccess }) {
       // visit their plan already covered.
       setSponsoredBy(json.is_company_sponsored ? "company" : (json.is_individual_sponsored ? "plan" : null));
       const covered = !!json.is_company_sponsored || !!json.is_individual_sponsored;
+      trackAppointmentBook(doc.provider_type === "physiotherapist" ? "physiotherapists" : "doctors");
       setDone(true);
       setTimeout(()=>{onSuccess(json.appointment_id, covered);onClose();},2000);
     }catch(ex){setErr(ex.message);}
@@ -768,7 +774,8 @@ function BookingModal({ doc, onClose, onSuccess }) {
 }
 
 // ── MAIN PAGE ─────────────────────────────────────────────────
-export default function Doctors() {
+export default function Doctors({ providerType = "doctor" } = {}) {
+  const isPhysio = providerType === "physiotherapist";
   const { t } = useTranslation();
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
@@ -831,6 +838,7 @@ export default function Doctors() {
       if(t!=="all")p.set("type",t);
       if(q)p.set("search",q);
       p.set("page","1");
+      p.set("provider_type", providerType);
       const res=await fetch(`${API}/doctors?${p}`);
       if(!res.ok) throw new Error(`HTTP ${res.status}`);
       const json=await res.json();
@@ -853,6 +861,7 @@ export default function Doctors() {
       if(spec!=="All")p.set("specialization",spec);
       if(type!=="all")p.set("type",type);
       if(search)p.set("search",search);
+      p.set("provider_type", providerType);
       const nextPage=page+1;
       p.set("page",String(nextPage));
       const res=await fetch(`${API}/doctors?${p}`);
@@ -889,7 +898,7 @@ export default function Doctors() {
   const doctorsJsonLd = useMemo(() => {
     const breadcrumb = breadcrumbJsonLd([
       { name: "Home", path: "/" },
-      { name: "Find a Doctor", path: "/doctors" },
+      { name: isPhysio ? "Physiotherapists" : "Find a Doctor", path: isPhysio ? "/physiotherapists" : "/doctors" },
     ]);
     if (visibleDoctors.length === 0) return breadcrumb;
     return [
@@ -908,7 +917,7 @@ export default function Doctors() {
             // searches rank fastest on a dedicated URL, not a shared
             // listing page). Pointing url at this listing page for now
             // is still valid schema, just not the ideal long-term setup.
-            "url": "https://www.wecare4all.in/doctors",
+            "url": `https://www.wecare4all.in/doctors/${d.id}`,
             ...(d.qualification || d.experience_yrs ? {
               "description": [d.qualification, d.experience_yrs && `${d.experience_yrs}+ years experience`].filter(Boolean).join(" · "),
             } : {}),
@@ -923,13 +932,16 @@ export default function Doctors() {
         })),
       },
     ];
-  }, [visibleDoctors]);
+  }, [visibleDoctors, isPhysio]);
 
   return(
     <div className="dc">
       <style>{G}</style>
-      <SEO title="Find a Doctor Near Me — Specialists in Chennai" path="/doctors"
-        description="Find verified specialist doctors near you in Chennai — book video consultations, in-person visits, or home visits. Physicians, Diabetologists, Paediatricians, Cardiologists and 18+ specialties."
+      <SEO title={isPhysio ? "Find a Physiotherapist in Chennai" : "Find a Doctor Near Me — Specialists in Chennai"}
+        path={isPhysio ? "/physiotherapists" : "/doctors"}
+        description={isPhysio
+          ? "Find verified physiotherapists for clinic, online, or home physiotherapy sessions in Chennai. Book through We Care 4 'all'."
+          : "Find verified specialist doctors near you in Chennai — book video consultations, in-person visits, or home visits. Physicians, Diabetologists, Paediatricians, Cardiologists and 18+ specialties."}
         jsonLd={doctorsJsonLd}
       />
 
@@ -953,11 +965,11 @@ export default function Doctors() {
           <h1 style={{fontFamily:"'Manrope',sans-serif",
             fontSize:"clamp(28px,5vw,52px)",fontWeight:"700",
             color:"#fff",lineHeight:"1.1",marginBottom:"10px"}}>
-            {t("doctorsPage.hero.title")} <span style={{color:"var(--wc-green-lighter)"}}>{t("doctorsPage.hero.titleHighlight")}</span>
+            {isPhysio ? "Find a" : t("doctorsPage.hero.title")} <span style={{color:"var(--wc-green-lighter)"}}>{isPhysio ? "Physiotherapist" : t("doctorsPage.hero.titleHighlight")}</span>
           </h1>
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"clamp(14px,2vw,16px)",
             color:"rgba(255,255,255,.65)",maxWidth:"420px",fontWeight:"300",marginBottom:"24px"}}>
-            {t("doctorsPage.hero.subtitle")}
+            {isPhysio ? "Clinic, online, and home physiotherapy with verified professionals." : t("doctorsPage.hero.subtitle")}
           </p>
 
           {/* Search */}
@@ -968,7 +980,7 @@ export default function Doctors() {
               alignSelf:"center",flexShrink:0}}>🔍</span>
             <input value={search}
               onChange={e=>handleFilter(spec,type,e.target.value)}
-              placeholder={t("doctorsPage.hero.searchPlaceholder")}
+              placeholder={isPhysio ? "Search physiotherapist, specialty, location…" : t("doctorsPage.hero.searchPlaceholder")}
               style={{flex:1,background:"transparent",border:"none",outline:"none",
                 fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"#fff",padding:"8px 0"}}/>
             {search&&

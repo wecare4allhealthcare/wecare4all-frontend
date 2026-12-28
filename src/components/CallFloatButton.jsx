@@ -18,6 +18,8 @@
  * FloatingFAQ's circle — flexDirection:row-reverse + gap so the two
  * pills space themselves out based on real rendered width.
  */
+import { trackPhoneClick } from "../utils/analytics";
+
 const PHONE_TEL = "+919025786467";
 
 export default function CallFloatButton() {
@@ -40,6 +42,7 @@ export default function CallFloatButton() {
 
       <a
         href={`tel:${PHONE_TEL}`}
+        onClick={() => trackPhoneClick("float")}
         className="call-float-btn"
         aria-label="Call us — +91 90257 86467"
         title="Call us — +91 90257 86467"

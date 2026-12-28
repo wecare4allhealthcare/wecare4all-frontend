@@ -34,6 +34,7 @@ export default function BlogPosts({ token }) {
   const [err,       setErr]       = useState(null);
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const contentRef = useRef(null);
 
   // Wraps the selected text in the content box with opening/closing tags
@@ -64,14 +65,52 @@ export default function BlogPosts({ token }) {
     wrapSelection(`<a href="${url}" target="_blank" rel="noopener noreferrer">`, `</a>`, "link text");
   };
 
-  const insertImage = () => {
-    const url = window.prompt("Image URL (https://…)");
+  const uploadBlogImage = async (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${API}/admin/blog/upload-image`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || "Upload failed");
+    return json.url;
+  };
+
+  const insertImage = async () => {
+    const pick = window.confirm("Upload an image file from this computer?\n\nOK = upload a file\nCancel = paste an image URL");
+    let url = "";
+    if (pick) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/png,image/jpeg,image/webp";
+      const file = await new Promise((resolve) => {
+        input.onchange = () => resolve(input.files?.[0] || null);
+        input.click();
+      });
+      if (!file) return;
+      try { url = await uploadBlogImage(file); }
+      catch (ex) { setErr(ex.message); return; }
+    } else {
+      url = window.prompt("Image URL (https://…)") || "";
+    }
     if (!url) return;
     const ta = contentRef.current;
     const value = form.content_html || "";
     const start = ta ? ta.selectionStart : value.length;
     const tag = `\n<img src="${url}" alt="" />\n`;
     setForm(f => ({ ...f, content_html: value.slice(0, start) + tag + value.slice(start) }));
+  };
+
+  const uploadCoverFile = async (file) => {
+    if (!file) return;
+    setUploadingCover(true); setErr(null);
+    try {
+      const url = await uploadBlogImage(file);
+      setForm(f => ({ ...f, cover_image_url: url }));
+    } catch (ex) { setErr(ex.message); }
+    finally { setUploadingCover(false); }
   };
 
   const TOOLBAR = [
@@ -279,10 +318,23 @@ export default function BlogPosts({ token }) {
               Tip: type or paste your text first, then select a bit of it and click a button above (e.g. select a line, click H2) — no need to type the HTML tags yourself.
             </p>
 
-            <label style={lbl} htmlFor="bp-cover">Cover Image URL</label>
+            <label style={lbl} htmlFor="bp-cover">Cover Image</label>
+            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"8px",alignItems:"center"}}>
+              <label style={{padding:"8px 12px",borderRadius:"8px",background:"var(--wc-navy)",color:"#fff",
+                fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>
+                {uploadingCover ? "Uploading…" : "Upload image file"}
+                <input type="file" accept="image/png,image/jpeg,image/webp" style={{display:"none"}}
+                  onChange={e=>uploadCoverFile(e.target.files?.[0])}/>
+              </label>
+              <span style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688"}}>or paste a URL</span>
+            </div>
             <input id="bp-cover" style={{...inp,marginBottom:"12px"}} value={form.cover_image_url}
               onChange={e=>setForm(f=>({...f,cover_image_url:e.target.value}))}
               placeholder="https://…"/>
+            {form.cover_image_url && (
+              <img src={form.cover_image_url} alt="Cover preview"
+                style={{width:"100%",maxHeight:"160px",objectFit:"cover",borderRadius:"10px",marginBottom:"12px"}}/>
+            )}
 
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
               <div>

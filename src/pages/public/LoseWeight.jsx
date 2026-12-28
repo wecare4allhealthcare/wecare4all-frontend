@@ -26,6 +26,8 @@ import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { DataNotice } from "../../components/DataConsent";
 import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import IdealWeightBanner from "../../components/IdealWeightCalculator";
+import ObesityJourney from "../../components/ObesityJourney";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 // See IdealWeightCalculator.jsx — /auth/contact needs an email value.
@@ -363,6 +365,9 @@ export default function LoseWeight() {
         description="Lose weight scientifically with the right guidance. Explore lifestyle modification, medical weight management and bariatric surgery options, and connect with the appropriate medical professionals through We Care 4 'all'."
         keywords="lose weight, weight loss chennai, obesity treatment, medical weight management, bariatric surgery, weight loss doctor"
         jsonLd={LOSE_WEIGHT_JSONLD} />
+
+      <IdealWeightBanner />
+      <ObesityJourney />
 
       {/* HERO */}
       <section style={{ background: "linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy) 60%,var(--wc-navy-deep))", padding: "72px 0 60px", position: "relative", overflow: "hidden" }}>

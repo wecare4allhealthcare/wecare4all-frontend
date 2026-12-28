@@ -23,6 +23,9 @@ const AboutUs = lazy(() => import("./pages/public/AboutUs"));
 const Contact = lazy(() => import("./pages/public/Contact"));
 const HealthcareProvider = lazy(() => import("./pages/public/HealthcareProvider"));
 const Doctors = lazy(() => import("./pages/public/Doctors"));
+const Physiotherapists = lazy(() => import("./pages/public/Physiotherapists"));
+const DoctorPublicProfile = lazy(() => import("./pages/public/DoctorPublicProfile"));
+const SecondOpinion = lazy(() => import("./pages/public/SecondOpinion"));
 const InternationalPatients = lazy(() => import("./pages/public/InternationalPatients"));
 const PartnerWithUs = lazy(() => import("./pages/public/PartnerWithUs"));
 const Blog = lazy(() => import("./pages/public/Blog"));
@@ -219,6 +222,9 @@ function AppRoutes() {
             — so removing the page-level gate needed zero changes to the
             booking flow itself. */}
         <Route path="/doctors" element={<Doctors />} />
+        <Route path="/doctors/:id" element={<DoctorPublicProfile />} />
+        <Route path="/physiotherapists" element={<Physiotherapists />} />
+        <Route path="/second-opinion" element={<SecondOpinion />} />
         {/* Public — blog is a public marketing/SEO surface; the backend
             GET /blog/posts and /blog/posts/{slug} endpoints are already
             unauthenticated, this ProtectedRoute wrapper was the only

@@ -33,7 +33,8 @@ export default function Hospitals({ token }) {
   const fetchData=async(p=page)=>{
     setLoading(true);
     try{
-      const res=await fetch(`${API}/admin/hospitals?page=${p}&page_size=${PAGE_SIZE}`,{headers:{Authorization:`Bearer ${token}`}});
+      const res=await fetch(`${API}/admin/hospitals?page=${p}&page_size=${PAGE_SIZE}`,{
+        headers:{Authorization:`Bearer ${token}`}, cache:"no-store"});
       const json=await res.json();
       setData(json.hospitals||[]);
       setTotalCount(json.total||0);
@@ -231,7 +232,7 @@ export default function Hospitals({ token }) {
               )}
               </div>
             </div>
-            <div style={{display:"flex",gap:"6px",flexShrink:0,flexWrap:"wrap"}}>
+            <div className="ad-card-actions">
               <button className="btn-sm" style={{background:"#eff8ff",color:"var(--wc-teal)"}}
                 onClick={()=>toggleExpand(h.id)}>
                 {expanded===h.id?t("adminPages.hospitals.hideCommissions"):t("adminPages.hospitals.viewCommissions")}

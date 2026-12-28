@@ -21,7 +21,6 @@
  * like Home Healthcare.
  */
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { DataNotice } from "../../components/DataConsent";
@@ -705,7 +704,7 @@ export default function CarePlus() {
             <ServiceRequestForm />
           </div>
           <p style={{ textAlign: "center", fontFamily: "'Inter',sans-serif", fontSize: "13px", color: "#6b7688", marginTop: "18px" }}>
-            Prefer to talk directly? Call <a href="tel:+919025786467" style={{ color: "var(--wc-green)", fontWeight: "600" }}>+91 90257 86467</a> or use our <Link to="/contact" style={{ color: "var(--wc-green)", fontWeight: "600" }}>general contact form</Link>.
+            Prefer to talk directly? Call <a href="tel:+919025786467" style={{ color: "var(--wc-green)", fontWeight: "600" }}>+91 90257 86467</a> or submit the Care+ request form above.
           </p>
         </W>
       </section>

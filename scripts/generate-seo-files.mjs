@@ -71,6 +71,8 @@ const STATIC_PAGES = [
   { path: "/hospital-consultancy", changefreq: "monthly", priority: "0.7" },
   { path: "/healthcare-consultancy", changefreq: "monthly", priority: "0.9" },
   { path: "/doctors",              changefreq: "weekly",  priority: "0.9" },
+  { path: "/physiotherapists",     changefreq: "weekly",  priority: "0.8" },
+  { path: "/second-opinion",       changefreq: "monthly", priority: "0.8" },
   { path: "/our-hospitals",        changefreq: "weekly",  priority: "0.8" },
   { path: "/blog",                 changefreq: "weekly",  priority: "0.7" },
   { path: "/contact",              changefreq: "yearly",  priority: "0.5" },

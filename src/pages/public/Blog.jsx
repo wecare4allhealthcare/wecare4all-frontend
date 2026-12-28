@@ -4,6 +4,7 @@ import { useRoleBooking, RoleModal } from "../../components/RoleModal";
 import { Link } from "react-router-dom";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import { BLOG_DEFAULT_KEYWORDS } from "../../constants/seoKeywords";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -153,8 +154,18 @@ export default function Blog(){
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",color:"rgba(255,255,255,.65)",marginBottom:"24px"}}>{t("blogPage.ctaSub")}</p>
           <div style={{display:"flex",gap:"12px",justifyContent:"center",flexWrap:"wrap"}}>
             <><button onClick={handleBookingClick} style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",padding:"13px 28px",borderRadius:"8px",border:"none",cursor:"pointer"}}>{t("blogPage.bookConsultation")}</button><RoleModal show={showModal} role={role} onLogin={()=>{closeModal();navigate("/login");}} onCancel={closeModal}/></>
-            <Link to="/contact" style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"transparent",border:"1.5px solid rgba(255,255,255,.30)",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"500",fontSize:"15px",padding:"13px 26px",borderRadius:"8px",textDecoration:"none"}}>{t("blogPage.contactUs")}</Link>
+            <Link to="/second-opinion" style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"transparent",border:"1.5px solid rgba(255,255,255,.30)",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"500",fontSize:"15px",padding:"13px 26px",borderRadius:"8px",textDecoration:"none"}}>Consult / Second Opinion</Link>
           </div>
+        </div>
+      </section>
+      <section style={{padding:"36px 16px 56px",background:"#f0f6fc"}}>
+        <div style={{maxWidth:"720px",margin:"0 auto"}}>
+          <QuickEnquiryForm
+            subject="Blog Reader Enquiry"
+            heading="Have a question after reading?"
+            sub="Share your name and mobile number. Our care team will call you back — no account needed."
+            cta="Ask Our Care Team"
+          />
         </div>
       </section>
     </div>

@@ -8,6 +8,7 @@ import { PRIVACY_CONTACT as PC } from "../../config/privacyContact";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { authAPI } from "../../services/api";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import { trackEnquirySubmit } from "../../utils/analytics";
 import { useAuth } from "../../context/AuthContext";
 import IsoBadge, { EuroCertLink } from "../../components/IsoBadge";
 // Same hospital-portal detection used in Footer.jsx / Home.jsx — a real
@@ -68,6 +69,7 @@ function ContactForm(){
   );
   const json = await res.json();
   if (!res.ok) throw new Error(json.detail || "Failed to send");
+  trackEnquirySubmit("contact");
   setDone(true);
 } catch (err) {
   showToast(t("contactPage.form.errors.sendFailed"), "error");

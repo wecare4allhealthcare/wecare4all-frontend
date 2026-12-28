@@ -21,6 +21,8 @@
  * needed even if the label text or font metrics change later. See
  * Layout.jsx for how the two are grouped.
  */
+import { trackWhatsAppClick } from "../utils/analytics";
+
 const WA_LINK = "https://wa.me/919025786467?text=Hi%2C%20I%27d%20like%20to%20know%20more%20about%20We%20Care%204%20%27all%27";
 
 export default function WhatsAppFloatButton() {
@@ -47,6 +49,7 @@ export default function WhatsAppFloatButton() {
 
       <a
         href={WA_LINK}
+        onClick={() => trackWhatsAppClick("float")}
         target="_blank"
         rel="noopener noreferrer"
         className="wa-float-btn"

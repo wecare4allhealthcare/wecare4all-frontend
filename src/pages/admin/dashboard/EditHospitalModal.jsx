@@ -40,7 +40,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${API}/admin/hospitals/${hospitalId}`, { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch(`${API}/admin/hospitals/${hospitalId}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
         const h = await res.json();
         if (!res.ok) { setErr(h.detail || "Couldn't load this hospital."); return; }
         setForm({

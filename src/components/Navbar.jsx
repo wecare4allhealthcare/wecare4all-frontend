@@ -42,6 +42,8 @@ const TOP_LEVEL_LINKS = [
 const PATIENT_GROUP_LINKS = [
   { to:"/healthcare-consultancy", key:"nav.healthcareConsultancy"  },
   { to:"/doctors",                key:"nav.findDoctor"            },
+  { to:"/physiotherapists",       key:"nav.findPhysio"            },
+  { to:"/second-opinion",         key:"nav.secondOpinion"         },
   { to:"/healthcare-provider",    key:"nav.services"              },
   { to:"/home-healthcare",        key:"nav.homeHealthcare"        },
   { to:"/care-plus",              key:"nav.carePlus"              },
@@ -70,7 +72,7 @@ const HOSPITAL_GROUP_LINKS = [
 const DARK_PAGES = [
   "/","/about","/contact","/healthcare-provider",
   "/partner-with-us","/doctors","/blog","/our-hospitals","/international-patients",
-  "/home-healthcare",
+  "/home-healthcare","/physiotherapists","/second-opinion",
 ];
 
 const LANGS = [

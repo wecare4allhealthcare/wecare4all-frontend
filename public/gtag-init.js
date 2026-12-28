@@ -23,6 +23,6 @@ gtag("js", new Date());
 var meta = document.querySelector('meta[name="ga-measurement-id"]');
 var gaId = meta && meta.getAttribute("content");
 // Only configure when a real ID was injected at build time (G-… / GT-… / AW-…).
-if (gaId && /^(G|GT|AW)-[A-Z0-9]+$/i.test(gaId)) {
+if (gaId && /^(G|GT|AW)-[A-Z0-9]+$/i.test(gaId) && gaId.toUpperCase() !== "G-XXXXXXXXXX") {
   gtag("config", gaId);
 }

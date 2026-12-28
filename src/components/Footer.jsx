@@ -29,6 +29,9 @@ function buildCols(hospitalPortal, isAdmin) {
     { title:"Services", links:[
       // Aug 2026 (client request): booking no longer requires login.
       {to:"/doctors",             label:"Video Consultation",     public:true },
+      {to:"/physiotherapists",    label:"Physiotherapists",       public:true },
+      {to:"/second-opinion",      label:"Second Opinion",         public:true },
+      {to:"/lose-weight",         label:"Weight Management",      public:true },
       // Fixed (Aug 2026): this used to send a logged-out visitor to
       // /login?portal=healthcare instead of the actual page —
       // /healthcare-consultancy has been a plain public route (no

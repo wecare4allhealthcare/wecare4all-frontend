@@ -15,7 +15,7 @@ export default function AddDoctorModal({ onClose, onSaved }) {
   // exists on this form; the backend derives it from specializations[0].
   const [form,setForm]=useState({full_name:"",email:"",password:"",specializations:[],
     sub_specialization:"",qualification:"",registration_number:"",certifications:"",awards:"",bio:"",experience_yrs:"",phone:"",
-    location:"",consultation_fee:"",available_online:true,available_home:false,available_in_person:false});
+    location:"",consultation_fee:"",available_online:true,available_home:false,available_in_person:false,provider_type:"doctor"});
   const [loading,setLoading]=useState(false);
   const [err,setErr]=useState("");
   const [result,setResult]=useState(null);
@@ -129,6 +129,14 @@ export default function AddDoctorModal({ onClose, onSaved }) {
             </div>
 
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"11px"}}>
+              <div style={{gridColumn:"span 2"}}>
+                <label style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
+                  fontWeight:"600",color:"#374151",display:"block",marginBottom:"4px"}}>Provider role</label>
+                <select value={form.provider_type} onChange={e=>set("provider_type",e.target.value)} className="ad-inp">
+                  <option value="doctor">Doctor / Specialist</option>
+                  <option value="physiotherapist">Physiotherapist</option>
+                </select>
+              </div>
               <div style={{gridColumn:"span 2"}}>
                 <label style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
                   fontWeight:"600",color:"#374151",display:"block",marginBottom:"4px"}} htmlFor="admin-dashboard-full-name">

@@ -127,6 +127,10 @@ export default function BlogPost(){
             <span style={{fontFamily:"'Inter',sans-serif",fontSize:"13.5px",color:"rgba(255,255,255,.65)"}}>
               {post.author_name}
             </span>
+            <span style={{background:"rgba(16,185,129,.18)",color:"#bbf7d0",border:"1px solid rgba(16,185,129,.35)",
+              borderRadius:"50px",padding:"3px 10px",fontSize:"11px",fontWeight:"700",fontFamily:"'Inter',sans-serif"}}>
+              ✓ Verified health content
+            </span>
             {publishedDate && <>
               <span style={{color:"rgba(255,255,255,.3)"}}>·</span>
               <span style={{fontFamily:"'Inter',sans-serif",fontSize:"13.5px",color:"rgba(255,255,255,.65)"}}>
@@ -146,6 +150,17 @@ export default function BlogPost(){
             <img src={post.cover_image_url} alt={post.title}
               style={{width:"100%",maxHeight:"420px",objectFit:"cover",borderRadius:"16px",marginBottom:"30px"}}/>
           )}
+          <div style={{background:"#fff",border:"1px solid var(--wc-border)",borderRadius:"16px",padding:"18px 20px",
+            display:"flex",gap:"14px",alignItems:"center",marginBottom:"24px"}}>
+            <div style={{width:"52px",height:"52px",borderRadius:"50%",background:"var(--wc-navy)",color:"#fff",
+              display:"flex",alignItems:"center",justifyContent:"center",fontWeight:"700",fontFamily:"'Manrope',sans-serif"}}>
+              {(post.author_name||"W")[0]}
+            </div>
+            <div>
+              <p style={{margin:0,fontFamily:"'Manrope',sans-serif",fontWeight:"700",color:"var(--wc-navy)"}}>{post.author_name}</p>
+              <p style={{margin:0,fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"var(--wc-muted)"}}>We Care 4 'all' care team</p>
+            </div>
+          </div>
           <div className="blp-body" dangerouslySetInnerHTML={{
             // Blog content is admin-authored HTML stored as-is in the DB
             // (see admin_create_post / admin_update_post in blog.py) with
@@ -194,7 +209,7 @@ export default function BlogPost(){
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",color:"rgba(255,255,255,.65)",marginBottom:"24px"}}>{t("blogPage.ctaSub")}</p>
           <div style={{display:"flex",gap:"12px",justifyContent:"center",flexWrap:"wrap"}}>
             <><button onClick={handleBookingClick} style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",padding:"13px 28px",borderRadius:"8px",border:"none",cursor:"pointer"}}>{t("blogPage.bookConsultation")}</button><RoleModal show={showModal} role={role} onLogin={()=>{closeModal();navigate("/login");}} onCancel={closeModal}/></>
-            <Link to="/contact" style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"transparent",border:"1.5px solid rgba(255,255,255,.30)",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"500",fontSize:"15px",padding:"13px 26px",borderRadius:"8px",textDecoration:"none"}}>{t("blogPage.contactUs")}</Link>
+            <Link to="/second-opinion" style={{display:"inline-flex",alignItems:"center",gap:"8px",background:"transparent",border:"1.5px solid rgba(255,255,255,.30)",color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"500",fontSize:"15px",padding:"13px 26px",borderRadius:"8px",textDecoration:"none"}}>Consult / Second Opinion</Link>
           </div>
         </div>
       </section>

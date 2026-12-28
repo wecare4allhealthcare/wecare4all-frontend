@@ -65,7 +65,7 @@ export default function Patients({ token }) {
       setLoading(true);
       try{
         const res=await fetch(`${API}/admin/patients`,
-          {headers:{Authorization:`Bearer ${token}`}});
+          {headers:{Authorization:`Bearer ${token}`}, cache:"no-store"});
         const json=await res.json();
         setData(json.patients||[]);
       }catch{setData([]);}
@@ -178,7 +178,7 @@ export default function Patients({ token }) {
                 {isOpen ? t("adminPages.shared.hideDetails") : t("adminPages.shared.viewDetails")}
               </button>
             </div>
-            <div style={{display:"flex",alignItems:"center",gap:"8px",flexShrink:0,flexWrap:"wrap"}}>
+            <div className="ad-card-actions">
               <span className="badge"
                 style={{background:p.is_active?"#dcfce7":"#fee2e2",
                   color:p.is_active?"#15803d":"#991b1b"}}>

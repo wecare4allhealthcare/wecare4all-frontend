@@ -25,6 +25,7 @@ import { useAuth } from "../../context/AuthContext";
 import { RoleModal } from "../../components/RoleModal";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import { specialtyToSlug } from "../../utils/specialtySlug";
 import { resolveSpecialtyIcon } from "../../utils/specialtyIcon";
 
@@ -655,6 +656,16 @@ export default function HealthcareConsultancy() {
             </div>
           </div>
         </W>
+      </section>
+      <section style={{ padding: "48px 16px 64px", background: "#f0f6fc" }}>
+        <div style={{ maxWidth: "720px", margin: "0 auto" }}>
+          <QuickEnquiryForm
+            subject="Healthcare Consultancy Enquiry"
+            heading="Need healthcare consultancy help?"
+            sub="Share your name and mobile number. A care coordinator will call you back — no account needed."
+            cta="Request Consultancy Callback"
+          />
+        </div>
       </section>
     </div>
   );

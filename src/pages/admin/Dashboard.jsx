@@ -162,6 +162,15 @@ const G = `
    individually. This is a defensive backstop for any other instance of
    the same mistake this audit didn't specifically find and fix. */
 .ad-content{margin-left:220px;padding:24px;padding-bottom:80px;overflow-x:hidden;}
+/* Card action rows: wrap on every viewport so buttons stay visible.
+   Horizontal touch-scroll is the fallback if a row is still wider than
+   the card (mobile admin screenshots, Dec 2026). */
+.ad-card-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding-bottom:2px;}
+@media(min-width:700px){
+  .ad-card-actions{width:auto;max-width:none;overflow-x:visible;}
+}
 .nav-item{display:flex;align-items:center;gap:10px;padding:12px 20px;
   font-family:'Inter',sans-serif;font-size:13px;font-weight:500;
   color:rgba(255,255,255,.58);cursor:pointer;transition:all .2s;

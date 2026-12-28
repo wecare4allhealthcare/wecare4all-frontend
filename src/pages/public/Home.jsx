@@ -22,9 +22,8 @@ import { RoleModal, useRoleBooking } from "../../components/RoleModal";
 import { useScrollAnimation, useCountUp } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
 import IsoBadge from "../../components/IsoBadge";
-import IdealWeightBanner from "../../components/IdealWeightCalculator";
-import ObesityJourney from "../../components/ObesityJourney";
-import { specialtyToSlug } from "../../utils/specialtySlug";
+import QuickEnquiryForm from "../../components/QuickEnquiryForm";
+import { trackPhoneClick, trackWhatsAppClick } from "../../utils/analytics";
 
 const G = `
 :root{
@@ -334,8 +333,8 @@ function AudienceLookingFor({ icon, accent, label, placeholder, options }) {
   const navigate = useNavigate();
   const [value, setValue] = useState("");
 
-  const go = () => {
-    const opt = options.find(o => o.value === value);
+  const go = (nextValue = value) => {
+    const opt = options.find(o => o.value === nextValue);
     if (opt) navigate(opt.path);
   };
 
@@ -349,7 +348,7 @@ function AudienceLookingFor({ icon, accent, label, placeholder, options }) {
       <div style={{ display:"flex", gap:"8px" }}>
         <select
           value={value}
-          onChange={e => setValue(e.target.value)}
+          onChange={e => { const next = e.target.value; setValue(next); go(next); }}
           aria-label={label}
           style={{
             flex:1, minWidth:0, background:"rgba(255,255,255,.06)",
@@ -495,10 +494,10 @@ function Hero() {
               </p>
 
               <div className="hfu4" style={{ display:"flex", gap:"13px", flexWrap:"wrap", marginBottom:"16px" }}>
-                <button onClick={handleBookingClick} className="btn-p" style={{cursor:"pointer",border:"none"}}>
+                <button onClick={() => document.getElementById("quick-enquiry")?.scrollIntoView({ behavior:"smooth", block:"start" })} className="btn-p" style={{cursor:"pointer",border:"none"}}>
                   {t("home.hero.bookAppt")}
                 </button>
-                <Link to="/healthcare-provider" className="btn-ol">{t("home.hero.ourServices")}</Link>
+                <Link to="/contact" className="btn-ol">{t("home.hero.ourServices")}</Link>
               </div>
 
               {/* Client requirement (Aug 2026 strategy review): a prominent
@@ -508,7 +507,7 @@ function Hero() {
                   covers every other page; this adds WhatsApp too, right
                   where a first-time visitor's eyes land first. */}
               <div className="hfu4" style={{ display:"flex", gap:"10px", flexWrap:"wrap", marginBottom:"38px" }}>
-                <a href="tel:+919025786467" style={{
+                <a href="tel:+919025786467" onClick={() => trackPhoneClick("hero")} style={{
                   display:"inline-flex", alignItems:"center", gap:"7px",
                   fontFamily:"'Inter',sans-serif", fontSize:"13px", fontWeight:"600",
                   color:"#fff", background:"rgba(255,255,255,.08)",
@@ -518,7 +517,7 @@ function Hero() {
                   <span aria-hidden="true">📞</span> {t("home.hero.callCta")}
                 </a>
                 <a href="https://wa.me/919025786467?text=Hi%2C%20I%27d%20like%20to%20talk%20to%20a%20Care%20Coordinator"
-                  target="_blank" rel="noopener noreferrer" style={{
+                  target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppClick("hero")} style={{
                   display:"inline-flex", alignItems:"center", gap:"7px",
                   fontFamily:"'Inter',sans-serif", fontSize:"13px", fontWeight:"600",
                   // Was background:"#25D366" (WhatsApp's own official
@@ -589,7 +588,9 @@ function Hero() {
                   label={t("home.hero.patientLookingFor", "I'm a Patient looking for")}
                   placeholder={t("home.hero.selectOption", "Select what you need")}
                   options={[
+                    { value:"secondopinion", label:t("home.hero.optSecondOpinion", "Second Opinion"), path:"/second-opinion" },
                     { value:"consultation", label:t("home.hero.optConsultation", "Consultation with a Specialist"), path:"/doctors" },
+                    { value:"physiotherapy", label:t("nav.findPhysio", "Physiotherapists"), path:"/physiotherapists" },
                     { value:"homehealthcare", label:t("home.hero.optHomeHealthcare", "Home Healthcare"), path:"/home-healthcare" },
                     { value:"careplus", label:t("home.hero.optCarePlus", "Geriatric or Hospice Care"), path:"/care-plus" },
                   ]}
@@ -663,7 +664,9 @@ function Hero() {
               label={t("home.hero.patientLookingFor", "I'm a Patient looking for")}
               placeholder={t("home.hero.selectOption", "Select what you need")}
               options={[
+                { value:"secondopinion", label:t("home.hero.optSecondOpinion", "Second Opinion"), path:"/second-opinion" },
                 { value:"consultation", label:t("home.hero.optConsultation", "Consultation with a Specialist"), path:"/doctors" },
+                { value:"physiotherapy", label:t("nav.findPhysio", "Physiotherapists"), path:"/physiotherapists" },
                 { value:"homehealthcare", label:t("home.hero.optHomeHealthcare", "Home Healthcare"), path:"/home-healthcare" },
                 { value:"careplus", label:t("home.hero.optCarePlus", "Geriatric or Hospice Care"), path:"/care-plus" },
               ]}
@@ -1249,7 +1252,7 @@ function CTA() {
 // re-render (an inline object literal here made SEO's meta-tag effect
 // re-fire on every re-render — see SEO.jsx for the full story).
 const HOME_JSONLD = {
-  "@type": "MedicalBusiness",
+  "@type": ["MedicalOrganization", "LocalBusiness", "MedicalBusiness"],
   "name": "We Care 4 'all'",
   "description": "Healthcare consultancy connecting patients with verified specialist doctors and accredited partner hospitals for video consultations, home healthcare, and in-person appointments.",
   "url": "https://www.wecare4all.in/",
@@ -1346,12 +1349,17 @@ export default function Home() {
       <Hero />
       {/* Nov 2026 client request: attention-grabbing "Find your IDEAL BODY
           WEIGHT" banner + calculator, directly under the hero. */}
-      <IdealWeightBanner />
-      {/* Nov 2026 client request: the "I am a Patient / I am a Hospital or
-          Corporate" cards were removed (the hero + navbar already carry those
-          paths); the animated weight-journey strip sits in their place. */}
-      <ObesityJourney />
       <HospitalLogoStrip />
+      <section id="quick-enquiry" style={{ background:"#f0f6fc", padding:"36px 0" }}>
+        <div style={{ maxWidth:"720px", margin:"0 auto", padding:"0 20px" }}>
+          <QuickEnquiryForm
+            subject="Homepage Healthcare Assistance"
+            heading="Find healthcare assistance in under 2 minutes"
+            sub="No account needed. Share your name and mobile number and our care team will call you back."
+            cta="Find Healthcare Assistance"
+          />
+        </div>
+      </section>
       {/* <FounderCredibility /> removed from the homepage (Aug 2026 client
           request) — the "People Behind Your Care" bios (Raman/Vardhini)
           live on /about instead; kept the function defined below in case
