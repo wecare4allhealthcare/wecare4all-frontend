@@ -21,6 +21,7 @@ export default function QuickEnquiryForm({
       showToast("Please enter your name and mobile number.", "error");
       return;
     }
+    if (loading) return;
     setLoading(true);
     try {
       const res = await fetch(`${API}/auth/contact`, {
@@ -67,10 +68,10 @@ export default function QuickEnquiryForm({
         placeholder="How can we help? (optional)" rows={3}
         style={{ width: "100%", marginBottom: 12, border: "1.5px solid var(--wc-border)", borderRadius: 9, padding: "10px 12px", fontFamily: "'Inter',sans-serif" }} />
       <button type="submit" disabled={loading}
-        style={{ width: "100%", padding: "12px 16px", border: "none", borderRadius: 9, cursor: loading ? "wait" : "pointer",
+        style={{ width: "100%", padding: "12px 16px", border: "none", borderRadius: 9, cursor: loading ? "not-allowed" : "pointer",
           background: "linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))", color: "#fff",
-          fontFamily: "'Inter',sans-serif", fontWeight: 700 }}>
-        {loading ? "Sending…" : cta}
+          fontFamily: "'Inter',sans-serif", fontWeight: 700, opacity: loading ? 0.6 : 1 }}>
+        {loading ? "Submitting..." : cta}
       </button>
     </form>
   );

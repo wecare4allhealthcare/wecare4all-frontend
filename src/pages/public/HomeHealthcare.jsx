@@ -221,7 +221,9 @@ function BookingModal({ svc, onClose, onBooked }) {
   const minStr = minDate.toISOString().split("T")[0];
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); setErr("");
+    e.preventDefault();
+    if (loading) return;
+    setErr("");
     // Aug 2026 (client request): booking no longer requires login — a
     // guest can book and only needs to log in at payment time (see the
     // LoginRequiredModal gating the Pay buttons further down this file).
@@ -494,9 +496,10 @@ function SuccessModal({ result, onClose, medicine = false }) {
   }, []);
 
   const payViaRazorpay = async () => {
-    const loaded = await loadRazorpayScript();
-    if (!loaded) { alert("Couldn't load payment gateway. Check your internet."); return; }
+    if (payingRazorpay) return;
     setPayingRazorpay(true);
+    const loaded = await loadRazorpayScript();
+    if (!loaded) { alert("Couldn't load payment gateway. Check your internet."); setPayingRazorpay(false); return; }
     try {
       const token = localStorage.getItem("wc4a_token");
       const res = await fetch(`${API}/home-healthcare/bookings/${result.booking_id}/create-order`, {

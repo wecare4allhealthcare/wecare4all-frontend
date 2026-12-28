@@ -342,7 +342,9 @@ export function BookingModal({ doc, onClose, onSuccess }) {
   const handleDate=(d)=>{setDate(d);setWaitlistStatus(null);if(d)fetchSlots(d);};
 
   const handleSubmit=async(e)=>{
-    e.preventDefault(); setErr("");
+    e.preventDefault();
+    if(loading)return;
+    setErr("");
     // Video is an immediate/on-demand booking — no calendar slot to
     // validate, book for right now and let the doctor accept from there.
     const isVideo = apptType === "video";

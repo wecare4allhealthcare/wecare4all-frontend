@@ -105,6 +105,7 @@ export default function Payment() {
   };
 
   const handlePay = async () => {
+    if (paying) return;
     if (!isLoggedIn) { setShowLoginModal(true); return; }
     setPaying(true); setError("");
     try {

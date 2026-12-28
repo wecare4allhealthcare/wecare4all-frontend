@@ -32,6 +32,7 @@ export default function AddDoctorModal({ onClose, onSaved }) {
     e.preventDefault();setErr("");
     if(!form.full_name||!form.email||!form.password){setErr(t("adminPages.addDoctorModal.requiredFields"));return;}
     if(!form.specializations || form.specializations.length===0){setErr("Please select at least one specialization.");return;}
+    if(loading)return;
     setLoading(true);
     try{
       const token=localStorage.getItem("wc4a_token");
@@ -255,8 +256,8 @@ export default function AddDoctorModal({ onClose, onSaved }) {
               fontSize:"13px",marginTop:"10px"}}>⚠ {err}</p>}
             <div style={{display:"flex",gap:"10px",marginTop:"14px"}}>
               <button type="submit" disabled={loading} className="btn-sm btn-navy"
-                style={{padding:"10px 22px",fontSize:"13px"}}>
-                {loading?t("adminPages.addDoctorModal.creating"):t("adminPages.addDoctorModal.createBtn")}
+                style={{padding:"10px 22px",fontSize:"13px",opacity:loading?0.6:1,cursor:loading?"not-allowed":"pointer"}}>
+                {loading?"Saving...":t("adminPages.addDoctorModal.createBtn")}
               </button>
               <button type="button" onClick={onClose} className="btn-sm btn-outline"
                 style={{padding:"10px 18px",fontSize:"13px"}}>{t("adminPages.doctorForm.cancel")}</button>

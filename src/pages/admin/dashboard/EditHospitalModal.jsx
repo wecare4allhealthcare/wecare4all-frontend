@@ -146,6 +146,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
   const handleSave = async (e) => {
     e.preventDefault(); setErr("");
     if (!form.hospital_name.trim()) { setErr("Hospital name is required."); return; }
+    if (saving) return;
     setSaving(true);
     try {
       const res = await fetch(`${API}/admin/hospitals/${hospitalId}`, {
@@ -389,8 +390,8 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
             <button type="submit" disabled={saving} style={{ flex: 1, padding: "10px", borderRadius: "9px", border: "none",
               cursor: saving ? "not-allowed" : "pointer",
               background: "linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))", color: "#fff",
-              fontFamily: "'Inter',sans-serif", fontWeight: "700", fontSize: "13px", opacity: saving ? 0.7 : 1 }}>
-              {saving ? "Saving…" : "Save Changes"}
+              fontFamily: "'Inter',sans-serif", fontWeight: "700", fontSize: "13px", opacity: saving ? 0.6 : 1 }}>
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

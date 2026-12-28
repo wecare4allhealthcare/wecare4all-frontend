@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { API, SectionHead } from "./shared";
+import { blogCoverUrl, uploadedBlogImageUrl } from "../../../utils/blogCover";
 
 // Backend needs GOOGLE_BLOGGER_API_KEY + BLOGGER_BLOG_ID in .env before
 // this works — flip to true once that's configured.
@@ -35,6 +36,7 @@ export default function BlogPosts({ token }) {
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [busyId, setBusyId] = useState(null);
   const contentRef = useRef(null);
 
   // Wraps the selected text in the content box with opening/closing tags
@@ -75,7 +77,9 @@ export default function BlogPosts({ token }) {
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.detail || "Upload failed");
-    return json.url;
+    const url = uploadedBlogImageUrl(json);
+    if (!url) throw new Error("Upload succeeded but no image URL was returned");
+    return url;
   };
 
   const insertImage = async () => {
@@ -139,7 +143,7 @@ export default function BlogPosts({ token }) {
     setEditing(p);
     setForm({
       title: p.title || "", slug: p.slug || "", excerpt: p.excerpt || "",
-      content_html: p.content_html || "", cover_image_url: p.cover_image_url || "",
+      content_html: p.content_html || "", cover_image_url: blogCoverUrl(p),
       author_name: p.author_name || "We Care 4 'all' Team",
       tags: (p.tags || []).join(", "), status: p.status || "draft",
       meta_title: p.meta_title || "", meta_description: p.meta_description || "",
@@ -149,6 +153,7 @@ export default function BlogPosts({ token }) {
   };
 
   const save = async () => {
+    if (saving || uploadingCover) return;
     if (!form.title.trim()) { setErr("Title is required"); return; }
     setSaving(true); setErr(null);
     const url    = editing ? `${API}/admin/blog/posts/${editing.id}` : `${API}/admin/blog/posts`;
@@ -157,7 +162,7 @@ export default function BlogPosts({ token }) {
       ...form,
       tags: form.tags.split(",").map(t => t.trim()).filter(Boolean),
       slug: form.slug.trim() || undefined,
-      cover_image_url: form.cover_image_url.trim() || null,
+      cover_image_url: blogCoverUrl(form.cover_image_url) || null,
       meta_title: form.meta_title.trim() || null,
       meta_description: form.meta_description.trim() || null,
       published_at: form.published_at || undefined, // shown on the site as the post's date
@@ -173,6 +178,9 @@ export default function BlogPosts({ token }) {
   };
 
   const togglePublish = async (p) => {
+    if (busyId) return;
+    setBusyId(p.id);
+    try {
     await fetch(`${API}/admin/blog/posts/${p.id}`, {
       method:"PUT",
       headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
@@ -188,12 +196,17 @@ export default function BlogPosts({ token }) {
       }),
     });
     fetchList();
+    } finally { setBusyId(null); }
   };
 
   const del = async (id) => {
+    if (busyId) return;
     if (!window.confirm("Delete this post permanently? This can't be undone.")) return;
-    await fetch(`${API}/admin/blog/posts/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
-    fetchList();
+    setBusyId(id);
+    try {
+      await fetch(`${API}/admin/blog/posts/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+      fetchList();
+    } finally { setBusyId(null); }
   };
 
   const importFromBlogger = async () => {
@@ -323,7 +336,7 @@ export default function BlogPosts({ token }) {
               <label style={{padding:"8px 12px",borderRadius:"8px",background:"var(--wc-navy)",color:"#fff",
                 fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>
                 {uploadingCover ? "Uploading…" : "Upload image file"}
-                <input type="file" accept="image/png,image/jpeg,image/webp" style={{display:"none"}}
+                <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploadingCover || saving} style={{display:"none"}}
                   onChange={e=>uploadCoverFile(e.target.files?.[0])}/>
               </label>
               <span style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688"}}>or paste a URL</span>
@@ -331,9 +344,16 @@ export default function BlogPosts({ token }) {
             <input id="bp-cover" style={{...inp,marginBottom:"12px"}} value={form.cover_image_url}
               onChange={e=>setForm(f=>({...f,cover_image_url:e.target.value}))}
               placeholder="https://…"/>
-            {form.cover_image_url && (
-              <img src={form.cover_image_url} alt="Cover preview"
+            {blogCoverUrl(form.cover_image_url) ? (
+              <img src={blogCoverUrl(form.cover_image_url)} alt="Cover preview"
                 style={{width:"100%",maxHeight:"160px",objectFit:"cover",borderRadius:"10px",marginBottom:"12px"}}/>
+            ) : (
+              <div style={{width:"100%",height:"90px",borderRadius:"10px",marginBottom:"12px",
+                background:"var(--wc-warm-white)",border:"1px dashed var(--wc-border)",
+                display:"flex",alignItems:"center",justifyContent:"center",
+                fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688"}}>
+                {uploadingCover ? "Uploading…" : "No cover image yet"}
+              </div>
             )}
 
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
@@ -383,11 +403,11 @@ export default function BlogPosts({ token }) {
                   fontSize:"13px",color:"var(--wc-muted)",cursor:"pointer"}}>
                 Cancel
               </button>
-              <button onClick={save} disabled={saving}
-                style={{flex:1,padding:"10px",borderRadius:"9px",border:"none",cursor:saving?"not-allowed":"pointer",
+              <button onClick={save} disabled={saving || uploadingCover}
+                style={{flex:1,padding:"10px",borderRadius:"9px",border:"none",cursor:(saving||uploadingCover)?"not-allowed":"pointer",
                   background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
-                  fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px",opacity:saving?0.7:1}}>
-                {saving ? "Saving…" : editing ? "Save Changes" : "Create Post"}
+                  fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px",opacity:(saving||uploadingCover)?0.6:1}}>
+                {uploadingCover ? "Uploading…" : saving ? "Saving…" : editing ? "Save Changes" : "Create Post"}
               </button>
             </div>
           </div>
@@ -436,24 +456,24 @@ export default function BlogPosts({ token }) {
               </p>
             </div>
             <div style={{display:"flex",gap:"8px",flexWrap:"wrap",flexShrink:0}}>
-              <button onClick={()=>togglePublish(p)}
-                style={{padding:"7px 14px",borderRadius:"7px",border:"none",cursor:"pointer",
+              <button onClick={()=>togglePublish(p)} disabled={!!busyId}
+                style={{padding:"7px 14px",borderRadius:"7px",border:"none",cursor:busyId?"not-allowed":"pointer",
                   fontSize:"11.5px",fontWeight:"700",fontFamily:"'Inter',sans-serif",
                   background:p.status==="published"?"#fef9c3":"#dcfce7",
-                  color:p.status==="published"?"#92400e":"#15803d"}}>
-                {p.status==="published"?"Unpublish":"Publish"}
+                  color:p.status==="published"?"#92400e":"#15803d",opacity:busyId?0.6:1}}>
+                {busyId===p.id ? "Saving..." : p.status==="published"?"Unpublish":"Publish"}
               </button>
-              <button onClick={()=>openEdit(p)}
-                style={{padding:"7px 14px",borderRadius:"7px",border:"none",cursor:"pointer",
+              <button onClick={()=>openEdit(p)} disabled={!!busyId}
+                style={{padding:"7px 14px",borderRadius:"7px",border:"none",cursor:busyId?"not-allowed":"pointer",
                   fontSize:"11.5px",fontWeight:"700",fontFamily:"'Inter',sans-serif",
-                  background:"#eff8ff",color:"var(--wc-teal)"}}>
+                  background:"#eff8ff",color:"var(--wc-teal)",opacity:busyId?0.6:1}}>
                 Edit
               </button>
-              <button onClick={()=>del(p.id)}
-                style={{padding:"7px 14px",borderRadius:"7px",border:"none",cursor:"pointer",
+              <button onClick={()=>del(p.id)} disabled={!!busyId}
+                style={{padding:"7px 14px",borderRadius:"7px",border:"none",cursor:busyId?"not-allowed":"pointer",
                   fontSize:"11.5px",fontWeight:"700",fontFamily:"'Inter',sans-serif",
-                  background:"#fee2e2",color:"#dc2626"}}>
-                Delete
+                  background:"#fee2e2",color:"#dc2626",opacity:busyId?0.6:1}}>
+                {busyId===p.id ? "Deleting..." : "Delete"}
               </button>
             </div>
           </div>

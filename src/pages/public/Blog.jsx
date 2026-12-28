@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import { BLOG_DEFAULT_KEYWORDS } from "../../constants/seoKeywords";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
+import { blogCoverUrl } from "../../utils/blogCover";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -99,15 +100,17 @@ export default function Blog(){
           ) : (
             <>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(300px,100%),1fr))",gap:"22px",marginBottom:"36px"}}>
-                {posts.map(p => (
+                {posts.map(p => {
+                  const cover = blogCoverUrl(p);
+                  return (
                   <Link key={p.id} to={`/blog/${p.slug}`} className="bl-card">
-                    {p.cover_image_url ? (
-                      <img src={p.cover_image_url} alt={p.title} loading="lazy"
+                    {cover ? (
+                      <img src={cover} alt={p.title} loading="lazy"
+                        onError={(e) => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }}
                         style={{width:"100%",height:"170px",objectFit:"cover"}}/>
-                    ) : (
-                      <div style={{width:"100%",height:"170px",background:"linear-gradient(135deg,var(--wc-sage),#eff8ff)",
-                        display:"flex",alignItems:"center",justifyContent:"center",fontSize:"36px"}}>📄</div>
-                    )}
+                    ) : null}
+                    <div style={{width:"100%",height:"170px",background:"linear-gradient(135deg,var(--wc-sage),#eff8ff)",
+                      display: cover ? "none" : "flex",alignItems:"center",justifyContent:"center",fontSize:"36px"}}>📄</div>
                     <div style={{padding:"18px 20px",flex:1,display:"flex",flexDirection:"column"}}>
                       {p.published_at && (
                         <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
@@ -126,7 +129,8 @@ export default function Blog(){
                         fontWeight:"700",color:"var(--wc-green)"}}>{t("blogPage.readMore")}</span>
                     </div>
                   </Link>
-                ))}
+                  );
+                })}
               </div>
               {totalPages > 1 && (
                 <div style={{display:"flex",justifyContent:"center",gap:"10px"}}>

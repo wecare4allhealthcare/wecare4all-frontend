@@ -73,6 +73,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
     if (!form.specializations || form.specializations.length===0) {
       setErr("Please select at least one specialization."); return;
     }
+    if (saving) return;
     setSaving(true);
     try {
       const payload = {
@@ -253,8 +254,8 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
                 {err && <p style={{fontFamily:"'Inter',sans-serif",color:"#ef4444",fontSize:"12px",marginTop:"12px"}}>⚠ {err}</p>}
 
                 <div style={{display:"flex",gap:"10px",marginTop:"18px"}}>
-                  <button type="submit" disabled={saving} className="btn-sm btn-navy" style={{padding:"10px 22px",fontSize:"13px"}}>
-                    {saving ? t("adminPages.editDoctorModal.saving") : t("adminPages.editDoctorModal.saveChanges")}
+                  <button type="submit" disabled={saving} className="btn-sm btn-navy" style={{padding:"10px 22px",fontSize:"13px",opacity:saving?0.6:1,cursor:saving?"not-allowed":"pointer"}}>
+                    {saving ? "Saving..." : t("adminPages.editDoctorModal.saveChanges")}
                   </button>
                   <button type="button" onClick={onClose} style={{
                     padding:"10px 18px",borderRadius:"8px",border:"1.5px solid var(--wc-border)",background:"#fff",

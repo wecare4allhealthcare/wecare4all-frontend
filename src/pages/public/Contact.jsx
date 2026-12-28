@@ -51,7 +51,7 @@ function ContactForm(){
   const validate=()=>{const e={};if(!form.full_name.trim())e.full_name=t("contactPage.form.errors.name");if(!/\S+@\S+\.\S+/.test(form.email))e.email=t("contactPage.form.errors.email");if(!form.mobile.trim())e.mobile=t("contactPage.form.errors.mobile");if(!form.subject)e.subject=t("contactPage.form.errors.subject");if(form.message.trim().length<10)e.message=t("contactPage.form.errors.message");return e;};
   const handleChange=e=>{const{name,value}=e.target;setForm(p=>({...p,[name]:value}));if(errors[name])setErrors(p=>({...p,[name]:""}));};
   const handleSubmit=async e=>{e.preventDefault();const errs=validate();if(Object.keys(errs).length){setErrors(errs);return;}ask(send);};
-  const send=async()=>{setLoading(true);try {
+  const send=async()=>{if(loading)return;setLoading(true);try {
   const res = await fetch(
     (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1")
     + "/auth/contact",

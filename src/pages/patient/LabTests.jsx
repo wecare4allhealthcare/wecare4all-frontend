@@ -39,6 +39,7 @@ export default function LabTests() {
   const [timeSlot, setTimeSlot] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [err, setErr] = useState("");
   const [pendingPayment, setPendingPayment] = useState(null); // {bookingId, amount} once booked, before Razorpay / manual UPI
   const [paymentSettings, setPaymentSettings] = useState(null); // manual_upi_enabled toggle — checked before offering Razorpay
@@ -84,12 +85,13 @@ export default function LabTests() {
   const total = tests.filter((t) => selected.includes(t.id)).reduce((sum, t) => sum + Number(t.price), 0);
 
   const submitBooking = async () => {
-    setErr("");
-    if (!selected.length) { showToast("Select at least one test.", "error"); return; }
-    if (collectionType === "home" && !address.trim()) { showToast("Enter your address for home collection.", "error"); return; }
-    if (!date) { showToast("Choose a date.", "error"); return; }
-    if (labs.length > 1 && !selectedLab) { setErr("Please choose a lab center."); return; }
+    if (saving) return;
     setSaving(true);
+    setErr("");
+    if (!selected.length) { showToast("Select at least one test.", "error"); setSaving(false); return; }
+    if (collectionType === "home" && !address.trim()) { showToast("Enter your address for home collection.", "error"); setSaving(false); return; }
+    if (!date) { showToast("Choose a date.", "error"); setSaving(false); return; }
+    if (labs.length > 1 && !selectedLab) { setErr("Please choose a lab center."); setSaving(false); return; }
     try {
       const res = await fetch(`${API}/lab-bookings`, {
         method: "POST",
@@ -114,14 +116,16 @@ export default function LabTests() {
   };
 
   const payViaRazorpay = async (bookingId) => {
+    if (paying) return;
+    setPaying(true);
     const loaded = await loadRazorpayScript();
-    if (!loaded) { showToast("Couldn't load payment gateway.", "error"); return; }
+    if (!loaded) { showToast("Couldn't load payment gateway.", "error"); setPaying(false); return; }
     try {
       const res = await fetch(`${API}/lab-bookings/${bookingId}/create-order`, {
         method: "POST", headers: { Authorization: `Bearer ${token()}` },
       });
       const order = await res.json();
-      if (!res.ok) { showToast(order.detail || "Couldn't start payment.", "error"); return; }
+      if (!res.ok) { showToast(order.detail || "Couldn't start payment.", "error"); setPaying(false); return; }
 
       openRazorpayCheckout({
         order,
@@ -137,11 +141,12 @@ export default function LabTests() {
           });
           if (vRes.ok) { showToast("Payment successful! Booking confirmed.", "success"); setPendingPayment(null); resetAndRefresh(); }
           else showToast("Payment received but verification failed. Contact support.", "error");
+          setPaying(false);
         },
-        onDismiss: () => showToast("Payment window closed. You can try again when ready.", "info"),
-        onFailed: (response) => showToast(razorpayFailureMessage(response), "error"),
+        onDismiss: () => { setPaying(false); showToast("Payment window closed. You can try again when ready.", "info"); },
+        onFailed: (response) => { setPaying(false); showToast(razorpayFailureMessage(response), "error"); },
       });
-    } catch { showToast("Payment error.", "error"); }
+    } catch { showToast("Payment error.", "error"); setPaying(false); }
   };
 
   const resetAndRefresh = () => {
@@ -274,8 +279,9 @@ export default function LabTests() {
                     Booking created — pay <Money amount={pendingPayment.amount}/> to confirm:
                   </p>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <button className="lt-btn" onClick={() => payViaRazorpay(pendingPayment.bookingId)}>
-                      Pay via Razorpay
+                    <button className="lt-btn" disabled={paying} onClick={() => payViaRazorpay(pendingPayment.bookingId)}
+                      style={{ opacity: paying ? 0.6 : 1, cursor: paying ? "not-allowed" : "pointer" }}>
+                      {paying ? "Opening payment…" : "Pay via Razorpay"}
                     </button>
                   </div>
                 </div>

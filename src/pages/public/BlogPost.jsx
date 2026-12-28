@@ -5,6 +5,7 @@ import DOMPurify from "dompurify";
 import { useRoleBooking, RoleModal } from "../../components/RoleModal";
 import SEO from "../../components/SEO";
 import { BLOG_DEFAULT_KEYWORDS } from "../../constants/seoKeywords";
+import { blogCoverUrl } from "../../utils/blogCover";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -86,6 +87,7 @@ export default function BlogPost(){
   const publishedDate = post.published_at
     ? new Date(post.published_at).toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"})
     : "";
+  const cover = blogCoverUrl(post);
 
   return (
     <div className="blp">
@@ -95,13 +97,13 @@ export default function BlogPost(){
         description={post.meta_description || post.excerpt}
         keywords={post.meta_keywords || BLOG_DEFAULT_KEYWORDS}
         path={`/blog/${post.slug}`}
-        image={post.cover_image_url}
+        image={cover}
         type="article"
         jsonLd={{
           "@type": "Article",
           "headline": post.title,
           "description": post.excerpt,
-          "image": post.cover_image_url || undefined,
+          "image": cover || undefined,
           "author": { "@type": "Organization", "name": post.author_name },
           "datePublished": post.published_at,
           "dateModified": post.updated_at,
@@ -146,9 +148,14 @@ export default function BlogPost(){
 
       <section style={{background:"#f0f6fc",padding:"50px 0 70px"}}>
         <W>
-          {post.cover_image_url && (
-            <img src={post.cover_image_url} alt={post.title}
+          {cover ? (
+            <img src={cover} alt={post.title}
+              onError={(e) => { e.currentTarget.style.display = "none"; }}
               style={{width:"100%",maxHeight:"420px",objectFit:"cover",borderRadius:"16px",marginBottom:"30px"}}/>
+          ) : (
+            <div style={{width:"100%",height:"220px",borderRadius:"16px",marginBottom:"30px",
+              background:"linear-gradient(135deg,var(--wc-sage),#eff8ff)",
+              display:"flex",alignItems:"center",justifyContent:"center",fontSize:"42px"}}>📄</div>
           )}
           <div style={{background:"#fff",border:"1px solid var(--wc-border)",borderRadius:"16px",padding:"18px 20px",
             display:"flex",gap:"14px",alignItems:"center",marginBottom:"24px"}}>

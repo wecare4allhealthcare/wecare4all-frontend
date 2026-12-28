@@ -29,7 +29,10 @@ export default function SecondOpinion() {
   const [otpSent, setOtpSent] = useState(false);
   const [verifyToken, setVerifyToken] = useState("");
   const [loading, setLoading] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
   const [done, setDone] = useState(false);
+  const busyBtn = { opacity: 0.6, cursor: "not-allowed" };
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -43,7 +46,9 @@ export default function SecondOpinion() {
   }, []);
 
   const sendOtp = async () => {
+    if (otpSending || otpVerifying || loading) return;
     if (!form.mobile.trim()) { showToast("Enter your mobile number first.", "error"); return; }
+    setOtpSending(true);
     try {
       const res = await fetch(`${API}/auth/send-sms-otp`, {
         method: "POST",
@@ -55,9 +60,12 @@ export default function SecondOpinion() {
       setOtpSent(true);
       showToast("OTP sent to your mobile.", "success");
     } catch (ex) { showToast(ex.message, "error"); }
+    finally { setOtpSending(false); }
   };
 
   const verifyOtp = async () => {
+    if (otpSending || otpVerifying || loading) return;
+    setOtpVerifying(true);
     try {
       const res = await fetch(`${API}/auth/verify-mobile-otp`, {
         method: "POST",
@@ -69,18 +77,22 @@ export default function SecondOpinion() {
       setVerifyToken(json.verify_token);
       showToast("Mobile number verified.", "success");
     } catch (ex) { showToast(ex.message, "error"); }
+    finally { setOtpVerifying(false); }
   };
 
   const submitEnquiry = async (withAppointment) => {
+    if (loading || otpSending || otpVerifying) return;
+    setLoading(true);
     if (!form.full_name.trim() || !form.mobile.trim()) {
       showToast("Name and mobile number are required.", "error");
+      setLoading(false);
       return;
     }
     if (withAppointment && !verifyToken) {
       showToast("Please verify your mobile number with OTP before confirming the appointment.", "error");
+      setLoading(false);
       return;
     }
-    setLoading(true);
     try {
       let appointmentId = "";
       if (withAppointment) {
@@ -210,15 +222,19 @@ export default function SecondOpinion() {
                 Mobile verification (required to confirm an appointment)
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" onClick={sendOtp}
-                  style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "var(--wc-navy)", color: "#fff", cursor: "pointer" }}>
-                  {otpSent ? "Resend OTP" : "Send OTP"}
+                <button type="button" onClick={sendOtp} disabled={otpSending || otpVerifying || loading}
+                  style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "var(--wc-navy)", color: "#fff",
+                    cursor: (otpSending || otpVerifying || loading) ? "not-allowed" : "pointer",
+                    opacity: (otpSending || otpVerifying || loading) ? 0.6 : 1 }}>
+                  {otpSending ? "Sending..." : otpSent ? "Resend OTP" : "Send OTP"}
                 </button>
                 <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="4-digit OTP"
                   style={{ ...inp, width: 140, marginBottom: 0 }} />
-                <button type="button" onClick={verifyOtp}
-                  style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "var(--wc-green)", color: "#fff", cursor: "pointer" }}>
-                  Verify OTP
+                <button type="button" onClick={verifyOtp} disabled={otpSending || otpVerifying || loading}
+                  style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "var(--wc-green)", color: "#fff",
+                    cursor: (otpSending || otpVerifying || loading) ? "not-allowed" : "pointer",
+                    opacity: (otpSending || otpVerifying || loading) ? 0.6 : 1 }}>
+                  {otpVerifying ? "Verifying..." : "Verify OTP"}
                 </button>
                 {verifyToken && <span style={{ color: "#15803d", fontWeight: 700, alignSelf: "center" }}>Verified</span>}
               </div>
@@ -227,13 +243,14 @@ export default function SecondOpinion() {
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button type="button" disabled={loading} onClick={() => submitEnquiry(false)}
                 style={{ flex: 1, minWidth: 180, padding: 13, borderRadius: 9, border: "1.5px solid var(--wc-navy)", background: "#fff",
-                  color: "var(--wc-navy)", fontWeight: 700, cursor: "pointer" }}>
-                Send quick enquiry
+                  color: "var(--wc-navy)", fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", ...(loading ? busyBtn : {}) }}>
+                {loading ? "Submitting..." : "Send quick enquiry"}
               </button>
               <button type="button" disabled={loading} onClick={() => submitEnquiry(true)}
                 style={{ flex: 1, minWidth: 180, padding: 13, borderRadius: 9, border: "none",
-                  background: "linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
-                Verify & book consultation
+                  background: "linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))", color: "#fff", fontWeight: 700,
+                  cursor: loading ? "not-allowed" : "pointer", ...(loading ? busyBtn : {}) }}>
+                {loading ? "Booking..." : "Verify & book consultation"}
               </button>
             </div>
           </div>

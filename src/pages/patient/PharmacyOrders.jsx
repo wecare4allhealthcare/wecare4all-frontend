@@ -129,9 +129,10 @@ export default function PharmacyOrders() {
 
   const [payingRazorpayId, setPayingRazorpayId] = useState(null);
   const payViaRazorpay = async (orderId) => {
-    const loaded = await loadRazorpayScript();
-    if (!loaded) { showToast("Couldn't load payment gateway.", "error"); return; }
+    if (payingRazorpayId) return;
     setPayingRazorpayId(orderId);
+    const loaded = await loadRazorpayScript();
+    if (!loaded) { showToast("Couldn't load payment gateway.", "error"); setPayingRazorpayId(null); return; }
     try {
       const res = await fetch(`${API}/pharmacy/orders/${orderId}/create-order`, {
         method: "POST", headers: { Authorization: `Bearer ${token}` },
@@ -168,11 +169,12 @@ export default function PharmacyOrders() {
   };
 
   const submit = async () => {
-    if (!detailsOrderId && !selectedAppt) { setErr("Please choose which prescription to send"); return; }
-    if (!detailsOrderId && !selectedPharmacy) { setErr("Please choose a pharmacy"); return; }
-    if (!form.delivery_address.trim()) { setErr("Please enter your delivery address"); return; }
-    if (!form.contact_mobile.trim()) { setErr("Please enter a contact number"); return; }
+    if (saving) return;
     setSaving(true); setErr("");
+    if (!detailsOrderId && !selectedAppt) { setErr("Please choose which prescription to send"); setSaving(false); return; }
+    if (!detailsOrderId && !selectedPharmacy) { setErr("Please choose a pharmacy"); setSaving(false); return; }
+    if (!form.delivery_address.trim()) { setErr("Please enter your delivery address"); setSaving(false); return; }
+    if (!form.contact_mobile.trim()) { setErr("Please enter a contact number"); setSaving(false); return; }
     try {
       const url    = detailsOrderId ? `${API}/pharmacy/orders/${detailsOrderId}/delivery-details` : `${API}/pharmacy/orders`;
       const method = detailsOrderId ? "PUT" : "POST";
