@@ -6,6 +6,20 @@ import { trackAppointmentBook, trackEnquirySubmit, trackEvent } from "../../util
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
+function asFileArray(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.filter(Boolean);
+  if (typeof FileList !== "undefined" && value instanceof FileList) return Array.from(value);
+  return [];
+}
+
+function apiErrorMessage(json, fallback) {
+  if (!json) return fallback;
+  if (typeof json.detail === "string") return json.detail;
+  if (Array.isArray(json.detail) && json.detail[0]?.msg) return json.detail[0].msg;
+  return fallback;
+}
+
 export default function SecondOpinion() {
   const navigate = useNavigate();
   const [doctors, setDoctors] = useState([]);
@@ -92,20 +106,37 @@ export default function SecondOpinion() {
         trackAppointmentBook("second-opinion");
       }
 
-      const fd = new FormData();
-      fd.append("full_name", form.full_name);
-      fd.append("mobile", form.mobile);
-      if (form.email) fd.append("email", form.email);
-      if (form.city) fd.append("city", form.city);
-      if (form.concern) fd.append("concern", form.concern);
-      if (form.doctor_id) fd.append("doctor_id", form.doctor_id);
-      if (appointmentId) fd.append("appointment_id", appointmentId);
-      if (verifyToken) fd.append("verify_token", verifyToken);
-      files.forEach((f) => fd.append("files", f));
+      const selectedFiles = asFileArray(files);
+      const uploadedFilePaths = [];
+      for (const file of selectedFiles) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const up = await fetch(`${API}/second-opinion/upload`, { method: "POST", body: fd });
+        const uj = await up.json().catch(() => ({}));
+        if (!up.ok) throw new Error(apiErrorMessage(uj, "Couldn't upload a report. Please try again."));
+        if (uj.path) uploadedFilePaths.push(uj.path);
+      }
 
-      const res = await fetch(`${API}/second-opinion/enquiry`, { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || "Couldn't submit");
+      const payload = {
+        full_name: form.full_name,
+        mobile: form.mobile,
+        email: form.email || null,
+        city: form.city || null,
+        concern: form.concern || null,
+        doctor_id: form.doctor_id || null,
+        appointment_id: appointmentId || null,
+        verify_token: verifyToken || null,
+        files: Array.isArray(uploadedFilePaths) ? uploadedFilePaths : [],
+      };
+
+      const enquiryPath = withAppointment ? "/second-opinion/book" : "/second-opinion/enquiry";
+      const res = await fetch(`${API}${enquiryPath}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiErrorMessage(json, "Couldn't submit"));
       trackEnquirySubmit("second-opinion");
       trackEvent("second_opinion_submit", { booked: !!appointmentId });
       setDone(true);
@@ -162,7 +193,7 @@ export default function SecondOpinion() {
               Upload reports and previous prescriptions (PDF or images)
             </label>
             <input type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp"
-              onChange={(e) => setFiles(Array.from(e.target.files || []))} style={{ marginBottom: 14 }} />
+              onChange={(e) => setFiles(asFileArray(e.target.files))} style={{ marginBottom: 14 }} />
 
             <label style={{ display: "block", fontFamily: "'Inter',sans-serif", fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
               Specialist for a booked consultation (optional for a quick enquiry)
