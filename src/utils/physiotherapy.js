@@ -60,10 +60,15 @@ export async function physioRequest(path, { method = "GET", body, form } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(`${PHYSIO_API}${path}`, {
-    method, headers,
-    body: form || (body !== undefined ? JSON.stringify(body) : undefined),
-  });
+  let res;
+  try {
+    res = await fetch(`${PHYSIO_API}${path}`, {
+      method, headers,
+      body: form || (body !== undefined ? JSON.stringify(body) : undefined),
+    });
+  } catch {
+    throw new Error("Could not reach the server. Please try again.");
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = Array.isArray(json.detail) ? json.detail.map((d) => d.msg).join(" ") : json.detail;

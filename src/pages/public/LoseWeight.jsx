@@ -368,8 +368,8 @@ export default function LoseWeight({ embedded = false }) {
           jsonLd={LOSE_WEIGHT_JSONLD} />
       )}
 
-      <IdealWeightBanner />
-      <ObesityJourney inModal={embedded} />
+      {!embedded && <IdealWeightBanner />}
+      {!embedded && <ObesityJourney />}
 
       {/* HERO */}
       <section style={{ background: "linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy) 60%,var(--wc-navy-deep))", padding: "72px 0 60px", position: "relative", overflow: "hidden" }}>

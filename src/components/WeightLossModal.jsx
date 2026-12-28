@@ -20,28 +20,38 @@ export default function WeightLossModal({ onClose }) {
       aria-label="Weight management"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       style={{
-        position: "fixed", inset: 0, zIndex: 2100, background: "rgba(8,20,32,.65)",
-        display: "flex", alignItems: "stretch", justifyContent: "center", padding: 12,
+        position: "fixed", inset: 0, zIndex: 10050, background: "rgba(8,20,32,.65)",
+        display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}
     >
       <div style={{
         background: "#fff", borderRadius: 18, width: "100%", maxWidth: 980,
-        maxHeight: "94vh", overflow: "auto", position: "relative",
-        boxShadow: "0 24px 70px rgba(0,0,0,.35)",
+        maxHeight: "92vh", display: "flex", flexDirection: "column",
+        overflow: "hidden", boxShadow: "0 24px 70px rgba(0,0,0,.35)",
       }}>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          style={{
-            position: "sticky", top: 10, float: "right", margin: "10px 12px 0 0", zIndex: 2,
-            width: 36, height: 36, borderRadius: 8, border: "none", cursor: "pointer",
-            background: "rgba(15,23,42,.75)", color: "#fff", fontSize: 22, lineHeight: 1,
-          }}
-        >
-          ×
-        </button>
-        <LoseWeight embedded />
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          gap: 12, padding: "14px 16px", borderBottom: "1px solid #e2e8f0",
+          background: "linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",
+        }}>
+          <h2 style={{ margin: 0, color: "#fff", fontSize: 17, fontFamily: "'Manrope',sans-serif" }}>
+            Weight Management
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            style={{
+              width: 36, height: 36, borderRadius: 8, border: "none", cursor: "pointer",
+              background: "rgba(255,255,255,.16)", color: "#fff", fontSize: 22, lineHeight: 1,
+            }}
+          >
+            ×
+          </button>
+        </div>
+        <div style={{ overflow: "auto", flex: 1 }}>
+          <LoseWeight embedded />
+        </div>
       </div>
     </div>
   );
