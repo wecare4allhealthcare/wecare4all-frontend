@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import PhysioBadge from "../../components/PhysioBadge";
 import PhysiotherapyBookingModal from "../../components/PhysiotherapyBookingModal";
-import { availableSessions, physioRequest, rupees, sessionFee } from "../../utils/physiotherapy";
+import { availableSessions, parseTherapyAreas, physioRequest, rupees, sessionFee } from "../../utils/physiotherapy";
 
 export default function PhysiotherapistProfile() {
   const { id } = useParams();
@@ -56,7 +56,11 @@ export default function PhysiotherapistProfile() {
           <div style={{ flex: "1 1 260px" }}>
             <h1 style={{ fontFamily: "'Manrope',sans-serif", color: "#fff", fontSize: "clamp(26px,4vw,40px)", margin: "0 0 10px" }}>{physio.full_name}</h1>
             <PhysioBadge qualification={physio.qualification} onDark />
-            {physio.specialization && <p style={{ color: "rgba(255,255,255,.8)", margin: "10px 0 6px" }}>{physio.specialization}</p>}
+            {parseTherapyAreas(physio.therapy_areas || physio.specialization).length > 0 && (
+              <p style={{ color: "rgba(255,255,255,.8)", margin: "10px 0 6px" }}>
+                {parseTherapyAreas(physio.therapy_areas || physio.specialization).join(" · ")}
+              </p>
+            )}
             <p style={{ color: "rgba(255,255,255,.65)", margin: 0, fontSize: 14 }}>
               {[physio.experience_years > 0 && `${physio.experience_years}+ years`, place].filter(Boolean).join(" · ")}
             </p>

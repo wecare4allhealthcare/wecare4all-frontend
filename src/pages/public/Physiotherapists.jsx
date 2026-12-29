@@ -6,7 +6,7 @@ import SeoGuide from "../../components/SeoGuide";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import PhysioBadge from "../../components/PhysioBadge";
 import PhysiotherapyBookingModal from "../../components/PhysiotherapyBookingModal";
-import { availableSessions, PHYSIO_CATEGORIES, physioRequest, PUBLIC_SESSION_TYPES, rupees, sessionFee } from "../../utils/physiotherapy";
+import { availableSessions, parseTherapyAreas, PHYSIO_CATEGORIES, physioRequest, PUBLIC_SESSION_TYPES, rupees, sessionFee } from "../../utils/physiotherapy";
 
 const EMPTY_FILTERS = { category: "", mode: "", specialization: "", city: "", search: "" };
 
@@ -119,7 +119,7 @@ function PhysioCard({ physio, onBook }) {
         <h3 style={{ fontSize: 17, fontWeight: 700, color: "var(--wc-navy)", margin: 0 }}>{name}</h3>
         <PhysioBadge qualification={physio.qualification} />
         <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "var(--wc-green)" }}>
-          {physio.specialization || "Physiotherapy & Rehabilitation"}
+          {parseTherapyAreas(physio.therapy_areas || physio.specialization).join(" · ") || "Physiotherapy & Rehabilitation"}
         </p>
         <p style={{ margin: 0, fontSize: 12, color: "var(--wc-muted)" }}>
           {[
@@ -179,7 +179,8 @@ export default function Physiotherapists() {
     physioRequest("/?page_size=200").then((json) => {
       const rows = json.physiotherapists || [];
       const uniq = (k) => [...new Set(rows.map((r) => r[k]).filter(Boolean))].sort();
-      setOptions({ specializations: uniq("specialization"), cities: uniq("city") });
+      const specializations = [...new Set(rows.flatMap((r) => parseTherapyAreas(r.therapy_areas || r.specialization)))].sort();
+      setOptions({ specializations, cities: uniq("city") });
     }).catch(() => {});
   }, []);
 

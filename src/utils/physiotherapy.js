@@ -9,12 +9,51 @@ export const SESSION_TYPES = [
 
 export const PUBLIC_SESSION_TYPES = SESSION_TYPES.filter((s) => s.id !== "online");
 
+export const PHYSIO_THERAPY_AREAS = [
+  "Sports Therapy & Sports Massage",
+  "Post-Surgery Rehabilitation",
+  "Pain Management",
+  "Respiratory Physiotherapy",
+  "Neuro Rehabilitation",
+];
+
 export const PHYSIO_SPECIALIZATIONS = [
-  "Sports Therapy & Sports Massage", "Post-Surgery Rehabilitation", "Pain Management",
-  "Respiratory Physiotherapy", "Neuro Rehabilitation",
+  ...PHYSIO_THERAPY_AREAS,
   "Orthopedic", "Neurological", "Sports Rehab", "Post-Surgery",
   "Cardiopulmonary", "Pediatric", "Geriatric", "Women's Health",
 ];
+
+export function parseTherapyAreas(value) {
+  const parts = Array.isArray(value) ? value : String(value || "").split(/[,|]/);
+  const seen = new Set();
+  const out = [];
+  for (const part of parts) {
+    const area = String(part || "").trim();
+    const key = area.toLowerCase();
+    if (!area || seen.has(key)) continue;
+    seen.add(key);
+    out.push(area);
+  }
+  return out;
+}
+
+export function joinTherapyAreas(areas) {
+  return parseTherapyAreas(areas).join(", ");
+}
+
+export function modeFromChecks(clinic, homeVisit) {
+  if (clinic && homeVisit) return "all";
+  if (clinic) return "clinic";
+  if (homeVisit) return "home_visit";
+  return "";
+}
+
+export function checksFromMode(mode) {
+  if (mode === "clinic") return { clinic: true, home_visit: false };
+  if (mode === "home_visit") return { clinic: false, home_visit: true };
+  if (!mode) return { clinic: false, home_visit: false };
+  return { clinic: true, home_visit: true };
+}
 
 // Same order as physioPage.categories; ids match the backend category filter.
 export const PHYSIO_CATEGORIES = ["sports", "post_surgery", "pain_management", "respiratory", "neuro"];

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { adminFetch, API, DeleteButton, SectionHead, Spinner } from "./shared";
 import { showToast } from "../../../components/Toast";
 import PhysioBadge from "../../../components/PhysioBadge";
-import { PHYSIO_SPECIALIZATIONS, physioRequest, PUBLIC_SESSION_TYPES, rupees } from "../../../utils/physiotherapy";
+import PhysioTherapyAreas from "../../../components/PhysioTherapyAreas";
+import { joinTherapyAreas, parseTherapyAreas, physioRequest, PUBLIC_SESSION_TYPES, rupees } from "../../../utils/physiotherapy";
 
 const inp = { width: "100%", border: "1.5px solid var(--wc-border)", borderRadius: 9, padding: "9px 12px", fontFamily: "inherit", fontSize: 13.5 };
 const lbl = { display: "block", fontSize: 11.5, fontWeight: 700, color: "#374151", marginBottom: 4, fontFamily: "'Inter',sans-serif" };
@@ -15,7 +16,11 @@ function Field({ label, children }) {
 }
 
 function PhysioForm({ initial, onClose, onSaved }) {
-  const [form, setForm] = useState({ ...(initial || empty), password: "" });
+  const [form, setForm] = useState({
+    ...(initial || empty),
+    specialization: joinTherapyAreas(initial?.therapy_areas || initial?.specialization || ""),
+    password: "",
+  });
   const [created, setCreated] = useState(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -40,7 +45,7 @@ function PhysioForm({ initial, onClose, onSaved }) {
     }
     setSaving(true);
     try {
-      const payload = { ...form };
+      const payload = { ...form, therapy_areas: parseTherapyAreas(form.specialization), specialization: joinTherapyAreas(form.specialization) };
       ["experience_years", "consultation_fee", "home_visit_fee", "commission_rate"].forEach((k) => {
         payload[k] = payload[k] === "" ? (k === "commission_rate" ? 20 : 0) : Number(payload[k]);
       });
@@ -89,10 +94,11 @@ function PhysioForm({ initial, onClose, onSaved }) {
           <Field label="Email"><input style={inp} type="email" value={form.email || ""} onChange={(e) => set("email", e.target.value)} /></Field>
           <Field label="Phone"><input style={inp} value={form.phone || ""} onChange={(e) => set("phone", e.target.value)} /></Field>
           <Field label="Qualification"><input style={inp} value={form.qualification || ""} placeholder="BPT, MPT" onChange={(e) => set("qualification", e.target.value)} /></Field>
-          <Field label="Therapy Area">
-            <input style={inp} list="physio-areas" value={form.specialization || ""} onChange={(e) => set("specialization", e.target.value)} />
-            <datalist id="physio-areas">{PHYSIO_SPECIALIZATIONS.map((s) => <option key={s} value={s} />)}</datalist>
-          </Field>
+          <div style={{ gridColumn: "span 2" }}>
+            <Field label="Therapy Areas / Specializations">
+              <PhysioTherapyAreas value={form.specialization} onChange={(v) => set("specialization", v)} disabled={saving} />
+            </Field>
+          </div>
           <Field label="Experience (years)"><input style={inp} type="number" min="0" value={form.experience_years} onChange={(e) => set("experience_years", e.target.value)} /></Field>
           <Field label="Session Fee (₹)"><input style={inp} type="number" min="0" value={form.consultation_fee} onChange={(e) => set("consultation_fee", e.target.value)} /></Field>
           <Field label="Home Visit Fee (₹)"><input style={inp} type="number" min="0" value={form.home_visit_fee} onChange={(e) => set("home_visit_fee", e.target.value)} /></Field>
