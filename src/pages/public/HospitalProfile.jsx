@@ -15,6 +15,7 @@ import HospitalLogo from "../../components/HospitalLogo";
 import BannerSlider from "../../components/BannerSlider";
 import VideoCard from "../../components/VideoCard";
 import { resolveSpecialtyIcon } from "../../utils/specialtyIcon";
+import { safeHttpUrl } from "../../utils/safeHttpUrl";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -60,8 +61,11 @@ export default function HospitalProfile() {
     window.scrollTo(0, 0);
     (async () => {
       try {
-        const res  = await fetch(`${API}/empanelment/partner-hospitals/${id}`);
-        if (!res.ok) { setErr("Hospital not found"); return; }
+        let res  = await fetch(`${API}/empanelment/partner-hospitals/${id}`, { cache: "no-store" });
+        if (!res.ok) {
+          res = await fetch(`${API}/empanelment/partner-hospitals/${id}`, { cache: "no-store" });
+        }
+        if (!res.ok) { setErr(res.status === 404 ? "Hospital not found" : "Failed to load hospital details"); return; }
         const json = await res.json();
         setH(json);
         document.title = `${json.hospital_name} — We Care 4 'all'`;
@@ -300,8 +304,8 @@ export default function HospitalProfile() {
         {/* Quick action bar */}
         <div style={{display:"flex",gap:"12px",flexWrap:"wrap",
           padding:"20px 0",borderBottom:"1px solid #f1f5f9",marginBottom:"4px"}}>
-          {h.website && (
-            <a href={h.website} target="_blank" rel="noopener noreferrer"
+          {safeHttpUrl(h.website) && (
+            <a href={safeHttpUrl(h.website)} target="_blank" rel="noopener noreferrer"
               style={{display:"inline-flex",alignItems:"center",gap:"7px",
                 background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
                 padding:"10px 22px",borderRadius:"9px",fontFamily:"'Inter',sans-serif",
@@ -453,7 +457,9 @@ export default function HospitalProfile() {
                       borderRadius:"10px",padding:"12px 14px",display:"flex",alignItems:"center",gap:"10px"}}>
                       <span style={{fontSize:"20px"}}>👨‍⚕️</span>
                       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",
-                        fontWeight:"600",color:"var(--wc-navy)",margin:0}}>{s}</p>
+                        fontWeight:"600",color:"var(--wc-navy)",margin:0}}>
+                        {typeof s === "string" ? s : [s?.name, s?.specialty || s?.department].filter(Boolean).join(" — ")}
+                      </p>
                     </div>
                   ))}
                 </div>

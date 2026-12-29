@@ -328,6 +328,18 @@ export default function Hospitals({ token }) {
                       color:c.status==="received"?"#15803d":"#854d0e"}}>
                       {t(`adminPages.shared.status.${c.status}`, c.status)}
                     </span>
+                    {c.notes && (
+                      <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#374151",margin:"4px 0 0"}}>{c.notes}</p>
+                    )}
+                    {(c.events||[]).map(ev=>(
+                      <p key={ev.id || `${ev.created_at}-${ev.event_type}`}
+                        style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",color:"#6b7688",margin:"2px 0 0"}}>
+                        {ev.created_at ? new Date(ev.created_at).toLocaleString("en-IN") : ""}
+                        {" · "}{ev.actor_role || "system"}
+                        {ev.from_status || ev.to_status ? ` · ${ev.from_status || "—"} → ${ev.to_status || "—"}` : ` · ${ev.event_type || "note"}`}
+                        {ev.note ? ` · ${ev.note}` : ""}
+                      </p>
+                    ))}
                   </div>
                   {c.status!=="received"&&(
                     <button className="btn-sm btn-green" disabled={busyId===c.id} onClick={()=>settle(c.id,h.id)}>{t("adminPages.hospitals.markReceived")}</button>

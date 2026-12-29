@@ -9,6 +9,7 @@ import SEO from "../../components/SEO";
 import HospitalLogo from "../../components/HospitalLogo";
 import BannerSlider from "../../components/BannerSlider";
 import VideoCard from "../../components/VideoCard";
+import { safeHttpUrl } from "../../utils/safeHttpUrl";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -228,8 +229,8 @@ function StrategicCard({ h, idx }) {
                 </div>
               </>
             )}
-            {h.website && (
-              <a href={h.website} target="_blank" rel="noopener noreferrer"
+            {safeHttpUrl(h.website) && (
+              <a href={safeHttpUrl(h.website)} target="_blank" rel="noopener noreferrer"
                 style={{display:"inline-flex",alignItems:"center",gap:"6px",
                   background:"linear-gradient(135deg,#1d4ed8,#3b82f6)",color:"#fff",
                   padding:"10px 22px",borderRadius:"9px",fontFamily:"'Inter',sans-serif",
@@ -346,8 +347,8 @@ function GrowthCard({ h, idx }) {
         )}
         <div style={{marginTop:"auto"}}>
           <div style={{display:"flex",flexDirection:"column",gap:"8px"}}>
-            {h.website && (
-              <a href={h.website} target="_blank" rel="noopener noreferrer"
+            {safeHttpUrl(h.website) && (
+              <a href={safeHttpUrl(h.website)} target="_blank" rel="noopener noreferrer"
                 style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"6px",
                   background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-light))",color:"#fff",
                   padding:"10px 0",borderRadius:"9px",fontFamily:"'Inter',sans-serif",
@@ -462,7 +463,7 @@ export default function OurHospitals() {
     document.title = "Our Partner Hospitals — We Care 4 'all'";
     (async () => {
       try {
-        const res  = await fetch(`${API}/empanelment/partner-hospitals`);
+        const res  = await fetch(`${API}/empanelment/partner-hospitals`, { cache: "no-store" });
         const json = await res.json();
         setHospitals(json.hospitals || []);
       } catch { setHospitals([]); }

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import { CookieConsentBanner } from "./components/CookieConsentBanner";
@@ -46,7 +46,6 @@ const DataRequest = lazy(() => import("./pages/legal/DataRequest"));
 const TermsAndConditions = lazy(() => import("./pages/legal/TermsAndConditions"));
 const MedicalDisclaimer = lazy(() => import("./pages/legal/MedicalDisclaimer"));
 const PatientRights = lazy(() => import("./pages/legal/PatientRights"));
-const HospitalPortal = lazy(() => import("./pages/hospital/Portal"));
 const HospitalDashboard = lazy(() => import("./pages/hospital/Dashboard"));
 const CompanySignup = lazy(() => import("./pages/company/Signup"));
 const CompanyLogin = lazy(() => import("./pages/company/Login"));
@@ -186,6 +185,11 @@ function ProtectedRoute({ children, role }) {
 }
 
 // Older links filtered the doctors list by Physiotherapy; that now has its own page.
+function HospitalSlugRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/our-hospitals/${id}`} replace />;
+}
+
 function DoctorsRoute() {
   const { search } = useLocation();
   const specialization = new URLSearchParams(search).get("specialization") || "";
@@ -252,6 +256,7 @@ function AppRoutes() {
         <Route path="/physiotherapists/:id" element={<PhysiotherapistProfile />} />
         <Route path="/services" element={<Navigate to="/healthcare-provider" replace />} />
         <Route path="/hospitals" element={<Navigate to="/our-hospitals" replace />} />
+        <Route path="/hospitals/:id" element={<HospitalSlugRedirect />} />
         <Route path="/partner-hospitals" element={<Navigate to="/our-hospitals" replace />} />
         <Route path="/corporates" element={<Navigate to="/corporate-wellness" replace />} />
         <Route path="/corporate-plans" element={<Navigate to="/corporate-wellness" replace />} />
@@ -348,7 +353,8 @@ function AppRoutes() {
       {/* ── Auth — NO Navbar (full screen login) ── */}
       <Route path="/login" element={<Login />} />
       <Route path="/hospital-login" element={<Navigate to="/login?staff=hospital" replace />} />
-      <Route path="/hospital-portal/:token" element={<HospitalPortal />} />
+      <Route path="/hospital-portal" element={<Navigate to="/login?staff=hospital" replace />} />
+      <Route path="/hospital-portal/:token" element={<Navigate to="/login?staff=hospital" replace />} />
       <Route
         path="/hospital/dashboard"
         element={

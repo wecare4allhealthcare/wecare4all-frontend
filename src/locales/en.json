@@ -1293,8 +1293,6 @@
       "noCommissions": "No commission records yet.",
       "amountDue": "₹{{amount}} due",
       "markReceived": "Mark Received",
-      "confirmRegenerate": "This invalidates the hospital's current portal link. Continue?",
-      "portalLinkCopied": "New portal link copied to clipboard:\n{{link}}",
       "confirmResetPassword": "This generates a new login password and emails it to the hospital — their old password stops working immediately. Continue?",
       "newPasswordSent": "New password sent.",
       "couldNotResetPassword": "Couldn't reset password.",

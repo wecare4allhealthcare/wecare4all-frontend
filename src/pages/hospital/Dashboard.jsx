@@ -8,6 +8,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
+import { hospitalFetch } from "./hospitalFetch";
+import HospitalLogo from "../../components/HospitalLogo";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -36,6 +38,10 @@ const G = `
   .hd-card{padding:14px;}
   .hd-tab{padding:8px 13px;font-size:12px;}
   .hd-btn{width:100%;padding:12px 18px;}
+  .hd-span-2{grid-column:1 / -1 !important;}
+  .hd-head{align-items:flex-start !important;}
+  .hd-head-actions{width:100%;}
+  .hd-head-actions a,.hd-head-actions button,.hd-head-actions .hd-tab{flex:1;text-align:center;justify-content:center;}
 }
 @media (max-width:420px){
   .hd h1{font-size:19px !important;}
@@ -48,6 +54,23 @@ const TIER_META = {
   strategic:  { label: "Strategic Partner", color: "var(--wc-teal)" },
 };
 
+function listToText(value) {
+  if (Array.isArray(value)) {
+    return value.map(item => (typeof item === "string" ? item : (item?.name || item?.specialty || ""))).filter(Boolean).join(", ");
+  }
+  return value || "";
+}
+
+function specialistsToText(value) {
+  if (!Array.isArray(value)) return value || "";
+  return value.map(item => {
+    if (typeof item === "string") return item;
+    const name = item?.name || "";
+    const specialty = item?.specialty || item?.department || "";
+    return specialty ? `${name} (${specialty})` : name;
+  }).filter(Boolean).join(", ");
+}
+
 function ProfileTab({ profile, token, onUpdated }) {
   const [form, setForm] = useState({
     contact_person: profile.contact_person || "",
@@ -55,17 +78,31 @@ function ProfileTab({ profile, token, onUpdated }) {
     mobile:         profile.mobile || "",
     website:        profile.website || "",
     notes:          profile.notes || "",
+    city:           profile.city || "",
+    address:        profile.address || "",
+    state:          profile.state || "",
+    pincode:        profile.pincode || "",
+    emergency_contact: profile.emergency_contact || "",
+    specialties:    listToText(profile.specialties),
+    accreditations: listToText(profile.accreditations),
+    infrastructure: listToText(profile.infrastructure),
+    key_specialists: specialistsToText(profile.key_specialists),
+    ins_status:     profile.ins_status || "",
+    ins_list:       profile.ins_list || "",
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState("");
+  const [logoUrl, setLogoUrl] = useState(profile.logo_url || "");
+  const [logoBusy, setLogoBusy] = useState(false);
+  const logoRef = useRef(null);
 
   const set = (k,v) => setForm(p=>({...p,[k]:v}));
 
   const handleSave = async (e) => {
     e.preventDefault(); setErr(""); setSaved(false); setSaving(true);
     try {
-      const res = await fetch(`${API}/hospital/my-profile`, {
+      const res = await hospitalFetch(`${API}/hospital/my-profile`, {
         method: "PUT",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify(form),
@@ -78,12 +115,73 @@ function ProfileTab({ profile, token, onUpdated }) {
     finally { setSaving(false); }
   };
 
+  const handleLogo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErr("");
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+      setErr("Logo must be a JPEG, PNG, or WebP image"); e.target.value=""; return;
+    }
+    if (file.size > 5*1024*1024) {
+      setErr("Logo must be under 5MB"); e.target.value=""; return;
+    }
+    setLogoBusy(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await hospitalFetch(`${API}/hospital/my-profile/logo`, {
+        method: "POST",
+        headers: { Authorization:`Bearer ${token}` },
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || "Couldn't upload logo");
+      setLogoUrl(json.logo_url || "");
+      onUpdated();
+    } catch (ex) { setErr(ex.message); }
+    finally { setLogoBusy(false); e.target.value=""; }
+  };
+
+  const handleRemoveLogo = async () => {
+    if (logoBusy) return;
+    setLogoBusy(true); setErr("");
+    try {
+      const res = await hospitalFetch(`${API}/hospital/my-profile/logo`, {
+        method: "DELETE",
+        headers: { Authorization:`Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || "Couldn't remove logo");
+      setLogoUrl("");
+      onUpdated();
+    } catch (ex) { setErr(ex.message); }
+    finally { setLogoBusy(false); }
+  };
+
   return (
     <div className="hd-card">
       <h3 style={{fontSize:"18px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"4px"}}>Hospital Profile</h3>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"#6b7688",marginBottom:"18px"}}>
-        Hospital name, tier, and accreditations are managed by our team to keep partner profiles verified — contact support to change those.
+        Hospital name, partnership tier, and commission rate stay managed by our team. You can update city, address, specialties, facilities, emergency contact, accreditations, doctors/departments, insurance list, and your logo.
       </p>
+
+      <div style={{display:"flex",gap:"14px",alignItems:"center",flexWrap:"wrap",marginBottom:"18px"}}>
+        <HospitalLogo logoUrl={logoUrl} name={profile.hospital_name} size={64} rounded={14} />
+        <div>
+          <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={handleLogo}/>
+          <button type="button" className="hd-btn" disabled={logoBusy} onClick={()=>logoRef.current?.click()}
+            style={{padding:"9px 16px",fontSize:"13px"}}>
+            {logoBusy ? "Uploading…" : (logoUrl ? "Replace Logo" : "Upload Logo")}
+          </button>
+          {logoUrl && (
+            <button type="button" disabled={logoBusy} onClick={handleRemoveLogo}
+              style={{marginLeft:"8px",padding:"9px 14px",borderRadius:"8px",border:"1.5px solid var(--wc-border)",
+                background:"#fff",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontWeight:600,fontSize:"13px"}}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
 
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px,100%),1fr))",gap:"14px",marginBottom:"16px"}}>
         <div>
@@ -114,8 +212,53 @@ function ProfileTab({ profile, token, onUpdated }) {
             <label className="hd-lbl" htmlFor="hospital-dashboard-website">Website</label>
             <input id="hospital-dashboard-website" className="hd-inp" value={form.website} onChange={e=>set("website",e.target.value)} placeholder="https://"/>
           </div>
-          <div style={{gridColumn:"span 2"}}>
-            <label className="hd-lbl" htmlFor="hospital-dashboard-notes">Notes</label>
+          <div>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-city">City</label>
+            <input id="hospital-dashboard-city" className="hd-inp" value={form.city} onChange={e=>set("city",e.target.value)}/>
+          </div>
+          <div>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-state">State</label>
+            <input id="hospital-dashboard-state" className="hd-inp" value={form.state} onChange={e=>set("state",e.target.value)}/>
+          </div>
+          <div>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-pincode">Pincode</label>
+            <input id="hospital-dashboard-pincode" className="hd-inp" value={form.pincode} onChange={e=>set("pincode",e.target.value)}/>
+          </div>
+          <div>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-emergency">Emergency Contact</label>
+            <input id="hospital-dashboard-emergency" className="hd-inp" value={form.emergency_contact} onChange={e=>set("emergency_contact",e.target.value)}/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-address">Address</label>
+            <input id="hospital-dashboard-address" className="hd-inp" value={form.address} onChange={e=>set("address",e.target.value)}/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-specialties">Specialties</label>
+            <input id="hospital-dashboard-specialties" className="hd-inp" value={form.specialties} onChange={e=>set("specialties",e.target.value)} placeholder="Cardiology, Orthopaedics"/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-facilities">Facilities</label>
+            <input id="hospital-dashboard-facilities" className="hd-inp" value={form.infrastructure} onChange={e=>set("infrastructure",e.target.value)} placeholder="ICU, Pharmacy, Ambulance"/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-accreditations">Accreditations / NABH</label>
+            <input id="hospital-dashboard-accreditations" className="hd-inp" value={form.accreditations} onChange={e=>set("accreditations",e.target.value)} placeholder="NABH, NABL"/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-doctors">Doctors / Departments</label>
+            <input id="hospital-dashboard-doctors" className="hd-inp" value={form.key_specialists} onChange={e=>set("key_specialists",e.target.value)} placeholder="Dr Rao (Cardiology), Dr Shah (Ortho)"/>
+          </div>
+          <div>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-ins-status">Insurance / Empanelment Status</label>
+            <input id="hospital-dashboard-ins-status" className="hd-inp" value={form.ins_status} onChange={e=>set("ins_status",e.target.value)} placeholder="Cashless available"/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-ins-list">Insurance / Empanelment List</label>
+            <textarea id="hospital-dashboard-ins-list" className="hd-inp" rows={2} style={{resize:"vertical"}}
+              value={form.ins_list} onChange={e=>set("ins_list",e.target.value)} placeholder="Star Health, CGHS, ESI"/>
+          </div>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
+            <label className="hd-lbl" htmlFor="hospital-dashboard-notes">About / Notes</label>
             <textarea id="hospital-dashboard-notes" className="hd-inp" rows={3} style={{resize:"vertical"}}
               value={form.notes} onChange={e=>set("notes",e.target.value)}/>
           </div>
@@ -144,7 +287,7 @@ function ChangePasswordCard({ token }) {
     if (next !== confirm) { setErr("Passwords don't match"); return; }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/hospital/change-password`, {
+      const res = await hospitalFetch(`${API}/hospital/change-password`, {
         method: "POST",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ current_password: current, new_password: next }),
@@ -166,7 +309,7 @@ function ChangePasswordCard({ token }) {
       </p>
       <form onSubmit={submit}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px,100%),1fr))",gap:"14px",marginBottom:"14px"}}>
-          <div style={{gridColumn:"span 2"}}>
+          <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
             <label className="hd-lbl" htmlFor="hospital-dashboard-current-password">Current Password</label>
             <input id="hospital-dashboard-current-password" type="password" className="hd-inp" value={current} onChange={e=>setCurrent(e.target.value)}/>
           </div>
@@ -190,6 +333,7 @@ function ChangePasswordCard({ token }) {
 function PhotosTab({ profile, token, onUpdated }) {
   const [photos, setPhotos] = useState(profile.photos || []);
   const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState("");
   const [err, setErr] = useState("");
   const fileRef = useRef(null);
 
@@ -207,7 +351,7 @@ function PhotosTab({ profile, token, onUpdated }) {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const res = await fetch(`${API}/hospital/my-profile/photos`, {
+      const res = await hospitalFetch(`${API}/hospital/my-profile/photos`, {
         method: "POST",
         headers: { Authorization:`Bearer ${token}` },
         body: formData,
@@ -221,15 +365,19 @@ function PhotosTab({ profile, token, onUpdated }) {
   };
 
   const handleRemove = async (url) => {
+    if (removing) return;
+    setRemoving(url); setErr("");
     try {
-      const res = await fetch(`${API}/hospital/my-profile/photos`, {
+      const res = await hospitalFetch(`${API}/hospital/my-profile/photos`, {
         method: "DELETE",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ url }),
       });
       const json = await res.json();
       if (res.ok) { setPhotos(json.photos); onUpdated(); }
-    } catch {}
+      else setErr(json.detail || "Couldn't remove photo");
+    } catch { setErr("Couldn't remove photo"); }
+    finally { setRemoving(""); }
   };
 
   return (
@@ -248,7 +396,7 @@ function PhotosTab({ profile, token, onUpdated }) {
           <div key={url} style={{position:"relative",borderRadius:"10px",overflow:"hidden",
             height:"180px",background:"#f1f5f9",display:"flex",alignItems:"center",justifyContent:"center"}}>
             <img loading="lazy" src={url} alt="" style={{maxWidth:"100%",maxHeight:"100%",width:"auto",height:"auto",display:"block"}}/>
-            <button onClick={()=>handleRemove(url)} style={{position:"absolute",top:"6px",right:"6px",
+            <button onClick={()=>handleRemove(url)} disabled={!!removing} style={{position:"absolute",top:"6px",right:"6px",
               background:"rgba(0,0,0,.6)",color:"#fff",border:"none",width:"24px",height:"24px",
               borderRadius:"6px",cursor:"pointer",fontSize:"14px"}}>×</button>
           </div>
@@ -267,7 +415,7 @@ function BillingTab({ profile, token }) {
 
   const fetchSub = async () => {
     try {
-      const res  = await fetch(`${API}/hospital/my-subscription`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await hospitalFetch(`${API}/hospital/my-subscription`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setSub(json.subscription);
     } catch { setSub(null); }
@@ -290,7 +438,7 @@ function BillingTab({ profile, token }) {
       const loaded = await loadRazorpayScript();
       if (!loaded) throw new Error("Failed to load payment gateway. Check your internet.");
 
-      const res = await fetch(`${API}/hospital/subscription/create-order`, {
+      const res = await hospitalFetch(`${API}/hospital/subscription/create-order`, {
         method: "POST", headers: { Authorization:`Bearer ${token}` },
       });
       const order = await res.json();
@@ -301,7 +449,7 @@ function BillingTab({ profile, token }) {
         description: `${order.tier === "strategic" ? "Strategic" : "Growth"} Partnership Subscription — ${profile.hospital_name}`,
         onSuccess: async (response) => {
           try {
-            const vRes = await fetch(`${API}/hospital/subscription/verify`, {
+            const vRes = await hospitalFetch(`${API}/hospital/subscription/verify`, {
               method: "POST",
               headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
               body: JSON.stringify({
@@ -413,17 +561,51 @@ function BillingTab({ profile, token }) {
   );
 }
 
+function EventList({ events }) {
+  if (!events || events.length === 0) return null;
+  return (
+    <div style={{marginTop:"8px"}}>
+      {events.map(ev => (
+        <p key={ev.id || `${ev.created_at}-${ev.event_type}`} style={{fontFamily:"'Inter',sans-serif",
+          fontSize:"11.5px",color:"#6b7688",margin:"3px 0 0"}}>
+          {ev.created_at ? new Date(ev.created_at).toLocaleString("en-IN") : ""}
+          {" · "}{ev.actor_role || "system"}
+          {ev.event_type === "status" || ev.event_type === "assigned" || ev.event_type === "reassigned"
+            ? ` · ${ev.from_status || "—"} → ${ev.to_status || "—"}`
+            : ` · ${ev.event_type || "note"}`}
+          {ev.note ? ` · ${ev.note}` : ""}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function CommissionsTab({ token }) {
   const [list, setList] = useState(null);
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch(`${API}/hospital/my-commissions`, { headers:{ Authorization:`Bearer ${token}` }});
-        const json = await res.json();
-        setList(json.commissions || []);
-      } catch { setList([]); }
-    })();
-  }, []);
+  const [noteDraft, setNoteDraft] = useState({});
+  const [busyId, setBusyId] = useState("");
+  const load = async () => {
+    try {
+      const res = await hospitalFetch(`${API}/hospital/my-commissions`, { headers:{ Authorization:`Bearer ${token}` }});
+      const json = await res.json();
+      setList(json.commissions || []);
+    } catch { setList([]); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const saveNote = async (id) => {
+    if (busyId) return;
+    setBusyId(id);
+    try {
+      const res = await hospitalFetch(`${API}/hospital/my-commissions/${id}/note`, {
+        method: "PUT",
+        headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
+        body: JSON.stringify({ notes: noteDraft[id] ?? "" }),
+      });
+      if (res.ok) await load();
+    } catch {}
+    finally { setBusyId(""); }
+  };
 
   return (
     <div className="hd-card">
@@ -436,24 +618,139 @@ function CommissionsTab({ token }) {
       ) : list.length===0 ? (
         <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",fontSize:"13px"}}>No commission records yet.</p>
       ) : list.map(c => (
-        <div key={c.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",
-          padding:"12px 0",borderBottom:"1px solid #f1f5f9"}}>
-          <div>
-            <p style={{fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"14px",color:"var(--wc-navy)",margin:0}}>
-              ₹{parseFloat(c.amount||0).toLocaleString("en-IN")}
-            </p>
-            <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11.5px",color:"#6b7688",margin:"2px 0 0"}}>
-              {new Date(c.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}
-            </p>
+        <div key={c.id} style={{padding:"12px 0",borderBottom:"1px solid #f1f5f9"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",
+            gap:"10px",flexWrap:"wrap"}}>
+            <div>
+              <p style={{fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"14px",color:"var(--wc-navy)",margin:0}}>
+                ₹{parseFloat(c.amount_due ?? c.amount ?? 0).toLocaleString("en-IN")}
+                {c.commission_rate ? <span style={{fontWeight:500,fontSize:"12px",color:"#6b7688"}}> ({c.commission_rate}%)</span> : null}
+              </p>
+              <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11.5px",color:"#6b7688",margin:"2px 0 0"}}>
+                {new Date(c.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}
+              </p>
+            </div>
+            <span style={{padding:"3px 10px",borderRadius:"50px",fontFamily:"'Inter',sans-serif",
+              fontSize:"11px",fontWeight:"700",
+              background: (c.status==="received" || c.status==="settled") ? "#dcfce7" : "#fffbeb",
+              color: (c.status==="received" || c.status==="settled") ? "#15803d" : "#92400e"}}>
+              {(c.status==="received" || c.status==="settled") ? `Received ₹${parseFloat(c.amount_received||0).toLocaleString("en-IN")}` : "Pending"}
+            </span>
           </div>
-          <span style={{padding:"3px 10px",borderRadius:"50px",fontFamily:"'Inter',sans-serif",
-            fontSize:"11px",fontWeight:"700",
-            background: c.status==="settled" ? "#dcfce7" : "#fffbeb",
-            color: c.status==="settled" ? "#15803d" : "#92400e"}}>
-            {c.status==="settled" ? "Settled" : "Pending"}
-          </span>
+          {c.notes && <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"#374151",margin:"8px 0 0"}}>{c.notes}</p>}
+          <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginTop:"8px"}}>
+            <input className="hd-inp" style={{flex:1,minWidth:"180px"}}
+              value={noteDraft[c.id] ?? c.notes ?? ""}
+              onChange={e=>setNoteDraft(p=>({...p,[c.id]:e.target.value}))}
+              placeholder="Add a commission note"/>
+            <button type="button" className="hd-btn" disabled={busyId===c.id} onClick={()=>saveNote(c.id)}
+              style={{padding:"9px 14px",fontSize:"13px"}}>
+              {busyId===c.id ? "Saving…" : "Save Note"}
+            </button>
+          </div>
+          <EventList events={c.events}/>
         </div>
       ))}
+    </div>
+  );
+}
+
+const LEAD_STATUSES = [
+  ["assigned","Assigned"],
+  ["contacted","Contacted"],
+  ["admitted","Admitted"],
+  ["declined","Declined"],
+  ["closed","Closed"],
+];
+
+function LeadsTab({ token }) {
+  const [list, setList] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [busyId, setBusyId] = useState("");
+  const [err, setErr] = useState("");
+
+  const load = async () => {
+    try {
+      const res = await hospitalFetch(`${API}/hospital/my-leads`, { headers:{ Authorization:`Bearer ${token}` }});
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || "Couldn't load leads");
+      setList(json.leads || []);
+    } catch (ex) {
+      setErr(ex.message || "Couldn't load leads");
+      setList([]);
+    }
+  };
+  useEffect(() => { load(); }, []);
+
+  const saveLead = async (lead) => {
+    if (busyId) return;
+    setBusyId(lead.id); setErr("");
+    const next = draft[lead.id] || {};
+    try {
+      const res = await hospitalFetch(`${API}/hospital/my-leads/${lead.id}`, {
+        method: "PUT",
+        headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
+        body: JSON.stringify({
+          status: next.status || lead.status,
+          notes: next.notes ?? lead.notes ?? "",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || "Couldn't update lead");
+      await load();
+    } catch (ex) { setErr(ex.message); }
+    finally { setBusyId(""); }
+  };
+
+  return (
+    <div className="hd-card">
+      <h3 style={{fontSize:"18px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"4px"}}>Leads & Referrals</h3>
+      <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"#6b7688",marginBottom:"16px"}}>
+        Patient enquiries assigned to your hospital. Update admission status and keep notes with timestamps.
+      </p>
+      {err && <p style={{color:"#dc2626",fontSize:"13px",fontFamily:"'Inter',sans-serif",marginBottom:"10px"}}>⚠ {err}</p>}
+      {list===null ? (
+        <div style={{textAlign:"center",padding:"30px"}}>
+          <div style={{width:"24px",height:"24px",border:"3px solid var(--wc-border)",borderTop:"3px solid var(--wc-green)",
+            borderRadius:"50%",animation:"spin .8s linear infinite",margin:"0 auto"}}/>
+        </div>
+      ) : list.length===0 ? (
+        <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",fontSize:"13px"}}>No assigned enquiries yet.</p>
+      ) : list.map(lead => {
+        const current = draft[lead.id] || {};
+        return (
+          <div key={lead.id} style={{padding:"14px 0",borderBottom:"1px solid #f1f5f9"}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:"10px",flexWrap:"wrap"}}>
+              <div>
+                <p style={{fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"14px",color:"var(--wc-navy)",margin:0}}>
+                  {lead.patient_name}
+                </p>
+                <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688",margin:"3px 0 0"}}>
+                  {[lead.email, lead.mobile, lead.subject].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11.5px",color:"#6b7688"}}>
+                Assigned {lead.assigned_at ? new Date(lead.assigned_at).toLocaleString("en-IN") : ""}
+              </span>
+            </div>
+            {lead.message && <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",color:"#374151",margin:"8px 0 0",lineHeight:1.6}}>{lead.message}</p>}
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(160px,100%),1fr))",gap:"10px",marginTop:"10px"}}>
+              <select className="hd-inp" value={current.status || lead.status || "assigned"}
+                onChange={e=>setDraft(p=>({...p,[lead.id]:{...(p[lead.id]||{}), status:e.target.value}}))}>
+                {LEAD_STATUSES.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+              <input className="hd-inp" placeholder="Admission / follow-up notes"
+                value={current.notes ?? lead.notes ?? ""}
+                onChange={e=>setDraft(p=>({...p,[lead.id]:{...(p[lead.id]||{}), notes:e.target.value}}))}/>
+            </div>
+            <button type="button" className="hd-btn" disabled={busyId===lead.id} onClick={()=>saveLead(lead)}
+              style={{marginTop:"10px",padding:"9px 16px",fontSize:"13px"}}>
+              {busyId===lead.id ? "Saving…" : "Update Lead"}
+            </button>
+            <EventList events={lead.events}/>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -488,6 +785,7 @@ function PaymentRequired({ onGoToBilling, tier }) {
 function BannersTab({ profile, token, onUpdated }) {
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState("");
   const [err, setErr] = useState(null);
   const banners = profile.banners || [];
 
@@ -496,7 +794,7 @@ function BannersTab({ profile, token, onUpdated }) {
     setUploading(true); setErr(null);
     const fd = new FormData(); fd.append("file", file);
     try {
-      const res  = await fetch(`${API}/hospital/my-profile/banners`,
+      const res  = await hospitalFetch(`${API}/hospital/my-profile/banners`,
         { method:"POST", headers:{ Authorization:`Bearer ${token}` }, body:fd });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "Upload failed"); return; }
@@ -506,12 +804,16 @@ function BannersTab({ profile, token, onUpdated }) {
   };
 
   const remove = async (url) => {
+    if (removing) return;
+    setRemoving(url);
     try {
-      await fetch(`${API}/hospital/my-profile/banners`,
+      const res = await hospitalFetch(`${API}/hospital/my-profile/banners`,
         { method:"DELETE", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
           body:JSON.stringify({ url }) });
+      if (!res.ok) { const json = await res.json().catch(()=>({})); setErr(json.detail || "Remove failed"); return; }
       onUpdated();
     } catch { setErr("Remove failed"); }
+    finally { setRemoving(""); }
   };
 
   return (
@@ -532,10 +834,10 @@ function BannersTab({ profile, token, onUpdated }) {
           <div key={i} style={{position:"relative",borderRadius:"10px",overflow:"hidden",border:"1px solid var(--wc-border)",
             height:"180px",background:"#f1f5f9",display:"flex",alignItems:"center",justifyContent:"center"}}>
             <img loading="lazy" src={b.url||b} alt={`Banner ${i+1}`} style={{maxWidth:"100%",maxHeight:"100%",width:"auto",height:"auto",display:"block"}}/>
-            <button onClick={()=>remove(b.url||b)}
+            <button onClick={()=>remove(b.url||b)} disabled={!!removing}
               style={{position:"absolute",top:"8px",right:"8px",background:"rgba(0,0,0,.6)",color:"#fff",
                 border:"none",borderRadius:"6px",padding:"4px 8px",cursor:"pointer",fontSize:"12px"}}>
-              ✕ Remove
+              {removing===(b.url||b) ? "…" : "✕ Remove"}
             </button>
           </div>
         ))}
@@ -549,6 +851,7 @@ function VideosTab({ profile, token, onUpdated }) {
   const videoRef     = useRef(null);
   const interviewRef = useRef(null);
   const [uploading, setUploading] = useState(null); // 'video' | 'interview' | null
+  const [removing, setRemoving] = useState("");
   const [err, setErr] = useState(null);
   const videos     = profile.videos || [];
   const interviews = profile.doctor_interviews || [];
@@ -559,7 +862,7 @@ function VideosTab({ profile, token, onUpdated }) {
     const fd = new FormData(); fd.append("file", file);
     const endpoint = type === "video" ? "videos" : "interviews";
     try {
-      const res  = await fetch(`${API}/hospital/my-profile/${endpoint}`,
+      const res  = await hospitalFetch(`${API}/hospital/my-profile/${endpoint}`,
         { method:"POST", headers:{ Authorization:`Bearer ${token}` }, body:fd });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "Upload failed"); return; }
@@ -570,12 +873,16 @@ function VideosTab({ profile, token, onUpdated }) {
 
   const remove = async (url, type) => {
     const endpoint = type === "video" ? "videos" : "interviews";
+    if (removing) return;
+    setRemoving(url);
     try {
-      await fetch(`${API}/hospital/my-profile/${endpoint}`,
+      const res = await hospitalFetch(`${API}/hospital/my-profile/${endpoint}`,
         { method:"DELETE", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
           body:JSON.stringify({ url }) });
+      if (!res.ok) { const json = await res.json().catch(()=>({})); setErr(json.detail || "Remove failed"); return; }
       onUpdated();
     } catch { setErr("Remove failed"); }
+    finally { setRemoving(""); }
   };
 
   const VideoCard = ({ item, type }) => {
@@ -599,10 +906,10 @@ function VideosTab({ profile, token, onUpdated }) {
         )}
         <div style={{padding:"10px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <span style={{fontSize:"12px",color:"var(--wc-muted)"}}>{item.title || "Video"}</span>
-          <button onClick={()=>remove(url, type)}
+          <button onClick={()=>remove(url, type)} disabled={!!removing}
             style={{background:"#fee2e2",color:"#dc2626",border:"none",borderRadius:"6px",
               padding:"4px 10px",cursor:"pointer",fontSize:"12px",fontWeight:"600"}}>
-            ✕ Remove
+            {removing===url ? "…" : "✕ Remove"}
           </button>
         </div>
       </div>
@@ -699,7 +1006,7 @@ function UpgradePlanTab({ profile, token, onRefresh }) {
   useEffect(()=>{
     (async()=>{
       try {
-        const res  = await fetch(`${API}/hospital/my-subscription`,{headers:{Authorization:`Bearer ${token}`}});
+        const res  = await hospitalFetch(`${API}/hospital/my-subscription`,{headers:{Authorization:`Bearer ${token}`}});
         const json = await res.json();
         setSub(json.subscription);
       } catch {}
@@ -716,7 +1023,7 @@ function UpgradePlanTab({ profile, token, onRefresh }) {
         hospital_name: profile.hospital_name,
         type,
       };
-      const res  = await fetch(`${API}/hospital/upgrade-request`,{
+      const res  = await hospitalFetch(`${API}/hospital/upgrade-request`,{
         method:"POST", headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body: JSON.stringify(body),
       });
@@ -1011,11 +1318,12 @@ export default function HospitalDashboard() {
   const fetchProfile = async () => {
     try {
       const [pRes, sRes] = await Promise.all([
-        fetch(`${API}/hospital/my-profile`,      { headers:{ Authorization:`Bearer ${token}` }}),
-        fetch(`${API}/hospital/my-subscription`, { headers:{ Authorization:`Bearer ${token}` }}),
+        hospitalFetch(`${API}/hospital/my-profile`,      { headers:{ Authorization:`Bearer ${token}` }}),
+        hospitalFetch(`${API}/hospital/my-subscription`, { headers:{ Authorization:`Bearer ${token}` }}),
       ]);
       const pJson = await pRes.json();
       const sJson = await sRes.json().catch(() => ({}));
+      if (!pRes.ok) { setProfile({}); setIsPaid(false); return; }
       setProfile(pJson);
       // basic tier → no payment needed (free), treat as paid for profile access
       // growth/strategic → must have paid subscription
@@ -1030,7 +1338,7 @@ export default function HospitalDashboard() {
 
   const checkCommissions = async () => {
     try {
-      const res = await fetch(`${API}/hospital/my-commissions`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res = await hospitalFetch(`${API}/hospital/my-commissions`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setHasCommissions((json.commissions || []).length > 0);
     } catch { setHasCommissions(false); }
@@ -1052,25 +1360,33 @@ export default function HospitalDashboard() {
     <div className="hd">
       <style>{G}</style>
       <div style={{background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",padding:"24px 0"}}>
-        <div style={{maxWidth:"880px",margin:"0 auto",padding:"0 20px",
+        <div className="hd-head" style={{maxWidth:"880px",margin:"0 auto",padding:"0 20px",
           display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"12px"}}>
-          <div>
+          <div style={{display:"flex",gap:"12px",alignItems:"center"}}>
+            <HospitalLogo logoUrl={profile.logo_url} name={profile.hospital_name} size={48} rounded={12} />
+            <div>
             <Link to="/" style={{textDecoration:"none"}}>
-              <h1 style={{fontSize:"24px",fontWeight:"700",color:"#fff",margin:0}}>{profile.hospital_name}</h1>
+              <h1 style={{fontSize:"24px",fontWeight:"700",color:"#fff",margin:0,wordBreak:"break-word"}}>{profile.hospital_name}</h1>
             </Link>
             <span style={{display:"inline-block",marginTop:"6px",padding:"3px 12px",borderRadius:"50px",
               background:"rgba(255,255,255,.12)",color:tierMeta.color==="var(--wc-muted)"?"#cbd5e1":"var(--wc-green-pale)",
               fontFamily:"'Inter',sans-serif",fontSize:"11px",fontWeight:"700"}}>
               {tierMeta.label}
             </span>
+            </div>
           </div>
-          <div style={{display:"flex",gap:"8px"}}>
+          <div className="hd-head-actions" style={{display:"flex",gap:"8px",flexWrap:"wrap"}}>
+            <Link to="/hospital/chat" style={{padding:"9px 18px",borderRadius:"8px",
+              background:"rgba(255,255,255,.12)",border:"1px solid rgba(255,255,255,.2)",color:"#fff",
+              textDecoration:"none",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"13px"}}>
+              💬 Chat
+            </Link>
             <a href="/" target="_blank" rel="noopener noreferrer" style={{padding:"9px 18px",borderRadius:"8px",
               background:"rgba(255,255,255,.12)",border:"1px solid rgba(255,255,255,.2)",color:"#fff",
               textDecoration:"none",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"13px"}}>
               🏠 Home
             </a>
-            <button onClick={()=>{logout();navigate("/");}} style={{padding:"9px 18px",borderRadius:"8px",
+            <button onClick={()=>{logout();navigate("/login?staff=hospital");}} style={{padding:"9px 18px",borderRadius:"8px",
               background:"rgba(255,255,255,.12)",border:"1px solid rgba(255,255,255,.2)",color:"#fff",
               fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"13px",cursor:"pointer"}}>
               Logout
@@ -1108,18 +1424,20 @@ export default function HospitalDashboard() {
         <div style={{display:"flex",gap:"8px",marginBottom:"20px",flexWrap:"wrap"}}>
           {[
             ["profile","🏥 Profile"],
+            ["leads","📥 Leads"],
             ["photos","📷 Photos"],
             ...(["growth","strategic"].includes(profile.tier) ? [["banners","🖼️ Banners"]] : []),
             ...(profile.tier==="strategic" ? [["videos","🎬 Videos & Interviews"]] : []),
             ["billing","💳 Billing"],
             ...(hasCommissions ? [["commissions","💰 Commissions"]] : []),
-            ...(["basic","growth"].includes(profile.tier) ? [["upgrade","⬆️ Upgrade Plan"]] : []),
+            ["upgrade", profile.tier==="strategic" ? "📋 Plan" : "⬆️ Upgrade Plan"],
           ].map(([id,label])=>(
             <Link key={id} to={`?tab=${id}`} className={`hd-tab${tab===id?" active":""}`}>{label}</Link>
           ))}
         </div>
 
         {tab==="profile"     && <ProfileTab profile={profile} token={token} onUpdated={fetchProfile}/>}
+        {tab==="leads"       && <LeadsTab token={token}/>}
         {tab==="photos"      && <PhotosTab profile={profile} token={token} onUpdated={fetchProfile}/>}
         {tab==="banners"     && (
           !["growth","strategic"].includes(profile.tier)

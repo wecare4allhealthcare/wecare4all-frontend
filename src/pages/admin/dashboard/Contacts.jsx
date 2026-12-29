@@ -17,16 +17,22 @@ const renameSubject = (c) => (c.subject === "Residential Health Care" ? { ...c, 
 export default function Contacts({ token }) {
   const { t } = useTranslation();
   const [data,setData]=useState([]);
+  const [hospitals,setHospitals]=useState([]);
+  const [assignTo,setAssignTo]=useState({});
   const [loading,setLoading]=useState(true);
   const [tab,setTab]=useState("all"); // all | general | Community Health Centre | Corporate Wellness
   useEffect(()=>{
     (async()=>{
       setLoading(true);
       try{
-        const res=await adminFetch(`${API}/admin/contacts`,
-          {headers:{Authorization:`Bearer ${token}`}});
+        const [res, hospRes] = await Promise.all([
+          adminFetch(`${API}/admin/contacts`, {headers:{Authorization:`Bearer ${token}`}}),
+          adminFetch(`${API}/admin/hospitals?page=1&page_size=100`, {headers:{Authorization:`Bearer ${token}`}}),
+        ]);
         const json=await res.json();
+        const hospJson=await hospRes.json().catch(()=>({}));
         setData((json.contacts||[]).map(renameSubject));
+        setHospitals(hospJson.hospitals||[]);
       }catch{setData([]);}
       finally{setLoading(false);}
     })();
@@ -40,6 +46,22 @@ export default function Contacts({ token }) {
         {method:"PUT",headers:{Authorization:`Bearer ${token}`}});
       setData(p=>p.map(c=>c.id===id?{...c,status:"read"}:c));
     }catch{}
+    finally{setBusyId(null);}
+  };
+  const assignHospital=async(id)=>{
+    const hospitalId = assignTo[id];
+    if(!hospitalId || busyId) return;
+    setBusyId(id);
+    try{
+      const res=await adminFetch(`${API}/admin/contacts/${id}/assign-hospital`,{
+        method:"PUT",
+        headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
+        body:JSON.stringify({hospital_id:hospitalId}),
+      });
+      const json=await res.json().catch(()=>({}));
+      if(!res.ok){ alert(json.detail||"Couldn't assign this enquiry."); return; }
+      setData(p=>p.map(c=>c.id===id?{...c,status:"read",assigned_hospital_id:hospitalId,assigned_hospital_name:json.hospital_name}:c));
+    }catch{ alert("Couldn't assign this enquiry."); }
     finally{setBusyId(null);}
   };
   const filtered = data.filter(c => {
@@ -108,6 +130,26 @@ export default function Contacts({ token }) {
               </div>
               <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",
                 color:"#374151",margin:0,lineHeight:"1.6"}}>{c.message}</p>
+              {c.assigned_hospital_id && (
+                <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"var(--wc-teal)",margin:"6px 0 0"}}>
+                  Assigned to {c.assigned_hospital_name || hospitals.find(h=>h.id===c.assigned_hospital_id)?.hospital_name || "hospital"}
+                  {c.assigned_at ? ` · ${new Date(c.assigned_at).toLocaleString("en-IN")}` : ""}
+                </p>
+              )}
+              <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginTop:"8px"}}>
+                <select value={assignTo[c.id] || c.assigned_hospital_id || ""}
+                  onChange={e=>setAssignTo(p=>({...p,[c.id]:e.target.value}))}
+                  className="ad-inp" style={{minWidth:"180px",padding:"6px 10px",fontSize:"12px"}}>
+                  <option value="">Assign to hospital…</option>
+                  {hospitals.filter(h=>h.is_active!==false).map(h=>(
+                    <option key={h.id} value={h.id}>{h.hospital_name}</option>
+                  ))}
+                </select>
+                <button className="btn-sm btn-green" disabled={busyId===c.id || !(assignTo[c.id] || c.assigned_hospital_id)}
+                  onClick={()=>assignHospital(c.id)}>
+                  {c.assigned_hospital_id ? "Reassign" : "Assign"}
+                </button>
+              </div>
             </div>
             {c.status==="new"&&(
               <button className="btn-sm btn-outline" disabled={busyId===c.id}

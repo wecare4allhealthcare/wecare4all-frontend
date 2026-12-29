@@ -3,9 +3,11 @@
  * Hospitals can message admin with queries, billing questions, etc.
  */
 import { useEffect, useState, useCallback, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Chat from "../Chat";
 import { useModalA11y } from "../../hooks/useModalA11y";
+import { hospitalFetch } from "./hospitalFetch";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -40,7 +42,7 @@ export default function HospitalChatPage() {
 
   const fetchConvs = useCallback(async () => {
     try {
-      const res  = await fetch(`${API}/chat/conversations`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await hospitalFetch(`${API}/chat/conversations`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       const list = json.conversations || [];
       setConvs(list);
@@ -60,11 +62,15 @@ export default function HospitalChatPage() {
 
   const startChatWithAdmin = async (message) => {
     try {
-      const res  = await fetch(`${API}/chat/conversations`, {
+      const adminRes = await hospitalFetch(`${API}/chat/admins`, { headers:{ Authorization:`Bearer ${token}` }});
+      const adminJson = await adminRes.json().catch(() => ({}));
+      const admin = (adminJson.admins || [])[0];
+      if (!admin?.id) return;
+      const res  = await hospitalFetch(`${API}/chat/conversations`, {
         method:"POST",
         headers:{"Content-Type":"application/json", Authorization:`Bearer ${token}`},
         body: JSON.stringify({
-          recipient_id:   "2ef5a263-b3ba-4561-a7d0-fb2dfa1554f5", // admin
+          recipient_id:   admin.id,
           recipient_role: "admin",
           first_message:  message,
         }),
@@ -87,19 +93,27 @@ export default function HospitalChatPage() {
 
       {/* Header */}
       <div style={{background:"linear-gradient(135deg,var(--wc-navy),#0a2420)",
-        padding:"16px 20px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        padding:"16px 20px",display:"flex",alignItems:"center",justifyContent:"space-between",
+        gap:"10px",flexWrap:"wrap"}}>
         <div>
           <h1 style={{fontFamily:"'Inter',sans-serif",fontSize:"18px",fontWeight:"700",
             color:"#fff",margin:0}}>Support Chat</h1>
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
             color:"rgba(255,255,255,.6)",margin:0}}>Message WeCare4All admin team</p>
         </div>
-        <button onClick={()=>setShowNew(true)}
-          style={{padding:"9px 18px",borderRadius:"9px",border:"none",cursor:"pointer",
-            background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
+        <div style={{display:"flex",gap:"8px",flexWrap:"wrap"}}>
+          <Link to="/hospital/dashboard" style={{padding:"9px 18px",borderRadius:"9px",
+            border:"1px solid rgba(255,255,255,.25)",color:"#fff",textDecoration:"none",
             fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px"}}>
-          + New Message
-        </button>
+            Dashboard
+          </Link>
+          <button onClick={()=>setShowNew(true)}
+            style={{padding:"9px 18px",borderRadius:"9px",border:"none",cursor:"pointer",
+              background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
+              fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px"}}>
+            + New Message
+          </button>
+        </div>
       </div>
 
       {/* New message modal */}
@@ -141,7 +155,7 @@ export default function HospitalChatPage() {
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <p style={{fontFamily:"'Inter',sans-serif",fontWeight:"700",
-                      fontSize:"13.5px",color:"var(--wc-navy)",margin:0}}>WeCare4All Admin</p>
+                      fontSize:"13.5px",color:"var(--wc-navy)",margin:0}}>{c.other_name || "WeCare4All Admin"}</p>
                     <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11.5px",
                       color:"#6b7688",margin:0,whiteSpace:"nowrap",
                       overflow:"hidden",textOverflow:"ellipsis"}}>
