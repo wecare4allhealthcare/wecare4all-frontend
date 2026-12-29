@@ -646,7 +646,6 @@ function StaffTab({ onSuccess, initialType }) {
     try {
       const fn = type==="admin" ? authAPI.adminLogin
                : type==="hospital" ? authAPI.hospitalLogin
-               : type==="lab" ? authAPI.labLogin
                : type==="physiotherapist" ? authAPI.physioLogin
                : authAPI.doctorLogin;
       const r  = await fn(email, password);
@@ -664,7 +663,6 @@ function StaffTab({ onSuccess, initialType }) {
     admin: t("loginPage.staffTab.loginAsAdmin"),
     hospital: t("loginPage.staffTab.loginAsHospital"),
     doctor: t("loginPage.staffTab.loginAsDoctor"),
-    lab: "Login as Lab Center",
     physiotherapist: t("loginPage.staffTab.loginAsPhysio", "Login as Physiotherapist →"),
   }[type];
 
@@ -695,7 +693,6 @@ function StaffTab({ onSuccess, initialType }) {
             <option value="doctor">{t("loginPage.staffTab.doctorTab")}</option>
             <option value="physiotherapist">{t("loginPage.staffTab.physioTab", "🏃 Physiotherapist")}</option>
             <option value="hospital">{t("loginPage.staffTab.hospitalTab")}</option>
-            <option value="lab">🧪 Lab Center</option>
             <option value="company">🏢 Company (Corporate Wellness)</option>
             <option value="employee">🧑‍💻 Employee (Company-added)</option>
             <option value="admin">{t("loginPage.staffTab.adminTab")}</option>
@@ -933,10 +930,9 @@ export default function Login() {
     if (redirect.startsWith("/physiotherapist")) return "physiotherapist";
     if (redirect.startsWith("/admin")) return "admin";
     if (redirect.startsWith("/hospital/")) return "hospital";
-    if (redirect.startsWith("/lab")) return "lab";
     return null;
   })();
-  const staffParam = ["doctor","physiotherapist","admin","hospital","lab","company","employee"].includes(rawStaffParam)
+  const staffParam = ["doctor","physiotherapist","admin","hospital","company","employee"].includes(rawStaffParam)
     ? rawStaffParam
     : staffFromRedirect;
   const [showStaff, setShowStaff] = useState(!!staffParam);
@@ -1027,7 +1023,6 @@ export default function Login() {
       physiotherapist: "/physiotherapist/dashboard",
       admin:    "/admin/dashboard",
       hospital: "/hospital/dashboard",
-      lab:      "/lab/dashboard",
     }[role] || "/";
     navigate(dest, { replace: true });
   };
@@ -1204,7 +1199,7 @@ export default function Login() {
             <div style={{marginTop:"20px",paddingTop:"16px",borderTop:"1px solid #f1f5f9"}}>
               {/* This used to be a plain, low-contrast text link buried
                   next to "Back to Home" — doctors/hospitals/pharmacies/
-                  labs/companies had no visual reason to notice there was
+                  companies had no visual reason to notice there was
                   a second login mode here at all. Now a full-width,
                   bordered, brand-colored button so it actually reads as
                   a real navigation option, not a footnote. */}

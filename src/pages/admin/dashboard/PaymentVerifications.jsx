@@ -33,7 +33,6 @@ export default function PaymentVerifications({ token }) {
       const queues = [
         { url: "/admin/pending-payment-verifications", key: "appointments", type: "Appointment", name: (r) => r.patient_name, amount: (r) => r.payment_amount },
         { url: "/admin/pharmacy-subscriptions/pending-verifications", key: "subscriptions", type: "Pharmacy subscription", name: (r) => r.pharmacies?.name, amount: (r) => r.amount },
-        { url: "/admin/lab-subscriptions/pending-verifications", key: "subscriptions", type: "Lab subscription", name: (r) => r.labs?.name, amount: (r) => r.amount },
         { url: "/admin/lab-bookings/pending-payment-verifications", key: "bookings", type: "Lab booking", name: (r) => r.patient_name, amount: (r) => r.total_amount },
         { url: "/admin/family-plan-subscriptions/pending-payment-verifications", key: "subscriptions", type: "Family Plan", name: (r) => r.billing_cycle, amount: (r) => r.amount },
         { url: "/home-healthcare/admin/pending-payment-verifications", key: "bookings", type: "Home healthcare", name: (r) => r.home_healthcare_services?.name, amount: (r) => r.calculated_price },
@@ -251,7 +250,6 @@ export default function PaymentVerifications({ token }) {
       {!loadingPending && !pending.length && <p style={{ color: "#94a3b8", fontSize: 13.5 }}>No payments awaiting verification.</p>}
 
       <PartnerSubQueue token={token} type="pharmacy" label="Pharmacy Subscriptions" />
-      <PartnerSubQueue token={token} type="lab" label="Lab Center Subscriptions" />
 
       {/* Patient-facing manual UPI payments — added when GST is
           pending and Home Healthcare/Pharmacy previously had NO online
@@ -261,7 +259,7 @@ export default function PaymentVerifications({ token }) {
       <PatientPaymentQueue token={token} pendingUrl="/admin/lab-bookings/pending-payment-verifications"
         verifyUrlBase="/admin/lab-bookings" listKey="bookings"
         label="Lab Test Bookings" amountKey="total_amount"
-        subtitle={(b) => b.patient_name || ""} />
+        subtitle={(b) => b.patient_name || ""} hideWhenEmpty />
       <PatientPaymentQueue token={token} pendingUrl="/admin/family-plan-subscriptions/pending-payment-verifications"
         verifyUrlBase="/admin/family-plan-subscriptions" listKey="subscriptions"
         label="Family Health Plan Subscriptions" amountKey="amount"
@@ -292,7 +290,7 @@ export default function PaymentVerifications({ token }) {
 // corresponding route files (lab_bookings.py, individual_
 // subscriptions.py, home_healthcare.py, pharmacy.py) for exactly what
 // each returns.
-function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label, amountKey, subtitle }) {
+function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label, amountKey, subtitle, hideWhenEmpty }) {
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -323,6 +321,8 @@ function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label,
     } catch { showToast("Network error.", "error"); }
     finally { setBusyId(null); }
   };
+
+  if (hideWhenEmpty && (loading || !pending.length)) return null;
 
   return (
     <div style={{ marginTop: 28 }}>

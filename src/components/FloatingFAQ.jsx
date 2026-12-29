@@ -212,36 +212,6 @@ const FAQ_EN = {
     ],
   },
 
-  lab: {
-    label:    "Lab Center",
-    icon:     "🧪",
-    color:    "var(--wc-teal)",
-    bg:       "#eff8ff",
-    border:   "#93c5fd",
-    questions: [
-      {
-        q: "How do I register my lab center?",
-        a: "Go to the Lab Center sign-up page (or pick 'Lab Center' on the staff login screen and follow the sign-up link) and fill in your lab name, owner/contact person, email, phone, address, and NABL / Registration Number. Your account is created instantly with 'Application under review' status.",
-      },
-      {
-        q: "How long until my lab goes live?",
-        a: "Same process as pharmacy partners: after admin approves your application, your dashboard's Plan & Billing tab unlocks — choose a plan and complete payment to go live. You need both an approved application AND an active subscription before test booking requests start coming in.",
-      },
-      {
-        q: "How do I handle an incoming test booking?",
-        a: "Live bookings appear in your Bookings tab as 'New Request'. Accept or reject it — once accepted, move it forward through the flow: Confirm → Mark Sample Collected → Start Processing → Mark Report Ready. Home-collection bookings show the patient's address; center-visit bookings don't need one. The patient tracks the same status from their own dashboard.",
-      },
-      {
-        q: "Can I reject a booking?",
-        a: "Yes, but only while it's still at 'New Request' — once you've confirmed it, it can only be cancelled, not rejected, since the patient is already expecting the service.",
-      },
-      {
-        q: "What do I do if I forgot my lab login password?",
-        a: "Contact us at query@wecare4all.in or call +91 90257 86467. Our admin team can reset your password and send new credentials to your registered email within the same working day.",
-      },
-    ],
-  },
-
   company: {
     label:    "Company",
     icon:     "🏢",
@@ -263,7 +233,7 @@ const FAQ_EN = {
       },
       {
         q: "Can employees book appointments and use home healthcare?",
-        a: "Yes — once logged in, an added employee has the same booking access as any patient account (find a doctor, book appointments, home healthcare, lab tests), and your company's booking mode (self-pay or company-sponsored) determines who's billed.",
+        a: "Yes — once logged in, an added employee has the same booking access as any patient account (find a doctor, book appointments, home healthcare), and your company's booking mode (self-pay or company-sponsored) determines who's billed.",
       },
       {
         q: "How do we manage billing?",
@@ -479,36 +449,6 @@ const FAQ_TA = {
     ],
   },
 
-  lab: {
-    label:    "லேப் சென்டர்",
-    icon:     "🧪",
-    color:    "var(--wc-teal)",
-    bg:       "#eff8ff",
-    border:   "#93c5fd",
-    questions: [
-      {
-        q: "என் லேப் சென்டரை எப்படி register செய்வது?",
-        a: "Lab Center sign-up பக்கத்திற்குச் செல்லவும் (அல்லது staff login screen-ல் 'Lab Center' தேர்ந்தெடுத்து sign-up லிங்கைப் பின்பற்றவும்) மற்றும் லேப் பெயர், உரிமையாளர்/தொடர்பு நபர், ஈமெயில், போன், முகவரி, NABL/Registration Number-ஐ நிரப்பவும். உங்கள் கணக்கு 'Application under review' நிலையுடன் உடனடியாக உருவாக்கப்படும்.",
-      },
-      {
-        q: "என் லேப் எப்போது live ஆகும்?",
-        a: "pharmacy partners போலவே: admin உங்கள் விண்ணப்பத்தை approve செய்தபின், dashboard-ன் Plan & Billing tab திறக்கும் — plan தேர்ந்தெடுத்து பணம் செலுத்தி live ஆகலாம். approved விண்ணப்பம் மற்றும் active subscription இரண்டும் தேவை, test booking requests வருவதற்கு முன்.",
-      },
-      {
-        q: "வரும் test booking-ஐ எப்படி handle செய்வது?",
-        a: "Live bookings உங்கள் Bookings tab-ல் 'New Request'-ஆக தோன்றும். ஏற்கவும்/நிராகரிக்கவும் — ஏற்றபின், Confirm → Mark Sample Collected → Start Processing → Mark Report Ready என்ற flow-ல் முன்னேற்றவும். வீட்டு-சேகரிப்பு bookings நோயாளியின் முகவரியைக் காட்டும்; center-visit bookings தேவையில்லை. நோயாளி தன் dashboard-ல் அதே status-ஐ track செய்வார்.",
-      },
-      {
-        q: "ஒரு booking-ஐ நிராகரிக்கலாமா?",
-        a: "ஆம், ஆனால் அது இன்னும் 'New Request' நிலையில் இருக்கும்போது மட்டுமே — நீங்கள் confirm செய்தபின், அதை ரத்து மட்டுமே செய்ய முடியும், நிராகரிக்க முடியாது, ஏனெனில் நோயாளி ஏற்கனவே சேவையை எதிர்பார்க்கிறார்.",
-      },
-      {
-        q: "என் lab login password மறந்துவிட்டால் என்ன செய்வது?",
-        a: "query@wecare4all.in அல்லது +91 90257 86467-ல் தொடர்பு கொள்ளவும். எங்கள் admin குழு password-ஐ reset செய்து, அதே வேலை நாளில் புதிய credentials-ஐ உங்கள் பதிவு செய்யப்பட்ட ஈமெயிலுக்கு அனுப்பும்.",
-      },
-    ],
-  },
-
   company: {
     label:    "நிறுவனம்",
     icon:     "🏢",
@@ -530,7 +470,7 @@ const FAQ_TA = {
       },
       {
         q: "employees அப்பாயின்மென்ட்கள் பதிவு செய்யலாமா, home healthcare பயன்படுத்தலாமா?",
-        a: "ஆம் — login செய்தவுடன், சேர்க்கப்பட்ட ஒரு employee-க்கு எந்த patient கணக்குக்கும் உள்ள அதே booking அணுகல் உள்ளது (மருத்துவரைக் கண்டறிதல், அப்பாயின்மென்ட்கள், home healthcare, lab tests), உங்கள் நிறுவனத்தின் booking mode (self-pay அல்லது company-sponsored) யாருக்கு பில் ஆகும் என்பதை தீர்மானிக்கும்.",
+        a: "ஆம் — login செய்தவுடன், சேர்க்கப்பட்ட ஒரு employee-க்கு எந்த patient கணக்குக்கும் உள்ள அதே booking அணுகல் உள்ளது (மருத்துவரைக் கண்டறிதல், அப்பாயின்மென்ட்கள், home healthcare), உங்கள் நிறுவனத்தின் booking mode (self-pay அல்லது company-sponsored) யாருக்கு பில் ஆகும் என்பதை தீர்மானிக்கும்.",
       },
       {
         q: "billing-ஐ எப்படி manage செய்வது?",
@@ -544,7 +484,7 @@ const FAQ_TA = {
   },
 };
 
-const CATEGORIES = ["patient", "doctor", "hospital", "pharmacy", "lab", "company"];
+const CATEGORIES = ["patient", "doctor", "hospital", "pharmacy", "company"];
 
 // ── Component ─────────────────────────────────────────────────
 export default function FloatingFAQ() {

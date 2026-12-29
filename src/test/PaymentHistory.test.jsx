@@ -9,7 +9,7 @@ const items = [
   { id: "appointment:a1", category: "appointment", source_id: "a1", title: "Visit", amount: 500, currency: "INR",
     status: "pending", can_pay: true, pay_mode: "link", link: "/patient/payment/a1" },
   { id: "lab:l1", category: "lab", source_id: "l1", title: "CBC", amount: 700, currency: "INR",
-    status: "pending", can_pay: true, pay_mode: "inline", link: "/patient/lab-tests" },
+    status: "pending", can_pay: true, pay_mode: "inline", link: "/patient/payments" },
   { id: "plan:s1", category: "plan", source_id: "s1", title: "Gold", amount: 1000, currency: "INR",
     status: "paid", can_pay: false },
 ];

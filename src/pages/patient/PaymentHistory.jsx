@@ -189,6 +189,9 @@ export default function PaymentHistory() {
           <div className="pay-filters" role="group" aria-label={t("paymentHistoryPage.filterLabel", "Filter by category")}>
             {Object.keys(CATEGORIES).map(c => {
               const n = c === "all" ? payments.length : payments.filter(p => p.category === c).length;
+              // Hide empty Lab Tests chips so historical lab rows stay
+              // visible when they exist, without offering a dead filter.
+              if (c === "lab" && n === 0) return null;
               return (
                 <button key={c} type="button" className="pay-chip" aria-pressed={category === c}
                   onClick={()=>{ setCategory(c); setPayingId(null); }}>

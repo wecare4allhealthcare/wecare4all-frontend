@@ -565,13 +565,10 @@ export default function PatientDashboard() {
   const [unreadCount,  setUnreadCount]  = useState(0);
   const [reviewedIds,  setReviewedIds]  = useState(new Set());
   const [reviewAppt,   setReviewAppt]   = useState(null); // appointment currently being reviewed
-  const [labTestOrderingEnabled, setLabTestOrderingEnabled] = useState(false);
   // Fixed (Aug 2026 — "family plan, my waitlist, payments these must
-  // be in admin control"): same on/off-until-admin-enables pattern as
-  // labTestOrderingEnabled above, extended to
-  // these three tiles (see patient_dashboard_settings.py). Off by
-  // default so nothing changes visually until admin explicitly turns
-  // each one on from the admin panel.
+  // be in admin control"): these three tiles stay off until admin
+  // explicitly turns each one on from the admin panel
+  // (see patient_dashboard_settings.py).
   const [familyPlanEnabled, setFamilyPlanEnabled] = useState(false);
   const [waitlistEnabled, setWaitlistEnabled] = useState(false);
   const [paymentsEnabled, setPaymentsEnabled] = useState(false);
@@ -668,12 +665,6 @@ export default function PatientDashboard() {
     fetchMyReviews();
     const t = setInterval(fetchUnread, 30000);
     (async () => {
-      try {
-        const token = localStorage.getItem("wc4a_token");
-        const res  = await fetch(`${API}/lab-settings`, { headers:{ Authorization:`Bearer ${token}` }});
-        const json = await res.json();
-        setLabTestOrderingEnabled(!!json.patient_ordering_enabled);
-      } catch {}
       try {
         const token = localStorage.getItem("wc4a_token");
         const res  = await fetch(`${API}/patient-dashboard-settings`, { headers:{ Authorization:`Bearer ${token}` }});
@@ -889,14 +880,9 @@ export default function PatientDashboard() {
               {to:"/patient/health-profile",icon:"🩺",label:t("patientDashboard.quick.healthProfile")},
               {to:"/patient/documents",icon:"📄",label:t("patientDashboard.quick.myDocuments")},
               {to:"/patient/health-locker",icon:"🗂️",label:"Health Locker"},
-              // Lab Tests — only shown once admin has real lab partners
-              // onboarded and ready to receive bookings (see
-              // GET /lab-settings — same toggle pattern as pharmacy
-              // ordering below).
-              ...(labTestOrderingEnabled ? [{to:"/patient/lab-tests",icon:"🧪",label:"Lab Tests"}] : []),
               // Fixed (Aug 2026 — "family plan, my waitlist, payments
               // these must be in admin control"): same admin-toggle
-              // gating as Lab Tests/Medicine Orders above — was always
+              // gating as Medicine Orders — was always
               // shown unconditionally before this.
               ...(familyPlanEnabled ? [{to:"/patient/family-plan",icon:"💚",label:"Family Plan"}] : []),
               ...(waitlistEnabled ? [{to:"/patient/waitlist",icon:"🔔",label:t("patientDashboard.quick.myWaitlist")}] : []),

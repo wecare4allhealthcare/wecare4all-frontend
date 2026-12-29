@@ -83,10 +83,6 @@ const MEGA_MENUS = {
         { id:"doctorLogin", to:"/login?staff=doctor",           icon:"login" },
         { id:"joinPhysio",  to:"/contact?join=physiotherapist", icon:"activity" },
       ]},
-      { id:"diagnostics", icon:"flask", links:[
-        { id:"labSignup",      to:"/lab/signup",          icon:"flask" },
-        { id:"labLogin",       to:"/login?staff=lab",     icon:"login" },
-      ]},
       { id:"corporate", icon:"briefcase", links:[
         { id:"corpEmpanel",   to:"/corporate-wellness", icon:"handshake" },
         { id:"companySignup", to:"/company/signup",     icon:"briefcase" },
@@ -444,7 +440,6 @@ export default function Navbar() {
     physiotherapist:      "/physiotherapist/dashboard",
     admin:                "/admin/dashboard",
     hospital:             "/hospital/dashboard",
-    lab:                   "/lab/dashboard",
     company_super_admin:   "/company/dashboard",
     hr_admin:              "/company/dashboard",
   }[role] || "/";

@@ -52,8 +52,8 @@
           "desc": "Practise with We Care 4 'all'"
         },
         "diagnostics": {
-          "title": "Labs",
-          "desc": "Serve patients through our platform"
+          "title": "Diagnostics",
+          "desc": "Home sample collection and diagnostics"
         },
         "corporate": {
           "title": "Corporate Partnerships",
@@ -83,7 +83,7 @@
         },
         "homeDiagnostics": {
           "title": "Diagnostics",
-          "desc": "Lab tests, ECG, X-ray and diagnostics at home"
+          "desc": "Sample collection, ECG, X-ray and diagnostics at home"
         },
         "homeCare": {
           "title": "Home Healthcare",
@@ -140,14 +140,6 @@
         "joinPhysio": {
           "title": "Join as a Physiotherapist",
           "desc": "Apply to offer physiotherapy sessions"
-        },
-        "labSignup": {
-          "title": "Lab Center Sign Up",
-          "desc": "Register your diagnostic lab"
-        },
-        "labLogin": {
-          "title": "Lab Center Login",
-          "desc": "Manage lab test bookings"
         },
         "corpEmpanel": {
           "title": "Corporate Empanelment",
@@ -977,8 +969,8 @@
         {
           "id": "diagnostics",
           "icon": "🧪",
-          "title": "Diagnostics / Home Lab Tests",
-          "desc": "Lab tests, ECG, X-ray and diagnostics at home"
+          "title": "Diagnostics / Home Sample Collection",
+          "desc": "Sample collection, ECG, X-ray and diagnostics at home"
         }
       ]
     },
@@ -1003,7 +995,7 @@
         },
         {
           "icon": "🧪",
-          "title": "Lab Services",
+          "title": "Home Diagnostics",
           "desc": "Blood and urine sample collection, ECG, X-Ray, and Master Health Check-up — all done at home for easier monitoring."
         }
       ]
@@ -1011,11 +1003,11 @@
     "availableServices": "Available Services",
     "clickToBook": "Click any service to book a home visit",
     "nursingCareSection": "Nursing Care & Attendant Care",
-    "diagnosticsSection": "Diagnostics / Home Lab Tests",
+    "diagnosticsSection": "Diagnostics / Home Sample Collection",
     "otherServicesSection": "Other Home Services",
     "showAllServices": "Show all services",
     "filteredNursing": "Showing nursing and attendant care services.",
-    "filteredDiagnostics": "Showing diagnostics and home lab services.",
+    "filteredDiagnostics": "Showing diagnostics and home sample collection services.",
     "loadingServices": "Loading services…",
     "comingSoonTitle": "No bookable services are listed right now",
     "comingSoonCall": "Call {{phone}} and our team will arrange a home visit for you.",
@@ -1067,7 +1059,8 @@
       "blog": "Blog",
       "pharmacy": "Medicine Delivery",
       "upgrade_requests": "Upgrade Requests",
-      "lab_family": "Lab Tests & Family Plans",
+      "lab_family": "Family Plans",
+      "family_plans": "Family Plans",
       "payment_verifications": "Payment Verifications",
       "security": "Security",
       "flagged_accounts": "Flagged Accounts"
@@ -2154,7 +2147,7 @@
       "teamLogin": "Business & Partner Login",
       "hospitalLogin": "Hospital / Nursing Home Login",
       "patientLogin": "Patient Login",
-      "teamLoginSub": "For Doctors, Physiotherapists, Hospitals, Labs, Companies & Admin",
+      "teamLoginSub": "For Doctors, Physiotherapists, Hospitals, Companies & Admin",
       "otpSub": "Secure OTP-based access",
       "consentPrefix": "I have read and agree to the",
       "termsConditions": "Terms & Conditions",
@@ -2172,7 +2165,7 @@
       "methodSms": "📱 Mobile OTP",
       "backToHome": "← Back to Home",
       "staffToggleToPatient": "← Back to Patient Login",
-      "staffToggleToStaff": "Doctor, Physiotherapist, Hospital, Lab or Business? Login here →",
+      "staffToggleToStaff": "Doctor, Physiotherapist, Hospital or Business? Login here →",
       "heroTitle1": "Your Health,",
       "heroTitle2": "Our Priority.",
       "heroSubtitle": "Login to access expert specialists, book consultations, and manage your complete healthcare journey — all in one secure platform.",
@@ -3302,7 +3295,6 @@
       "doctor": "Doctor",
       "hospital": "Hospital",
       "pharmacy": "Medicines Delivery",
-      "lab": "Lab Center",
       "company": "Company"
     }
   }

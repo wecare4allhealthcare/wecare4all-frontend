@@ -44,7 +44,7 @@ import UpgradeRequests                        from "./dashboard/UpgradeRequests"
 import HomeHealthcareServices                  from "./dashboard/HomeHealthcareServices";
 import BlogPosts                                from "./dashboard/BlogPosts";
 import MedicineDeliveryOrders                   from "./dashboard/MedicineDeliveryOrders";
-import LabAndFamilyPlans                          from "./dashboard/LabAndFamilyPlans";
+import FamilyPlans                                from "./dashboard/FamilyPlans";
 import PaymentVerifications                       from "./dashboard/PaymentVerifications";
 import TwoFactorSettings                          from "../../components/TwoFactorSettings";
 
@@ -320,7 +320,7 @@ const NAV = [
   {id:"home_healthcare",icon:"🏠"},
   {id:"blog",icon:"📝"},
   {id:"pharmacy",icon:"💊"},
-  {id:"lab_family",icon:"🧪"},
+  {id:"family_plans",icon:"💚"},
   {id:"payment_verifications",icon:"💳"},
   {id:"upgrade_requests",icon:"⬆️"},
   {id:"security",icon:"🔐"},
@@ -335,7 +335,7 @@ export default function AdminDashboard() {
   // Older notifications and emails used these link names.
   const requestedTab = searchParams.get("tab") || searchParams.get("section") || "overview";
   const section = {
-    lab_bookings: "lab_family", lab_applications: "lab_family", pharmacy_applications: "pharmacy",
+    lab_family: "family_plans", lab_bookings: "family_plans", lab_applications: "family_plans", pharmacy_applications: "pharmacy",
     pharmacy_subscription_verifications: "payment_verifications", lab_subscription_verifications: "payment_verifications",
   }[requestedTab] || requestedTab;
   const [stats,    setStats]    = useState(null);
@@ -506,7 +506,7 @@ export default function AdminDashboard() {
         {section==="home_healthcare" && <HomeHealthcareServices token={token}/>}
         {section==="blog" && <BlogPosts token={token}/>}
         {section==="pharmacy" && <MedicineDeliveryOrders token={token}/>}
-        {section==="lab_family" && <LabAndFamilyPlans token={token}/>}
+        {section==="family_plans" && <FamilyPlans token={token}/>}
         {section==="payment_verifications" && <PaymentVerifications token={token}/>}
         {section==="upgrade_requests" && <UpgradeRequests token={token}/>}
         {section==="security" && <AdminSecurity token={token}/>}

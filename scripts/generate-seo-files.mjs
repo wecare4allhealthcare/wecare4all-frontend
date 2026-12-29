@@ -242,7 +242,6 @@ function buildRobotsTxt() {
     `Disallow: /hospital-portal\n` +
     `Disallow: /physiotherapist/dashboard\n` +
     `Disallow: /physiotherapy/video\n` +
-    `Disallow: /lab/dashboard\n` +
     `Disallow: /company/dashboard\n` +
     `Disallow: /pharmacy\n` +
     `Disallow: /login\n` +

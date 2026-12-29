@@ -1,9 +1,5 @@
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
-export const LAB_REPORT_TYPES = ["application/pdf", "image/jpeg", "image/png"];
-export const LAB_REPORT_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-export const LAB_REPORT_MAX_BYTES = 10 * 1024 * 1024;
-
 export const isWebUrl = (url) => /^https?:\/\//i.test(url || "");
 
 const reportEndpoint = (bookingId) => `${API}/lab-bookings/${encodeURIComponent(bookingId)}/report`;
@@ -20,10 +16,7 @@ async function request(bookingId, token, options = {}) {
     localStorage.removeItem("wc4a_token");
     localStorage.removeItem("wc4a_user");
     const path = window.location.pathname;
-    const staff =
-      path.startsWith("/admin") ? "admin" :
-      path.startsWith("/lab") ? "lab" :
-      null;
+    const staff = path.startsWith("/admin") ? "admin" : null;
     const params = new URLSearchParams();
     if (staff) params.set("staff", staff);
     params.set("redirect", `${path}${window.location.search}`);
@@ -40,10 +33,4 @@ export async function fetchLabReportUrl(bookingId, token) {
   const json = await request(bookingId, token);
   if (!isWebUrl(json.url)) throw new Error("");
   return json;
-}
-
-export function uploadLabReport(bookingId, file, token) {
-  const body = new FormData();
-  body.append("file", file);
-  return request(bookingId, token, { method: "POST", body });
 }

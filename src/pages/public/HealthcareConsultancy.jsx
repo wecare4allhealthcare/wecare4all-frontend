@@ -134,7 +134,7 @@ const KEY_AREAS = [
   { ic: "🕊️", title: "Care+ (Geriatric & Hospice Care)", desc: "Compassionate, assessed geriatric, palliative and hospice care for elderly and dependent loved ones — at home.", link: "/care-plus" },
   { ic: "🏥", title: "Hospital Coordination", desc: "Help choosing the right hospital and specialist for your condition, from our partner hospital network.", link: "/our-hospitals" },
   { ic: "✈️", title: "Medical Tourism", desc: "End-to-end support for international patients — treatment planning, cost estimates, travel, and hospital coordination.", link: "/international-patients" },
-  { ic: "🧪", title: "Diagnostics & Sample Collection", desc: "Lab tests and diagnostics coordinated for you, with results shared directly.", link: "/home-healthcare" },
+  { ic: "🧪", title: "Diagnostics & Sample Collection", desc: "Home sample collection and diagnostics coordinated by our care team, with results shared directly.", link: "/home-healthcare" },
   { ic: "💳", title: "Transparent Cost Guidance", desc: "Understand what a consultation, procedure, or treatment plan will cost — before you commit to anything.", link: "/contact" },
   { ic: "📋", title: "Ongoing Care Coordination", desc: "One team stays with you through treatment, follow-ups, and recovery — not just the first appointment.", link: "/contact" },
 ];

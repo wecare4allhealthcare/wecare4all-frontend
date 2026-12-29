@@ -48,8 +48,6 @@ const MedicalDisclaimer = lazy(() => import("./pages/legal/MedicalDisclaimer"));
 const PatientRights = lazy(() => import("./pages/legal/PatientRights"));
 const HospitalPortal = lazy(() => import("./pages/hospital/Portal"));
 const HospitalDashboard = lazy(() => import("./pages/hospital/Dashboard"));
-const LabDashboard = lazy(() => import("./pages/lab/Dashboard"));
-const LabSignup = lazy(() => import("./pages/lab/Signup"));
 const CompanySignup = lazy(() => import("./pages/company/Signup"));
 const CompanyLogin = lazy(() => import("./pages/company/Login"));
 const CompanyDashboard = lazy(() => import("./pages/company/Dashboard"));
@@ -69,7 +67,6 @@ const HealthProfile = lazy(() => import("./pages/patient/HealthProfile"));
 const Documents = lazy(() => import("./pages/patient/Documents"));
 const Waitlist = lazy(() => import("./pages/patient/Waitlist"));
 const HealthLocker = lazy(() => import("./pages/patient/HealthLocker"));
-const LabTests = lazy(() => import("./pages/patient/LabTests"));
 const FamilyPlan = lazy(() => import("./pages/patient/FamilyPlan"));
 const PharmacyOrders = lazy(() => import("./pages/patient/PharmacyOrders"));
 import AnnouncementBanner from "./components/AnnouncementBanner";
@@ -173,7 +170,6 @@ function ProtectedRoute({ children, role }) {
       physiotherapist: "physiotherapist",
       admin: "admin",
       hospital: "hospital",
-      lab: "lab",
     };
     const roles = Array.isArray(role) ? role : role ? [role] : [];
     const staff = roles.map((r) => staffByRole[r]).find(Boolean);
@@ -283,6 +279,12 @@ function AppRoutes() {
           path="/home-healthcare"
           element={<HomeHealthcarePage />}
         />
+        {/* Standalone lab-center booking is no longer offered. Old
+            bookmarks and shared links land on Home Healthcare, which
+            still covers diagnostic sample collection as a home-care
+            service. */}
+        <Route path="/lab-tests" element={<Navigate to="/home-healthcare" replace />} />
+        <Route path="/lab/*" element={<Navigate to="/home-healthcare" replace />} />
         {/* Public (Aug 2026 — split out of /home-healthcare, see
             CarePlus.jsx header comment): Care+ is an assessed,
             enquiry-first service (geriatric/hospice/palliative care),
@@ -355,16 +357,6 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/lab/dashboard"
-        element={
-          <ProtectedRoute role="lab">
-            <LabDashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="/lab/signup" element={<LabSignup />} />
-
       {/* ── Patient — NO Navbar (dashboard has its own header) ── */}
       <Route
         path="/patient/dashboard"
@@ -427,14 +419,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/patient/lab-tests"
-        element={
-          <ProtectedRoute role="patient">
-            <LabTests />
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/patient/lab-tests" element={<Navigate to="/home-healthcare" replace />} />
       <Route
         path="/patient/family-plan"
         element={

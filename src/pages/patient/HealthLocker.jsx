@@ -47,6 +47,9 @@ export default function HealthLocker() {
   }, []);
 
   const filtered = filter === "all" ? timeline : timeline.filter((t) => t.type === filter);
+  const hasLabHistory = timeline.some((t) => t.type === "lab_test");
+  const filters = [["all", "All"], ["appointment", "🩺 Consultations"], ["prescription", "💊 Prescriptions"], ["document", "📄 Documents"],
+    ...(hasLabHistory ? [["lab_test", "🧪 Lab Tests"]] : [])];
 
   return (
     <div className="hl">
@@ -58,7 +61,7 @@ export default function HealthLocker() {
       </p>
 
       <div className="hl-filters">
-        {[["all", "All"], ["appointment", "🩺 Consultations"], ["prescription", "💊 Prescriptions"], ["document", "📄 Documents"], ["lab_test", "🧪 Lab Tests"]].map(([id, label]) => (
+        {filters.map(([id, label]) => (
           <button key={id} className={`hl-chip${filter === id ? " on" : ""}`} onClick={() => setFilter(id)}>{label}</button>
         ))}
       </div>

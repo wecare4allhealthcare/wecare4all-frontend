@@ -9,7 +9,6 @@ vi.mock("react-i18next", () => ({
 }));
 
 import LabReportButton from "../components/LabReportButton";
-import LabReportUpload from "../components/LabReportUpload";
 import CallFloatButton from "../components/CallFloatButton";
 import { CookieConsentBanner } from "../components/CookieConsentBanner";
 
@@ -64,31 +63,6 @@ describe("LabReportButton", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "https://lab.test/r.pdf");
     rerender(<LabReportButton bookingId="b1" legacyUrl="javascript:alert(1)" />);
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe("LabReportUpload", () => {
-  it("uploads the chosen file and then calls onUploaded", async () => {
-    respond({ status: "success", has_report: true });
-    const onUploaded = vi.fn();
-    render(<LabReportUpload booking={{ id: "b1" }} marksReady onUploaded={onUploaded} />);
-    const file = new File(["%PDF-1.7"], "r.pdf", { type: "application/pdf" });
-    fireEvent.change(screen.getByLabelText(/Upload report file/), { target: { files: [file] } });
-    fireEvent.click(screen.getByRole("button", { name: "Upload & Mark Report Ready" }));
-
-    await waitFor(() => expect(onUploaded).toHaveBeenCalled());
-    const [, opts] = fetch.mock.calls[0];
-    expect(opts.method).toBe("POST");
-    expect(opts.body.get("file").name).toBe("r.pdf");
-  });
-
-  it("rejects unsupported files without uploading", () => {
-    respond({});
-    render(<LabReportUpload booking={{ id: "b1" }} />);
-    const file = new File(["hi"], "r.txt", { type: "text/plain" });
-    fireEvent.change(screen.getByLabelText(/Upload report file/), { target: { files: [file] } });
-    expect(screen.getByRole("alert")).toHaveTextContent("Only PDF, JPG, or PNG");
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

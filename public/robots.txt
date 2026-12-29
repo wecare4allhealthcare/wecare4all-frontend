@@ -7,7 +7,6 @@ Disallow: /hospital/dashboard
 Disallow: /hospital-portal
 Disallow: /physiotherapist/dashboard
 Disallow: /physiotherapy/video
-Disallow: /lab/dashboard
 Disallow: /company/dashboard
 Disallow: /pharmacy
 Disallow: /login
