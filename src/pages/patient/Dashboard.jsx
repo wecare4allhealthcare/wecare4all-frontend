@@ -302,7 +302,7 @@ function PrescriptionModal({ appt, onClose }) {
   );
 }
 
-function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onReview, pharmacyOrderingEnabled, onChanged }) {
+function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onReview, onChanged }) {
   const { t } = useTranslation();
   const [calOpen,      setCalOpen]      = useState(false);
   const [dlSummary,    setDlSummary]    = useState(false); // true while fetching + generating PDF
@@ -511,18 +511,6 @@ function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onRevi
             style={{background:"#eff8ff",border:"1.5px solid #93c5fd",color:"var(--wc-teal)"}}>
             {t("patientDashboard.card.prescription")}
           </button>}
-        {/* Send prescription to pharmacy — typed medicines or an
-            uploaded prescription image both count. Also gated on
-            pharmacyOrderingEnabled: this button used to show up even
-            when admin had "Show Medicine Orders to patients" switched
-            off and no pharmacy configured yet, sending patients to an
-            order flow with nowhere for the order to go. */}
-        {appt.status==="completed" && pharmacyOrderingEnabled && ((appt.prescription_items||[]).length > 0 || appt.prescription_image_path) &&
-          <Link to="/patient/pharmacy-orders"
-            className="act-btn"
-            style={{background:"#fdf4ff",border:"1.5px solid #e9d5ff",color:"#7e22ce",textDecoration:"none",display:"inline-flex",alignItems:"center"}}>
-            💊 Send to Pharmacy
-          </Link>}
         {/* Download appointment summary PDF */}
         {appt.status==="completed" &&
           <button onClick={downloadSummary} disabled={dlSummary}
@@ -577,11 +565,10 @@ export default function PatientDashboard() {
   const [unreadCount,  setUnreadCount]  = useState(0);
   const [reviewedIds,  setReviewedIds]  = useState(new Set());
   const [reviewAppt,   setReviewAppt]   = useState(null); // appointment currently being reviewed
-  const [pharmacyOrderingEnabled, setPharmacyOrderingEnabled] = useState(false);
   const [labTestOrderingEnabled, setLabTestOrderingEnabled] = useState(false);
   // Fixed (Aug 2026 — "family plan, my waitlist, payments these must
   // be in admin control"): same on/off-until-admin-enables pattern as
-  // pharmacyOrderingEnabled/labTestOrderingEnabled above, extended to
+  // labTestOrderingEnabled above, extended to
   // these three tiles (see patient_dashboard_settings.py). Off by
   // default so nothing changes visually until admin explicitly turns
   // each one on from the admin panel.
@@ -681,12 +668,6 @@ export default function PatientDashboard() {
     fetchMyReviews();
     const t = setInterval(fetchUnread, 30000);
     (async () => {
-      try {
-        const token = localStorage.getItem("wc4a_token");
-        const res  = await fetch(`${API}/pharmacy-settings`, { headers:{ Authorization:`Bearer ${token}` }});
-        const json = await res.json();
-        setPharmacyOrderingEnabled(!!json.patient_ordering_enabled);
-      } catch {}
       try {
         const token = localStorage.getItem("wc4a_token");
         const res  = await fetch(`${API}/lab-settings`, { headers:{ Authorization:`Bearer ${token}` }});
@@ -919,10 +900,7 @@ export default function PatientDashboard() {
               // shown unconditionally before this.
               ...(familyPlanEnabled ? [{to:"/patient/family-plan",icon:"💚",label:"Family Plan"}] : []),
               ...(waitlistEnabled ? [{to:"/patient/waitlist",icon:"🔔",label:t("patientDashboard.quick.myWaitlist")}] : []),
-              // Hidden entirely until admin turns this on (see Admin → Pharmacy
-              // toggle) — no point showing patients an order option with no
-              // pharmacy actually ready to receive it.
-              ...(pharmacyOrderingEnabled ? [{to:"/patient/pharmacy-orders",icon:"💊",label:t("patientDashboard.quick.pharmacyOrders")}] : []),
+              {to:"/patient/pharmacy-orders",icon:"💊",label:t("patientDashboard.quick.pharmacyOrders")},
               {to:"/patient/chat",         icon:"💬",label:t("patientDashboard.quick.messages")},
               ...(paymentsEnabled ? [{to:"/patient/payments",     icon:"💳",label:t("patientDashboard.quick.payments")}] : []),
               {to:"/home-healthcare",      icon:"🏠",label:t("patientDashboard.quick.homeHealthcare")},
@@ -1025,7 +1003,6 @@ export default function PatientDashboard() {
                   onViewPrescription={setPrescAppt}
                   hasReview={reviewedIds.has(appt.id)}
                   onReview={setReviewAppt}
-                  pharmacyOrderingEnabled={pharmacyOrderingEnabled}
                   onChanged={fetchAppointments}
                 />
               ))}

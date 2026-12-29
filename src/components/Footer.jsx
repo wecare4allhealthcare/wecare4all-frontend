@@ -62,8 +62,6 @@ function buildCols(hospitalPortal, isAdmin) {
     // or a company employee genuinely had no way to discover their
     // signup/login page from the site itself.
     { title:"Partner Portals", links:[
-      {to:"/pharmacy/signup",        label:"Pharmacy — Sign Up",  public:true},
-      {to:"/login?staff=pharmacy",   label:"Pharmacy — Log In",   public:true},
       {to:"/lab/signup",             label:"Lab Center — Sign Up",public:true},
       {to:"/login?staff=lab",        label:"Lab Center — Log In", public:true},
       {to:"/company/login",          label:"Company — Log In",    public:true},

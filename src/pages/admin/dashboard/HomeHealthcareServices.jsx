@@ -387,10 +387,12 @@ export default function HomeHealthcareServices({ token }) {
 
 /* ── Bookings tab ── */
 const HH_STATUS_META = {
-  pending:   { label:"Pending",   bg:"#fef9c3", color:"#854d0e" },
-  confirmed: { label:"Confirmed", bg:"#dcfce7", color:"#15803d" },
-  completed: { label:"Completed", bg:"#dbeafe", color:"#1e40af" },
-  cancelled: { label:"Cancelled", bg:"#fee2e2", color:"#991b1b" },
+  pending:          { label:"Pending",          bg:"#fef9c3", color:"#854d0e" },
+  confirmed:        { label:"Confirmed",        bg:"#dcfce7", color:"#15803d" },
+  completed:        { label:"Completed",        bg:"#dbeafe", color:"#1e40af" },
+  out_for_delivery: { label:"Out for Delivery", bg:"#fff7ed", color:"#c2410c" },
+  delivered:        { label:"Delivered",        bg:"#dbeafe", color:"#1e40af" },
+  cancelled:        { label:"Cancelled",        bg:"#fee2e2", color:"#991b1b" },
 };
 
 function BookingsTab({ token }) {
@@ -441,14 +443,14 @@ function BookingsTab({ token }) {
       </p>
 
       <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"18px"}}>
-        {["all","pending","confirmed","completed","cancelled"].map(f => (
+        {["all","pending","confirmed","completed","out_for_delivery","delivered","cancelled"].map(f => (
           <button key={f} onClick={()=>setFilter(f)}
             style={{padding:"8px 16px",borderRadius:"8px",cursor:"pointer",
               border:filter===f?"1.5px solid var(--wc-green)":"1.5px solid var(--wc-border)",
               background:filter===f?"var(--wc-sage)":"#fff",
               color:filter===f?"var(--wc-green)":"var(--wc-muted)",
               fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"12.5px"}}>
-            {f[0].toUpperCase()+f.slice(1)} ({statusCounts[f] ?? 0})
+            {(HH_STATUS_META[f]?.label || "All")} ({statusCounts[f] ?? 0})
           </button>
         ))}
       </div>
@@ -535,7 +537,10 @@ function BookingsTab({ token }) {
                 onChange={e=>updateBooking(b.id, { booking_status: e.target.value })}
                 style={{border:"1.5px solid var(--wc-border)",borderRadius:"7px",padding:"7px 10px",
                   fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"#1e293b",background:"#fff",cursor:"pointer"}}>
-                {["pending","confirmed","completed","cancelled"].map(s => (
+                {(b.is_medicine
+                  ? ["pending","confirmed","out_for_delivery","delivered","cancelled"]
+                  : ["pending","confirmed","completed","cancelled"]
+                ).map(s => (
                   <option key={s} value={s}>{HH_STATUS_META[s].label}</option>
                 ))}
               </select>

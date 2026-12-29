@@ -86,8 +86,6 @@ const MEGA_MENUS = {
       { id:"diagnostics", icon:"flask", links:[
         { id:"labSignup",      to:"/lab/signup",          icon:"flask" },
         { id:"labLogin",       to:"/login?staff=lab",     icon:"login" },
-        { id:"pharmacySignup", to:"/pharmacy/signup",     icon:"pill" },
-        { id:"pharmacyLogin",  to:"/login?staff=pharmacy", icon:"login" },
       ]},
       { id:"corporate", icon:"briefcase", links:[
         { id:"corpEmpanel",   to:"/corporate-wellness", icon:"handshake" },
@@ -426,7 +424,6 @@ export default function Navbar() {
     physiotherapist:      "/physiotherapist/dashboard",
     admin:                "/admin/dashboard",
     hospital:             "/hospital/dashboard",
-    pharmacy:              "/pharmacy/dashboard",
     lab:                   "/lab/dashboard",
     company_super_admin:   "/company/dashboard",
     hr_admin:              "/company/dashboard",

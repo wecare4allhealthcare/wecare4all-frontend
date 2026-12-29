@@ -1,16 +1,15 @@
 /**
- * components/PartnerSignupForm.jsx — self-registration form shared by
- * pages/pharmacy/Signup.jsx and pages/lab/Signup.jsx. Same shape as
+ * components/PartnerSignupForm.jsx — self-registration form for
+ * pages/lab/Signup.jsx. Same shape as
  * pages/company/Signup.jsx's form (open registration → login() →
  * navigate to the dashboard, which shows the limited "pending
  * approval" view — see PHASE 6 — until admin approves + a plan is
- * subscribed), just parameterised over `type` since a pharmacy and a
- * lab center collect the exact same fields (business name, owner,
- * contact, address, license/registration number, GSTIN).
+ * subscribed). A lab center collects business name, owner,
+ * contact, address, license/registration number, and GSTIN.
  *
- * type: "pharmacy" | "lab"
+ * type: "lab"
  *
- * Visual design (Aug 2026 — client request: "make pharmacy, lab
+ * Visual design (Aug 2026 — client request: "make lab
  * center ... pages ui based on our theme"): this used to be a bare
  * centered white card on a flat #f0f6fc background — the one signup
  * surface with no brand presence at all. Rebuilt to match the branded
@@ -50,26 +49,6 @@ const G = `
 `;
 
 const COPY = {
-  pharmacy: {
-    title: "Register Your Pharmacy",
-    subtitle: "List your pharmacy and start receiving prescription orders from patients.",
-    nameLabel: "Pharmacy Name",
-    namePlaceholder: "e.g. Sri Ganesh Medicals",
-    licenseLabel: "Drug License Number",
-    endpoint: "/pharmacy-signup",
-    nameField: "pharmacy_name",
-    dashboardPath: "/pharmacy/dashboard",
-    loginPath: "/login?staff=pharmacy",
-    heroTitle1: "Grow your pharmacy,",
-    heroTitle2: "one prescription at a time.",
-    heroSub: "Get discovered by patients on We Care 4 'all', receive prescription orders directly, and manage fulfilment from one dashboard.",
-    features: [
-      ["💊", "Prescription Orders", "Receive verified prescriptions straight from doctors and patients"],
-      ["📦", "Order Management", "Track, fulfil, and update order status in real time"],
-      ["🤝", "Verified Network", "Join a trusted network of partner pharmacies across India"],
-    ],
-    submitLabel: "Create Pharmacy Account",
-  },
   lab: {
     title: "Register Your Lab Center",
     subtitle: "List your lab and start receiving test booking requests from patients.",

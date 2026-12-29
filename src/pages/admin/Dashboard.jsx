@@ -43,7 +43,7 @@ import Testimonials                           from "./dashboard/Testimonials";
 import UpgradeRequests                        from "./dashboard/UpgradeRequests";
 import HomeHealthcareServices                  from "./dashboard/HomeHealthcareServices";
 import BlogPosts                                from "./dashboard/BlogPosts";
-import PharmacyManagement                       from "./dashboard/PharmacyManagement";
+import MedicineDeliveryOrders                   from "./dashboard/MedicineDeliveryOrders";
 import LabAndFamilyPlans                          from "./dashboard/LabAndFamilyPlans";
 import PaymentVerifications                       from "./dashboard/PaymentVerifications";
 import TwoFactorSettings                          from "../../components/TwoFactorSettings";
@@ -505,7 +505,7 @@ export default function AdminDashboard() {
         {section==="specialties"   && <Specialties token={token}/>}
         {section==="home_healthcare" && <HomeHealthcareServices token={token}/>}
         {section==="blog" && <BlogPosts token={token}/>}
-        {section==="pharmacy" && <PharmacyManagement token={token}/>}
+        {section==="pharmacy" && <MedicineDeliveryOrders token={token}/>}
         {section==="lab_family" && <LabAndFamilyPlans token={token}/>}
         {section==="payment_verifications" && <PaymentVerifications token={token}/>}
         {section==="upgrade_requests" && <UpgradeRequests token={token}/>}

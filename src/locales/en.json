@@ -52,7 +52,7 @@
           "desc": "Practise with We Care 4 'all'"
         },
         "diagnostics": {
-          "title": "Labs & Pharmacies",
+          "title": "Labs",
           "desc": "Serve patients through our platform"
         },
         "corporate": {
@@ -136,14 +136,6 @@
         "labLogin": {
           "title": "Lab Center Login",
           "desc": "Manage lab test bookings"
-        },
-        "pharmacySignup": {
-          "title": "Pharmacy Sign Up",
-          "desc": "Register your pharmacy"
-        },
-        "pharmacyLogin": {
-          "title": "Pharmacy Login",
-          "desc": "Manage pharmacy orders"
         },
         "corpEmpanel": {
           "title": "Corporate Empanelment",
@@ -942,7 +934,7 @@
       "goToDashboard": "Go to Dashboard →",
       "bookAnother": "Book Another",
       "medTitle": "Medicines delivery request received",
-      "medDesc": "Pay the delivery charge below to confirm your request. Our pharmacy will deliver your medicines, and you pay for the medicines directly to the delivery person on delivery.",
+      "medDesc": "Pay the delivery charge below to confirm your request. Our WeCare4All team will deliver your medicines, and you pay for the medicines directly to the delivery person on delivery.",
       "medCharge": "Delivery charge"
     },
     "hero": {
@@ -1035,7 +1027,7 @@
       "specialties": "Specialties",
       "home_healthcare": "Home Healthcare",
       "blog": "Blog",
-      "pharmacy": "Pharmacy",
+      "pharmacy": "Medicine Delivery",
       "upgrade_requests": "Upgrade Requests",
       "lab_family": "Lab Tests & Family Plans",
       "payment_verifications": "Payment Verifications",
@@ -2109,7 +2101,6 @@
       "doctorTab": "👨‍⚕️ Doctor",
       "physioTab": "🏃 Physiotherapist",
       "hospitalTab": "🏥 Hospital",
-      "pharmacyTab": "💊 Pharmacy",
       "adminTab": "🔐 Admin",
       "email": "Email",
       "emailPlaceholder": "staff@wecare4all.com",
@@ -2118,7 +2109,6 @@
       "loggingIn": "Logging in...",
       "loginAsAdmin": "Login as Admin →",
       "loginAsHospital": "Login as Hospital →",
-      "loginAsPharmacy": "Login as Pharmacy →",
       "loginAsDoctor": "Login as Doctor →",
       "loginAsPhysio": "Login as Physiotherapist →"
     },
@@ -2126,7 +2116,7 @@
       "teamLogin": "Business & Partner Login",
       "hospitalLogin": "Hospital / Nursing Home Login",
       "patientLogin": "Patient Login",
-      "teamLoginSub": "For Doctors, Physiotherapists, Hospitals, Pharmacies, Labs, Companies & Admin",
+      "teamLoginSub": "For Doctors, Physiotherapists, Hospitals, Labs, Companies & Admin",
       "otpSub": "Secure OTP-based access",
       "consentPrefix": "I have read and agree to the",
       "termsConditions": "Terms & Conditions",
@@ -2144,7 +2134,7 @@
       "methodSms": "📱 Mobile OTP",
       "backToHome": "← Back to Home",
       "staffToggleToPatient": "← Back to Patient Login",
-      "staffToggleToStaff": "Doctor, Physiotherapist, Hospital, Pharmacy, Lab or Business? Login here →",
+      "staffToggleToStaff": "Doctor, Physiotherapist, Hospital, Lab or Business? Login here →",
       "heroTitle1": "Your Health,",
       "heroTitle2": "Our Priority.",
       "heroSubtitle": "Login to access expert specialists, book consultations, and manage your complete healthcare journey — all in one secure platform.",
@@ -3273,7 +3263,7 @@
       "patient": "Patient",
       "doctor": "Doctor",
       "hospital": "Hospital",
-      "pharmacy": "Pharmacy",
+      "pharmacy": "Medicines Delivery",
       "lab": "Lab Center",
       "company": "Company"
     }

@@ -19,17 +19,10 @@ const fillPin = (value) => fireEvent.change(document.getElementById("med-pin"), 
 const pick = (file) => fireEvent.change(screen.getByLabelText(/Prescription/), { target: { files: [file] } });
 
 /** fetch mock keyed by URL; returns the mock so tests can inspect calls. */
-const PHARMACIES = [
-  { id: "ph-1", name: "Arun Pharma and Surgicals", address: "Shenoy Nagar", city: "Chennai", pincode: "600030", specialisations: ["Surgical"] },
-  { id: "ph-2", name: "Sri Sai Medicals", address: "T. Nagar", city: "Chennai", pincode: "600017", specialisations: ["Diabetic care"] },
-];
-
-function mockApi({ areas = AREAS, pharmacies = PHARMACIES, upload = { ok: true, json: { path: "home-delivery/abc.png" } }, booking = { ok: true, json: { booking_id: "abcdef12-0000" } } } = {}) {
+function mockApi({ areas = AREAS, upload = { ok: true, json: { path: "home-delivery/abc.png" } }, booking = { ok: true, json: { booking_id: "abcdef12-0000" } } } = {}) {
   const fn = vi.fn((url) => {
     const u = String(url);
     const r = u.endsWith("/medicine-areas") ? { ok: true, json: { areas } }
-      : u.includes("/pharmacies/search") ? { ok: true, json: { pharmacies, total: pharmacies.length } }
-      : u.endsWith("/pharmacies/specialisations") ? { ok: true, json: { specialisations: ["Diabetic care", "Surgical"] } }
       : u.endsWith("/medicine-prescription") ? upload
       : booking;
     return Promise.resolve({ ok: r.ok, json: async () => r.json });
@@ -125,7 +118,7 @@ describe("with admin-defined delivery areas", () => {
   });
 });
 
-describe("special notes and pharmacy", () => {
+describe("special notes", () => {
   it("sends the special notes typed next to the prescription", async () => {
     const { fetchMock, onBooked } = await setup();
     await waitFor(() => screen.getByRole("option", { name: "T. Nagar — 600017" }));
@@ -137,34 +130,14 @@ describe("special notes and pharmacy", () => {
     expect(JSON.parse(callTo(fetchMock, "/bookings")[1].body).notes).toMatch(/Notes: Generic medicines only\. Call before delivery\./);
   });
 
-  it("books with no pharmacy by default (we assign)", async () => {
+  it("does not send a pharmacy partner id", async () => {
     const { fetchMock, onBooked } = await setup();
     await waitFor(() => screen.getByRole("option", { name: "T. Nagar — 600017" }));
     fill("Area", "a1");
     pick(png());
     submit();
     await waitFor(() => expect(onBooked).toHaveBeenCalled());
-    expect(JSON.parse(callTo(fetchMock, "/bookings")[1].body).pharmacy_id).toBeNull();
-  });
-
-  it("books with the pharmacy the customer picked", async () => {
-    const { fetchMock, onBooked } = await setup();
-    await waitFor(() => screen.getByRole("option", { name: "T. Nagar — 600017" }));
-    fill("Area", "a1");
-    fireEvent.click(await screen.findByRole("radio", { name: /Sri Sai Medicals/ }));
-    pick(png());
-    submit();
-    await waitFor(() => expect(onBooked).toHaveBeenCalled());
-    const body = JSON.parse(callTo(fetchMock, "/bookings")[1].body);
-    expect(body.pharmacy_id).toBe("ph-2");
-    expect(body.notes).toMatch(/Pharmacy: Sri Sai Medicals/);
-  });
-
-  it("pre-fills the pharmacy pincode filter from the delivery pincode", async () => {
-    await setup();
-    await waitFor(() => screen.getByRole("option", { name: "T. Nagar — 600017" }));
-    fill("Area", "a1");
-    await waitFor(() => expect(document.getElementById("ps-pin").value).toBe("600017"));
+    expect(JSON.parse(callTo(fetchMock, "/bookings")[1].body).pharmacy_id).toBeUndefined();
   });
 });
 

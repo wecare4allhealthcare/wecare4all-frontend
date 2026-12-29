@@ -48,8 +48,6 @@ const MedicalDisclaimer = lazy(() => import("./pages/legal/MedicalDisclaimer"));
 const PatientRights = lazy(() => import("./pages/legal/PatientRights"));
 const HospitalPortal = lazy(() => import("./pages/hospital/Portal"));
 const HospitalDashboard = lazy(() => import("./pages/hospital/Dashboard"));
-const PharmacyDashboard = lazy(() => import("./pages/pharmacy/Dashboard"));
-const PharmacySignup = lazy(() => import("./pages/pharmacy/Signup"));
 const LabDashboard = lazy(() => import("./pages/lab/Dashboard"));
 const LabSignup = lazy(() => import("./pages/lab/Signup"));
 const CompanySignup = lazy(() => import("./pages/company/Signup"));
@@ -175,7 +173,6 @@ function ProtectedRoute({ children, role }) {
       physiotherapist: "physiotherapist",
       admin: "admin",
       hospital: "hospital",
-      pharmacy: "pharmacy",
       lab: "lab",
     };
     const roles = Array.isArray(role) ? role : role ? [role] : [];
@@ -357,15 +354,6 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/pharmacy/dashboard"
-        element={
-          <ProtectedRoute role="pharmacy">
-            <PharmacyDashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="/pharmacy/signup" element={<PharmacySignup />} />
       <Route
         path="/lab/dashboard"
         element={

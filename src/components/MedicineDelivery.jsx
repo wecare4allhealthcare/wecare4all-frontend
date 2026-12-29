@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
-import PharmacySearch from "./PharmacySearch";
 import {
   MEDICINE_CATEGORIES, CHENNAI_AREAS, CHENNAI_PINCODE_RANGE, REQUIRE_PRESCRIPTION, MAX_PRESCRIPTION_MB,
 } from "../config/medicineDelivery";
@@ -27,12 +26,11 @@ const TXT = {
     address: "Delivery address", addressPh: "Door no., street, landmark",
     details: "Your order", rxTitle: "Prescription", rxChoose: "Choose file", rxRemove: "Remove",
     rxHint: (mb) => `JPG, PNG, WebP or PDF, up to ${mb} MB`, rxReq: "required",
-    pharmacyTitle: "Pharmacy (optional)",
     notes: "Special notes for the pharmacist (optional)", notesPh: "e.g. generic medicines only, call before delivery, allergies to avoid",
     date: "Preferred delivery date", slot: "Preferred time",
     rx: "Prescription-only medicines are delivered only after our pharmacist verifies a valid prescription.",
     agree: "I understand and agree",
-    free: "Free delivery", fee: (f) => `Delivery charge: ₹${f}`, bill: "You pay the delivery charge online after you submit. The medicine cost is paid directly to the delivery person when the pharmacy delivers your medicines.",
+    free: "Free delivery", fee: (f) => `Delivery charge: ₹${f}`, bill: "You pay the delivery charge online after you submit. The medicine cost is paid directly to the delivery person when WeCare4All delivers your medicines.",
     submit: "Request delivery", sending: "Sending…", uploading: "Uploading prescription…", close: "Close",
     eName: "Please enter your name.", eMobile: "Please enter a valid 10-digit mobile number.",
     eArea: "Please select your area.", ePin: "Please enter a valid 6-digit pincode.",
@@ -44,7 +42,7 @@ const TXT = {
     eDate: "Please choose a delivery date.", eAgree: "Please tick the confirmation box.",
     eFail: "Could not place the request. Please try again.",
     okTitle: "Request received",
-    ok: (m) => `Our pharmacy team will call you on ${m} to verify the prescription and confirm the medicines and the delivery time. Pay for the medicines directly to the delivery person on delivery.`,
+    ok: (m) => `Our WeCare4All team will call you on ${m} to verify the prescription and confirm the medicines and the delivery time. Pay for the medicines directly to the delivery person on delivery.`,
     ref: "Reference", help: `Questions? Call ${PHONE}`,
   },
   ta: {
@@ -56,12 +54,11 @@ const TXT = {
     address: "விநியோக முகவரி", addressPh: "கதவு எண், தெரு, அடையாளம்",
     details: "உங்கள் ஆர்டர்", rxTitle: "மருந்துச்சீட்டு", rxChoose: "கோப்பைத் தேர்வு செய்க", rxRemove: "நீக்கு",
     rxHint: (mb) => `JPG, PNG, WebP அல்லது PDF, ${mb} MB வரை`, rxReq: "கட்டாயம்",
-    pharmacyTitle: "மருந்தகம் (விருப்பம்)",
     notes: "மருந்தாளருக்கான சிறப்புக் குறிப்புகள் (விருப்பம்)", notesPh: "எ.கா. ஜெனரிக் மருந்துகள் மட்டும், விநியோகத்துக்கு முன் அழைக்கவும், தவிர்க்க வேண்டிய ஒவ்வாமை",
     date: "விரும்பும் விநியோக தேதி", slot: "விரும்பும் நேரம்",
     rx: "மருந்துச்சீட்டு தேவைப்படும் மருந்துகள், எங்கள் மருந்தாளர் செல்லுபடியாகும் மருந்துச்சீட்டை சரிபார்த்த பிறகே வழங்கப்படும்.",
     agree: "புரிந்துகொண்டு ஒப்புக்கொள்கிறேன்",
-    free: "இலவச விநியோகம்", fee: (f) => `விநியோகக் கட்டணம்: ₹${f}`, bill: "சமர்ப்பித்த பிறகு விநியோகக் கட்டணத்தை ஆன்லைனில் செலுத்த வேண்டும். மருந்தகம் உங்கள் மருந்துகளை வழங்கும்போது, மருந்துகளுக்கான தொகையை டெலிவரி நபரிடமே நேரடியாகச் செலுத்துங்கள்.",
+    free: "இலவச விநியோகம்", fee: (f) => `விநியோகக் கட்டணம்: ₹${f}`, bill: "சமர்ப்பித்த பிறகு விநியோகக் கட்டணத்தை ஆன்லைனில் செலுத்த வேண்டும். WeCare4All உங்கள் மருந்துகளை வழங்கும்போது, மருந்துகளுக்கான தொகையை டெலிவரி நபரிடமே நேரடியாகச் செலுத்துங்கள்.",
     submit: "விநியோகம் கோரு", sending: "அனுப்புகிறது…", uploading: "மருந்துச்சீட்டு பதிவேற்றப்படுகிறது…", close: "மூடு",
     eName: "உங்கள் பெயரை உள்ளிடவும்.", eMobile: "சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.",
     eArea: "உங்கள் பகுதியைத் தேர்வு செய்யவும்.", ePin: "சரியான 6 இலக்க பின்கோடை உள்ளிடவும்.",
@@ -74,7 +71,7 @@ const TXT = {
     eDate: "விநியோக தேதியைத் தேர்வு செய்யவும்.", eAgree: "உறுதிப்படுத்தும் பெட்டியில் டிக் செய்யவும்.",
     eFail: "கோரிக்கையை அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
     okTitle: "கோரிக்கை பெறப்பட்டது",
-    ok: (m) => `எங்கள் மருந்தக குழு ${m} எண்ணில் அழைத்து மருந்துச்சீட்டை சரிபார்த்து, மருந்துகள் மற்றும் விநியோக நேரத்தை உறுதிப்படுத்தும். மருந்துகளுக்கான தொகையை விநியோகத்தின்போது டெலிவரி நபரிடமே செலுத்துங்கள்.`,
+    ok: (m) => `எங்கள் WeCare4All குழு ${m} எண்ணில் அழைத்து மருந்துச்சீட்டை சரிபார்த்து, மருந்துகள் மற்றும் விநியோக நேரத்தை உறுதிப்படுத்தும். மருந்துகளுக்கான தொகையை விநியோகத்தின்போது டெலிவரி நபரிடமே செலுத்துங்கள்.`,
     ref: "குறிப்பு எண்", help: `கேள்விகள்? அழைக்கவும் ${PHONE}`,
   },
 };
@@ -102,7 +99,6 @@ export default function MedicineDeliveryModal({ svc, timeSlots = [], onClose, on
   });
   const [areas, setAreas] = useState(null);      // null = loading, [] = admin has not added any
   const [file, setFile] = useState(null);
-  const [pharmacy, setPharmacy] = useState(null);   // chosen pharmacy, or null = any
   const [preview, setPreview] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");          // "" | "upload" | "send"
@@ -217,12 +213,10 @@ export default function MedicineDeliveryModal({ svc, timeSlots = [], onClose, on
           delivery_area: delivery.area || null,
           delivery_pincode: delivery.pincode || null,
           prescription_path: rxPath,
-          pharmacy_id: pharmacy?.id || null,
           notes: [
             "MEDICINES DELIVERY",
             delivery.area ? `Area: ${delivery.area}` : "",
             delivery.pincode ? `Pincode: ${delivery.pincode}` : "",
-            pharmacy ? `Pharmacy: ${pharmacy.name}` : "",
             form.slot ? `Preferred time: ${form.slot}` : "",
             rxPath ? "Prescription: uploaded by the customer" : "Prescription: none uploaded",
             form.notes.trim() ? `Notes: ${form.notes.trim()}` : "",
@@ -317,9 +311,6 @@ export default function MedicineDeliveryModal({ svc, timeSlots = [], onClose, on
               <textarea id="med-address" className="book-inp" rows={2} style={{ resize: "vertical" }} placeholder={txt.addressPh}
                 value={form.address} onChange={(e) => set("address", e.target.value)} />
             </div>
-
-            <div className="form-full"><p style={{ ...sectionHead, marginTop: "6px" }}>{txt.pharmacyTitle}</p></div>
-            <div className="form-full"><PharmacySearch value={pharmacy} onChange={setPharmacy} pincodeHint={delivery.pincode} /></div>
 
             <div className="form-full"><p style={{ ...sectionHead, marginTop: "6px" }}>{txt.details}</p></div>
             <div className="form-full">

@@ -11,10 +11,6 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
   const [notes, setNotes] = useState(appt.prescription || "");
   const [items, setItems] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [doctorCanSend, setDoctorCanSend] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const boxRef = useRef(null);
   useModalA11y(boxRef, onClose);
@@ -42,16 +38,6 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
       } catch {}
     })();
   }, [appt.id]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const res  = await fetch(`${API}/pharmacy-settings`, { headers:{ Authorization:`Bearer ${token}` }});
-        const json = await res.json();
-        setDoctorCanSend(!!json.doctor_can_send);
-      } catch {}
-    })();
-  }, []);
 
   useEffect(() => {
     (async () => {
@@ -116,11 +102,7 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.detail || "Failed to save");
       onSaved();
-      if (doctorCanSend && validItems.length > 0) {
-        setJustSaved(true); // stay open — offer to send straight to the pharmacy
-      } else {
-        onClose();
-      }
+      onClose();
     } catch (e) { showToast(e.message || "Failed to save", "error"); }
     finally { setSaving(false); }
   };
@@ -141,21 +123,6 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
     }
   };
 
-  const sendToPharmacy = async () => {
-    setSending(true);
-    try {
-      const res  = await fetch(`${API}/pharmacy/orders`, {
-        method:"POST",
-        headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
-        body: JSON.stringify({ appointment_id: appt.id }),
-      });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.detail || "Failed to send to pharmacy", "error"); return; }
-      setSent(true);
-      showToast("Sent to pharmacy — patient will add delivery details before it ships", "success");
-    } catch { showToast("Failed to send to pharmacy", "error"); }
-    finally { setSending(false); }
-  };
   return (
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:2000,
       display:"flex",alignItems:"flex-end",justifyContent:"center",padding:0}}
@@ -175,27 +142,25 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
           Patient: <strong>{appt.patient_name}</strong> · {new Date(appt.appointment_date).toLocaleDateString("en-IN")}
         </p>
 
-        {!justSaved && (
-          <div style={{display:"flex",gap:"6px",marginBottom:"16px",background:"#f1f5f9",
-            borderRadius:"9px",padding:"4px"}}>
-            <button onClick={()=>setMode("manual")} style={{flex:1,padding:"8px",border:"none",
-              borderRadius:"7px",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontWeight:"700",
-              fontSize:"12.5px",background:mode==="manual"?"#fff":"transparent",
-              color:mode==="manual"?"var(--wc-navy)":"var(--wc-muted)",
-              boxShadow:mode==="manual"?"0 1px 3px rgba(0,0,0,.1)":"none"}}>
-              📝 Type Medicines
-            </button>
-            <button onClick={()=>setMode("image")} style={{flex:1,padding:"8px",border:"none",
-              borderRadius:"7px",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontWeight:"700",
-              fontSize:"12.5px",background:mode==="image"?"#fff":"transparent",
-              color:mode==="image"?"var(--wc-navy)":"var(--wc-muted)",
-              boxShadow:mode==="image"?"0 1px 3px rgba(0,0,0,.1)":"none"}}>
-              📷 Upload Prescription
-            </button>
-          </div>
-        )}
+        <div style={{display:"flex",gap:"6px",marginBottom:"16px",background:"#f1f5f9",
+          borderRadius:"9px",padding:"4px"}}>
+          <button onClick={()=>setMode("manual")} style={{flex:1,padding:"8px",border:"none",
+            borderRadius:"7px",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontWeight:"700",
+            fontSize:"12.5px",background:mode==="manual"?"#fff":"transparent",
+            color:mode==="manual"?"var(--wc-navy)":"var(--wc-muted)",
+            boxShadow:mode==="manual"?"0 1px 3px rgba(0,0,0,.1)":"none"}}>
+            📝 Type Medicines
+          </button>
+          <button onClick={()=>setMode("image")} style={{flex:1,padding:"8px",border:"none",
+            borderRadius:"7px",cursor:"pointer",fontFamily:"'Inter',sans-serif",fontWeight:"700",
+            fontSize:"12.5px",background:mode==="image"?"#fff":"transparent",
+            color:mode==="image"?"var(--wc-navy)":"var(--wc-muted)",
+            boxShadow:mode==="image"?"0 1px 3px rgba(0,0,0,.1)":"none"}}>
+            📷 Upload Prescription
+          </button>
+        </div>
 
-        {mode==="image" && !justSaved ? (
+        {mode==="image" ? (
           <div>
             {existingImageUrl && !imageFile && (
               <div style={{marginBottom:"14px"}}>
@@ -261,49 +226,6 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
                 Cancel
               </button>
             </div>
-          </div>
-        ) : justSaved ? (
-          <div style={{textAlign:"center",padding:"18px 4px"}}>
-            <p style={{fontSize:"34px",margin:"0 0 8px"}}>{sent ? "✅" : "💊"}</p>
-            <p style={{fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",
-              color:"var(--wc-navy)",margin:"0 0 6px"}}>
-              {sent ? "Sent to pharmacy" : "Notes saved"}
-            </p>
-            <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"#6b7688",
-              margin:"0 0 18px",lineHeight:1.6}}>
-              {sent
-                ? "The pharmacy can now start preparing the order. The patient will add their delivery address before it ships."
-                : "Send this prescription straight to the pharmacy now, or leave it for the patient to send themselves."}
-            </p>
-            {!sent && (
-              <button onClick={sendToPharmacy} disabled={sending}
-                style={{width:"100%",background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",
-                  color:"#fff",border:"none",borderRadius:"9px",padding:"12px",
-                  fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"14px",
-                  cursor:"pointer",marginBottom:"10px"}}>
-                {sending ? "Sending…" : "💊 Send to Pharmacy"}
-              </button>
-            )}
-            <div style={{display:"flex",gap:"8px",marginBottom:"10px"}}>
-              <button onClick={()=>exportPdf(true)} disabled={pdfBusy}
-                style={{flex:1,padding:"11px",borderRadius:"9px",border:"1.5px solid #93c5fd",
-                  background:"#eff8ff",color:"var(--wc-teal)",fontFamily:"'Inter',sans-serif",
-                  fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
-                {pdfBusy ? "Preparing…" : "Preview PDF"}
-              </button>
-              <button onClick={()=>exportPdf(false)} disabled={pdfBusy}
-                style={{flex:1,padding:"11px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
-                  background:"#fff",color:"var(--wc-navy)",fontFamily:"'Inter',sans-serif",
-                  fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
-                Download PDF
-              </button>
-            </div>
-            <button onClick={onClose}
-              style={{width:"100%",padding:"11px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
-                background:"#fff",color:"var(--wc-muted)",fontFamily:"'Inter',sans-serif",
-                fontWeight:"600",fontSize:"13.5px",cursor:"pointer"}}>
-              {sent ? "Done" : "Skip for now"}
-            </button>
           </div>
         ) : (
         <>

@@ -20,10 +20,12 @@ const G = `
 `;
 
 const BOOKING_STATUS = {
-  pending:   {bg:"#fef9c3",color:"#854d0e"},
-  confirmed: {bg:"#dcfce7",color:"#15803d"},
-  completed: {bg:"#dbeafe",color:"#1e40af"},
-  cancelled: {bg:"#fee2e2",color:"#991b1b"},
+  pending:          {bg:"#fef9c3",color:"#854d0e"},
+  confirmed:        {bg:"#dcfce7",color:"#15803d"},
+  completed:        {bg:"#dbeafe",color:"#1e40af"},
+  out_for_delivery: {bg:"#fff7ed",color:"#c2410c"},
+  delivered:        {bg:"#dbeafe",color:"#1e40af"},
+  cancelled:        {bg:"#fee2e2",color:"#991b1b"},
 };
 
 export default function HomeBookings() {

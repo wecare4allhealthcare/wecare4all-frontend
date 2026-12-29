@@ -23,6 +23,7 @@ import { useAuth } from "../context/AuthContext";
 import { showToast } from "./Toast";
 import BankTransferDetails from "./BankTransferDetails";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../utils/razorpayCheckout";
+import { partnerFetch } from "../utils/partnerFetch";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -90,11 +91,17 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
   const [submittingProof, setSubmittingProof] = useState(false);
   const [proofSubmitted, setProofSubmitted] = useState(false);
   const [loadedBilling, setLoadedBilling] = useState(false);
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNext, setPwNext] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwErr, setPwErr] = useState("");
+  const [pwSaved, setPwSaved] = useState(false);
 
   const loadProfile = async () => {
     setLoadingProfile(true);
     try {
-      const res = await fetch(`${API}${cfg.profile}`, { headers: authHeader });
+      const res = await partnerFetch(`${API}${cfg.profile}`, { headers: authHeader });
       const json = await res.json();
       const p = json[cfg.profileKey] || null;
       setProfile(p);
@@ -115,7 +122,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
     try {
       const [plansRes, subRes, settingsRes] = await Promise.all([
         fetch(`${API}${cfg.plans}`),
-        fetch(`${API}${cfg.mySub}`, { headers: authHeader }),
+        partnerFetch(`${API}${cfg.mySub}`, { headers: authHeader }),
         fetch(`${API}/payment-settings`),
       ]);
       const plansJson = await plansRes.json();
@@ -135,7 +142,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
     e.preventDefault();
     setSavingProfile(true);
     try {
-      const res = await fetch(`${API}${cfg.profile}`, {
+      const res = await partnerFetch(`${API}${cfg.profile}`, {
         method: "PUT", headers: { "Content-Type": "application/json", ...authHeader },
         body: JSON.stringify(form),
       });
@@ -150,7 +157,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
   const subscribeRazorpay = async (plan) => {
     const loaded = await loadRazorpayScript();
     if (!loaded) { showToast("Couldn't load payment gateway.", "error"); return; }
-    const orderRes = await fetch(`${API}${cfg.createOrder}`, { method: "POST", headers: authHeader });
+    const orderRes = await partnerFetch(`${API}${cfg.createOrder}`, { method: "POST", headers: authHeader });
     const order = await orderRes.json();
     if (!orderRes.ok) { showToast(order.detail || "Couldn't start payment.", "error"); return; }
 
@@ -158,7 +165,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
       order,
       description: `${plan.name} — ${cfg.portalLabel}`,
       onSuccess: async (response) => {
-        const vRes = await fetch(`${API}${cfg.verify}`, {
+        const vRes = await partnerFetch(`${API}${cfg.verify}`, {
           method: "POST", headers: { "Content-Type": "application/json", ...authHeader },
           body: JSON.stringify({
             razorpay_order_id: response.razorpay_order_id,
@@ -177,7 +184,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
   const subscribe = async (plan) => {
     setSubscribing(plan.id);
     try {
-      const res = await fetch(`${API}${cfg.subscribe}`, {
+      const res = await partnerFetch(`${API}${cfg.subscribe}`, {
         method: "POST", headers: { "Content-Type": "application/json", ...authHeader },
         body: JSON.stringify({ plan_id: plan.id, billing_cycle: cycle }),
       });
@@ -197,7 +204,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
     if (!upiReference.trim()) { showToast("Please enter the UPI transaction reference (UTR) number.", "error"); return; }
     setSubmittingProof(true);
     try {
-      const res = await fetch(`${API}${cfg.proof}`, {
+      const res = await partnerFetch(`${API}${cfg.proof}`, {
         method: "POST", headers: { "Content-Type": "application/json", ...authHeader },
         body: JSON.stringify({ payment_reference: upiReference.trim() }),
       });
@@ -207,6 +214,26 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
       showToast("Submitted — we'll verify and activate your listing shortly.", "success");
     } catch { showToast("Couldn't reach the server.", "error"); }
     finally { setSubmittingProof(false); }
+  };
+
+  const changePassword = async (e) => {
+    e.preventDefault();
+    setPwErr(""); setPwSaved(false);
+    if (pwNext.length < 8) { setPwErr("New password must be at least 8 characters"); return; }
+    if (pwNext !== pwConfirm) { setPwErr("Passwords don't match"); return; }
+    setPwSaving(true);
+    try {
+      const res = await partnerFetch(`${API}/pharmacy/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeader },
+        body: JSON.stringify({ current_password: pwCurrent, new_password: pwNext }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { setPwErr(typeof json.detail === "string" ? json.detail : "Couldn't update password"); return; }
+      setPwCurrent(""); setPwNext(""); setPwConfirm("");
+      setPwSaved(true);
+    } catch { setPwErr("Couldn't reach the server."); }
+    finally { setPwSaving(false); }
   };
 
   const status = STATUS_COPY[profile?.application_status] || STATUS_COPY.pending;
@@ -234,7 +261,7 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
         </div>
       </div>
 
-      <div style={{ maxWidth: "960px", margin: "0 auto", padding: "24px 24px 60px" }}>
+      <div style={{ maxWidth: "960px", margin: "0 auto", padding: "24px 16px 60px" }}>
         {!loadingProfile && profile && (
           <div style={{ display: "inline-block", padding: "6px 12px", borderRadius: "999px",
             background: status.bg, color: status.color, fontWeight: 700, fontSize: "12.5px", marginBottom: "16px" }}>
@@ -311,6 +338,26 @@ export default function PartnerDashboardShell({ type, liveTabLabel, overviewCont
                 {savingProfile ? "Saving…" : "Save Profile"}
               </button>
             </form>
+            {type === "pharmacy" && (
+              <form onSubmit={changePassword} style={{ marginTop: 28, paddingTop: 22, borderTop: "1px solid var(--wc-border)" }}>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--wc-navy)", margin: "0 0 6px" }}>Change Password</h2>
+                <p style={{ fontSize: 12.5, color: "#6b7688", margin: "0 0 14px" }}>
+                  Enter your current password before choosing a new one.
+                </p>
+                <label className="pds-label" htmlFor="pharmacy-current-password">Current Password</label>
+                <input id="pharmacy-current-password" type="password" className="pds-inp" autoComplete="current-password"
+                  value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} />
+                <label className="pds-label" htmlFor="pharmacy-new-password">New Password</label>
+                <input id="pharmacy-new-password" type="password" className="pds-inp" autoComplete="new-password"
+                  value={pwNext} onChange={(e) => setPwNext(e.target.value)} placeholder="At least 8 characters" />
+                <label className="pds-label" htmlFor="pharmacy-confirm-password">Confirm New Password</label>
+                <input id="pharmacy-confirm-password" type="password" className="pds-inp" autoComplete="new-password"
+                  value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} />
+                {pwErr && <p role="alert" style={{ color: "#dc2626", fontSize: 13, margin: "0 0 10px" }}>{pwErr}</p>}
+                {pwSaved && <p style={{ color: "#15803d", fontSize: 13, margin: "0 0 10px" }}>Password updated</p>}
+                <button className="pds-btn" disabled={pwSaving}>{pwSaving ? "Updating…" : "Update Password"}</button>
+              </form>
+            )}
           </div>
         ) : tab === "plan" ? (
           <div style={{ maxWidth: "640px" }}>

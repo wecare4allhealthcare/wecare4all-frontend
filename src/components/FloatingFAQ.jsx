@@ -187,35 +187,27 @@ const FAQ_EN = {
   },
 
   pharmacy: {
-    label:    "Pharmacy",
+    label:    "Medicines Delivery",
     icon:     "💊",
     color:    "#b45309",
     bg:       "#fffbeb",
     border:   "#fde68a",
     questions: [
       {
-        q: "How do I register my pharmacy?",
-        a: "Go to the Pharmacy sign-up page (or pick 'Pharmacy' on the staff login screen and follow the sign-up link) and fill in your pharmacy name, owner/contact person, email, phone, address, and Drug License Number. This creates your account instantly with 'Application under review' status — no waiting for admin to create it for you.",
+        q: "How do I order medicines for delivery?",
+        a: "Open Home Healthcare, choose Medicines Delivery, and tap Book Now. Enter your contact details, Chennai area or pincode, delivery address, and upload a prescription (PDF or image) or add notes. Delivery is inside Chennai only, with a ₹100 delivery charge.",
       },
       {
-        q: "How long until my pharmacy goes live?",
-        a: "After sign-up your application shows 'Application under review' while our team verifies it. Once approved, your dashboard's Plan & Billing tab unlocks — choose a plan and complete payment (Razorpay or manual UPI, verified by admin) to go live. Only after both application approval AND an active subscription will you start receiving orders.",
+        q: "Where can I track my medicine order?",
+        a: "After you submit, open Patient Dashboard → Medicine Orders. You will see the status as it moves from Pending to Confirmed, Out for Delivery, and Delivered.",
       },
       {
-        q: "How do I receive and fulfil orders?",
-        a: "Once live, the Orders tab lists incoming prescription orders from patients (sent there by their doctor after a completed appointment, or placed directly by the patient). Open an order to see the prescription and patient details, enter the total amount, then move it forward: Confirm Order → Start Preparing → Mark Out for Delivery → Mark Delivered. The patient sees each status update on their own Pharmacy Orders page.",
+        q: "How do I pay?",
+        a: "Pay the ₹100 delivery charge online after you submit. Pay for the medicines themselves directly to the delivery person when the order arrives.",
       },
       {
-        q: "Can I cancel an order?",
-        a: "Yes, from the order detail view. Cancelling asks for confirmation first since it notifies the patient.",
-      },
-      {
-        q: "What if my subscription payment needs verification?",
-        a: "If you pay via manual UPI, your subscription shows 'Pending Verification' until admin confirms the payment reference — this usually clears within the same working day. Razorpay payments are verified instantly.",
-      },
-      {
-        q: "What do I do if I forgot my pharmacy login password?",
-        a: "Contact us at query@wecare4all.in or call +91 90257 86467. Our admin team can reset your password and send new credentials to your registered email within the same working day.",
+        q: "Can I cancel a medicine order?",
+        a: "Yes, from Medicine Orders while the order is still Pending or Confirmed. Once it is out for delivery it can no longer be cancelled from the dashboard.",
       },
     ],
   },
@@ -462,35 +454,27 @@ const FAQ_TA = {
   },
 
   pharmacy: {
-    label:    "மருந்தகம்",
+    label:    "மருந்து விநியோகம்",
     icon:     "💊",
     color:    "#b45309",
     bg:       "#fffbeb",
     border:   "#fde68a",
     questions: [
       {
-        q: "என் மருந்தகத்தை எப்படி register செய்வது?",
-        a: "Pharmacy sign-up பக்கத்திற்குச் செல்லவும் (அல்லது staff login screen-ல் 'Pharmacy' தேர்ந்தெடுத்து sign-up லிங்கைப் பின்பற்றவும்) மற்றும் உங்கள் மருந்தக பெயர், உரிமையாளர்/தொடர்பு நபர், ஈமெயில், போன், முகவரி, Drug License Number-ஐ நிரப்பவும். இது 'Application under review' நிலையுடன் உடனடியாக உங்கள் கணக்கை உருவாக்கும் — admin காத்திருக்க வேண்டாம்.",
+        q: "மருந்து விநியோகத்தை எப்படி ஆர்டர் செய்வது?",
+        a: "வீட்டு சுகாதார சேவைக்குச் சென்று மருந்து விநியோகத்தைத் தேர்ந்தெடுத்து Book Now அழுத்தவும். தொடர்பு விவரங்கள், சென்னை பகுதி அல்லது பின்கோடு, விநியோக முகவரி ஆகியவற்றை உள்ளிட்டு மருந்துச்சீட்டை (PDF அல்லது படம்) பதிவேற்றவும் அல்லது குறிப்புகளைச் சேர்க்கவும். விநியோகம் சென்னைக்குள் மட்டும்; விநியோகக் கட்டணம் ₹100.",
       },
       {
-        q: "என் மருந்தகம் எப்போது live ஆகும்?",
-        a: "sign-up செய்தபின் உங்கள் விண்ணப்பம் 'Application under review' காட்டும், எங்கள் குழு சரிபார்க்கும்போது. approve ஆனவுடன், dashboard-ன் Plan & Billing tab திறக்கும் — ஒரு plan தேர்ந்தெடுத்து பணம் செலுத்தி (Razorpay அல்லது manual UPI, admin-ஆல் verify செய்யப்படும்) live ஆகலாம். விண்ணப்ப approval மற்றும் active subscription இரண்டும் இருந்தால் மட்டுமே orders வரத் தொடங்கும்.",
+        q: "என் மருந்து ஆர்டரை எங்கே கண்காணிப்பது?",
+        a: "சமர்ப்பித்த பிறகு நோயாளி டாஷ்போர்டு → மருந்து ஆர்டர்கள் திறக்கவும். நிலை Pending, Confirmed, Out for Delivery, Delivered என மாறுவதைக் காணலாம்.",
       },
       {
-        q: "orders-ஐ எப்படி பெறுவது/நிறைவேற்றுவது?",
-        a: "live ஆனவுடன், Orders tab-ல் நோயாளிகளிடமிருந்து வரும் prescription orders பட்டியலிடப்படும் (அப்பாயின்மென்ட் முடிந்தபின் மருத்துவரால் அனுப்பப்படும், அல்லது நோயாளியால் நேரடியாக வைக்கப்படும்). ஒரு order-ஐத் திறந்து prescription மற்றும் patient details பாருங்கள், மொத்த தொகையை உள்ளிட்டு, முன்னேற்றுங்கள்: Confirm Order → Start Preparing → Mark Out for Delivery → Mark Delivered. நோயாளி தன் Pharmacy Orders பக்கத்தில் ஒவ்வொரு status update-ஐயும் பார்ப்பார்.",
+        q: "கட்டணம் எப்படி செலுத்துவது?",
+        a: "சமர்ப்பித்த பிறகு ₹100 விநியோகக் கட்டணத்தை ஆன்லைனில் செலுத்துங்கள். மருந்துகளுக்கான தொகையை ஆர்டர் வரும்போது டெலிவரி நபரிடமே செலுத்துங்கள்.",
       },
       {
-        q: "ஒரு order-ஐ ரத்து செய்யலாமா?",
-        a: "ஆம், order detail view-ல் இருந்து. ரத்து செய்வது நோயாளிக்கு அறிவிப்பதால், முதலில் உறுதிப்படுத்தல் கேட்கும்.",
-      },
-      {
-        q: "என் subscription payment verification தேவைப்பட்டால்?",
-        a: "manual UPI மூலம் செலுத்தினால், admin payment reference-ஐ உறுதிப்படுத்தும் வரை subscription 'Pending Verification' காட்டும் — வழக்கமாக அதே வேலை நாளில் clear ஆகும். Razorpay payments உடனடியாக verify ஆகும்.",
-      },
-      {
-        q: "என் pharmacy login password மறந்துவிட்டால் என்ன செய்வது?",
-        a: "query@wecare4all.in அல்லது +91 90257 86467-ல் தொடர்பு கொள்ளவும். எங்கள் admin குழு password-ஐ reset செய்து, அதே வேலை நாளில் புதிய credentials-ஐ உங்கள் பதிவு செய்யப்பட்ட ஈமெயிலுக்கு அனுப்பும்.",
+        q: "மருந்து ஆர்டரை ரத்து செய்யலாமா?",
+        a: "ஆம், ஆர்டர் Pending அல்லது Confirmed நிலையில் இருக்கும்போது மருந்து ஆர்டர்கள் பக்கத்திலிருந்து ரத்து செய்யலாம். விநியோகத்திற்கு புறப்பட்ட பிறகு டாஷ்போர்டிலிருந்து ரத்து செய்ய முடியாது.",
       },
     ],
   },

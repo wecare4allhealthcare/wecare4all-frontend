@@ -25,7 +25,6 @@ api.interceptors.response.use(r => r, err => {
         path.startsWith("/physiotherapist") ? "physiotherapist" :
         path.startsWith("/admin") ? "admin" :
         path.startsWith("/hospital/") ? "hospital" :
-        path.startsWith("/pharmacy") ? "pharmacy" :
         path.startsWith("/lab") ? "lab" :
         null;
       const params = new URLSearchParams();
@@ -44,7 +43,6 @@ export const authAPI = {
   doctorLogin:    (email, password)    => api.post("/auth/doctor-login",     { email, password }),
   physioLogin:    (email, password)    => api.post("/auth/physio-login",     { email, password }),
   hospitalLogin:  (email, password)    => api.post("/auth/hospital-login",   { email, password }),
-  pharmacyLogin:  (email, password)    => api.post("/auth/pharmacy-login",   { email, password }),
   labLogin:       (email, password)    => api.post("/auth/lab-login",        { email, password }),
   adminLogin:     (email, password)    => api.post("/auth/admin-login",      { email, password }),
   patientIdLogin: (patient_id, password) => api.post("/company/employee-login", { patient_id, password }),
