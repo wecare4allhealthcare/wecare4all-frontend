@@ -38,9 +38,17 @@ export function AuthProvider({ children }) {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.status === 401) {
+          const portal = localStorage.getItem("wc4a_login_portal");
           localStorage.removeItem("wc4a_token");
           localStorage.removeItem("wc4a_user");
+          localStorage.removeItem("wc4a_login_portal");
           setUser(null);
+          const path = window.location.pathname;
+          if (!path.includes("/login") && (portal === "company" || portal === "employee" || path.startsWith("/company"))) {
+            const staff = portal === "employee" ? "employee" : "company";
+            const params = new URLSearchParams({ staff, redirect: `${path}${window.location.search}` });
+            window.location.href = `/login?${params.toString()}`;
+          }
           return;
         }
         if (res.ok) {

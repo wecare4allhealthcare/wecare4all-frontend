@@ -161,6 +161,7 @@ export default function CompanySignup() {
       });
       const json = await res.json();
       if (!res.ok) { showToast(json.detail || "Signup failed.", "error"); return; }
+      localStorage.setItem("wc4a_login_portal", "company");
       login(
         { id: json.company.id, name: json.company.company_name, email: json.company.registered_email, role: "company_super_admin" },
         json.access_token

@@ -169,9 +169,15 @@ function ProtectedRoute({ children, role }) {
       physiotherapist: "physiotherapist",
       admin: "admin",
       hospital: "hospital",
+      company_super_admin: "company",
+      hr_admin: "company",
     };
     const roles = Array.isArray(role) ? role : role ? [role] : [];
-    const staff = roles.map((r) => staffByRole[r]).find(Boolean);
+    let staff = roles.map((r) => staffByRole[r]).find(Boolean);
+    const portal = typeof window !== "undefined" ? localStorage.getItem("wc4a_login_portal") : null;
+    if (!staff && (portal === "company" || portal === "employee")) staff = portal;
+    if (!staff && location.pathname.startsWith("/company") && !location.pathname.includes("employee")) staff = "company";
+    if (!staff && location.pathname.includes("employee")) staff = "employee";
     const params = new URLSearchParams();
     if (staff) params.set("staff", staff);
     params.set("redirect", location.pathname);

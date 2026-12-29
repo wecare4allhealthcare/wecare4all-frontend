@@ -1,4 +1,4 @@
-/**
+﻿/**
  * pages/company/Dashboard.jsx — Corporate SaaS dashboard shell (Phase 2).
  *
  * Staged access: companies.status drives what's visible, same pattern as
@@ -7,13 +7,12 @@
  *   active    -> Overview + Employees unlocked
  *   suspended/expired -> read-only banner
  *
- * Billing (Phase 6) and Analytics (Phase 7) tabs are stubbed here as
- * "coming soon" placeholders so the sidebar shape is already correct
- * and doesn't need reshuffling later.
+ * Billing is Super Admin only. Analytics shows aggregated utilization.
  */
 import { useEffect, useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../../context/AuthContext";
 import { showToast } from "../../components/Toast";
 import SEO from "../../components/SEO";
 import TwoFactorSettings from "../../components/TwoFactorSettings";
@@ -38,7 +37,7 @@ const G = `
 .cdb-nav-locked{opacity:.4;cursor:not-allowed;}
 .cdb-main{flex:1;min-width:0;padding:28px;max-width:1000px;}
 .cdb-card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 2px 10px rgba(18,59,74,.06);
-  margin-bottom:18px;}
+  margin-bottom:18px;overflow-x:auto;}
 .cdb-badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}
 .cdb-inp{border:1.5px solid var(--wc-border);border-radius:8px;padding:9px 11px;font-size:13.5px;
   font-family:'Inter',sans-serif;outline:none;}
@@ -47,10 +46,14 @@ const G = `
   font-family:'Inter',sans-serif;font-weight:700;font-size:13.5px;cursor:pointer;}
 .cdb-btn:disabled{opacity:.6;cursor:not-allowed;}
 .cdb-btn.outline{background:#fff;color:var(--wc-green);border:1.5px solid var(--wc-green);}
-.cdb-table{width:100%;border-collapse:collapse;font-size:13.5px;}
+.cdb-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.cdb-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px;}
 .cdb-table th{text-align:left;padding:9px 10px;color:var(--wc-muted);font-weight:700;
   border-bottom:2px solid var(--wc-border);font-size:12px;}
 .cdb-table td{padding:9px 10px;border-bottom:1px solid #eef2f7;}
+.cdb-form-grid{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+.cdb-form-grid>div{flex:1 1 160px;min-width:0;}
+.cdb-form-grid .cdb-inp{width:100%;}
 /* Mobile: the sidebar-as-horizontal-row pattern wrapped into 2-3 rows and
    ate the top of the screen before any real content showed. Replaced with
    the same fixed-bottom-bar pattern already used on the admin dashboard —
@@ -77,6 +80,8 @@ const G = `
   .cdb-tab-btn.on{color:var(--wc-green-pale);}
   .cdb-tab-btn.locked{opacity:.42;cursor:not-allowed;}
   .cdb-tab-btn .ti{font-size:18px;line-height:1;}
+  .cdb-form-grid>div{flex:1 1 100%;}
+  .cdb-card{padding:16px;}
 }
 `;
 
@@ -92,8 +97,25 @@ function authHeader() {
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
+async function companyFetch(url, options = {}) {
+  const headers = { ...(options.headers || {}), ...authHeader() };
+  const res = await fetch(url, { cache: "no-store", ...options, headers });
+  if (res.status === 401 && !window.location.pathname.includes("/login")) {
+    localStorage.removeItem("wc4a_token");
+    localStorage.removeItem("wc4a_user");
+    const params = new URLSearchParams({
+      staff: "company",
+      redirect: `${window.location.pathname}${window.location.search}`,
+    });
+    window.location.href = `/login?${params.toString()}`;
+  }
+  return res;
+}
+
 export default function CompanyDashboard() {
   const { t } = useTranslation();
+  const { role } = useAuth();
+  const isSuperAdmin = role === "company_super_admin";
   const [company, setCompany] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -103,7 +125,7 @@ export default function CompanyDashboard() {
   const fetchCompany = async (attempt = 1) => {
     if (attempt === 1) { setLoading(true); setLoadError(false); }
     try {
-      const res = await fetch(`${API}/company/me`, { headers: authHeader() });
+      const res = await companyFetch(`${API}/company/me`);
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         showToast(json.detail || t("companyDashboard.loadError"), "error");
@@ -168,7 +190,9 @@ export default function CompanyDashboard() {
             ) : (
               <span className="cdb-nav-locked">{t("companyDashboard.nav.appointments")} 🔒</span>
             )}
-            <Link to="?tab=billing" className={tab === "billing" ? "on" : ""}>{t("companyDashboard.nav.billing")}</Link>
+            {isSuperAdmin && (
+              <Link to="?tab=billing" className={tab === "billing" ? "on" : ""}>{t("companyDashboard.nav.billing")}</Link>
+            )}
             {isActive ? (
               <Link to="?tab=analytics" className={tab === "analytics" ? "on" : ""}>{t("companyDashboard.nav.analytics")}</Link>
             ) : (
@@ -187,16 +211,27 @@ export default function CompanyDashboard() {
               <p style={{ color: "var(--wc-muted)", fontSize: 14 }}>
                 {t("companyDashboard.subscribePrompt.body")}
               </p>
+              {isSuperAdmin ? (
               <Link to="?tab=billing" className="cdb-btn" style={{display:"inline-block",textDecoration:"none"}}>
                 {t("companyDashboard.subscribePrompt.cta")}
               </Link>
+              ) : (
+              <p style={{ color: "var(--wc-muted)", fontSize: 13, margin: 0 }}>
+                Ask the Company Super Admin to renew the plan.
+              </p>
+              )}
             </div>
           )}
 
-          {tab === "overview" && <Overview company={company} setCompany={setCompany} />}
+          {tab === "overview" && <Overview company={company} setCompany={setCompany} isSuperAdmin={isSuperAdmin} />}
           {tab === "employees" && isActive && <Employees />}
           {tab === "appointments" && isActive && <CompanyAppointments company={company} />}
-          {tab === "billing" && <Billing company={company} onActivated={() => window.location.reload()} />}
+          {tab === "billing" && isSuperAdmin && <Billing company={company} onActivated={() => window.location.reload()} />}
+          {tab === "billing" && !isSuperAdmin && (
+            <div className="cdb-card" style={{ marginTop: 14 }}>
+              <p style={{ margin: 0, color: "var(--wc-muted)" }}>Plan billing and subscription changes are limited to the Company Super Admin.</p>
+            </div>
+          )}
           {tab === "analytics" && isActive && <Analytics />}
         </main>
       </div>
@@ -208,7 +243,7 @@ export default function CompanyDashboard() {
           ["overview",   "📊", t("companyDashboard.nav.overview"),   true],
           ["employees",  "👥", t("companyDashboard.nav.employees"),  isActive],
           ["appointments", "🩺", t("companyDashboard.nav.apptsShort"), isActive],
-          ["billing",    "💳", t("companyDashboard.nav.billing"),    true],
+          ...(isSuperAdmin ? [["billing", "💳", t("companyDashboard.nav.billing"), true]] : []),
           ["analytics",  "📈", t("companyDashboard.nav.analytics"),  isActive],
         ].map(([id, icon, label, enabled]) => (
           enabled ? (
@@ -231,6 +266,8 @@ export default function CompanyDashboard() {
 
 function Billing({ company, onActivated }) {
   const { t } = useTranslation();
+  const { role } = useAuth();
+  const canPay = role === "company_super_admin";
   const [plans, setPlans] = useState(null);
   const [cycle, setCycle] = useState("monthly");
   const [subscription, setSubscription] = useState(null);
@@ -249,7 +286,7 @@ function Billing({ company, onActivated }) {
   };
   const loadSubscription = async () => {
     try {
-      const res = await fetch(`${API}/company/my-subscription`, { headers: authHeader() });
+      const res = await companyFetch(`${API}/company/my-subscription`);
       const json = await res.json();
       if (res.ok) setSubscription(json.subscription);
     } catch { /* not fatal — billing history is supplementary here */ }
@@ -260,9 +297,9 @@ function Billing({ company, onActivated }) {
   const subscribeAndPay = async (plan) => {
     setPaying(plan.id);
     try {
-      const subRes = await fetch(`${API}/company/subscribe`, {
+      const subRes = await companyFetch(`${API}/company/subscribe`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeader() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan_id: plan.id, billing_cycle: cycle }),
       });
       const subJson = await subRes.json();
@@ -281,8 +318,8 @@ function Billing({ company, onActivated }) {
       const loaded = await loadRazorpayScript();
       if (!loaded) throw new Error(t("companyDashboard.billing.gatewayLoadFailed"));
 
-      const orderRes = await fetch(`${API}/company/subscription/create-order`, {
-        method: "POST", headers: authHeader(),
+      const orderRes = await companyFetch(`${API}/company/subscription/create-order`, {
+        method: "POST",
       });
       const order = await orderRes.json();
       if (!orderRes.ok) throw new Error(order.detail || t("companyDashboard.billing.orderFailed"));
@@ -292,9 +329,9 @@ function Billing({ company, onActivated }) {
         description: `${plan.plan_name} Plan (${cycle}) — ${company.company_name}`,
         onSuccess: async (response) => {
           try {
-            const vRes = await fetch(`${API}/company/subscription/verify`, {
+            const vRes = await companyFetch(`${API}/company/subscription/verify`, {
               method: "POST",
-              headers: { "Content-Type": "application/json", ...authHeader() },
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
@@ -332,9 +369,9 @@ function Billing({ company, onActivated }) {
     if (!quoteModules.trim()) { showToast(t("companyDashboard.billing.quoteModal.modulesRequired"), "info"); return; }
     setSubmittingQuote(true);
     try {
-      const res = await fetch(`${API}/company/custom-quote-request`, {
+      const res = await companyFetch(`${API}/company/custom-quote-request`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeader() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requested_modules: quoteModules.trim(), message: quoteMessage.trim() || null }),
       });
       const json = await res.json();
@@ -404,6 +441,8 @@ function Billing({ company, onActivated }) {
                 </p>
                 {isCurrent ? (
                   <button className="cdb-btn" disabled style={{ width: "100%" }}>{t("companyDashboard.billing.currentPlan")}</button>
+                ) : !canPay ? (
+                  <button className="cdb-btn" disabled style={{ width: "100%" }}>{t("companyDashboard.billing.currentPlan", "Ask Super Admin")}</button>
                 ) : price > 0 ? (
                   <button className="cdb-btn" style={{ width: "100%" }} disabled={paying === plan.id}
                     onClick={() => subscribeAndPay(plan)}>
@@ -497,7 +536,7 @@ function Analytics() {
 
   useEffect(() => {
     (async () => {
-      const res = await fetch(`${API}/company/analytics`, { headers: authHeader() });
+      const res = await companyFetch(`${API}/company/analytics`);
       const json = await res.json();
       if (res.ok) setData(json);
     })();
@@ -506,7 +545,7 @@ function Analytics() {
   const exportCsv = async () => {
     setExporting(true);
     try {
-      const res = await fetch(`${API}/company/analytics/export`, { headers: authHeader() });
+      const res = await companyFetch(`${API}/company/analytics/export`);
       if (!res.ok) throw new Error(t("companyDashboard.analytics.exportFailed"));
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
@@ -553,7 +592,7 @@ function Analytics() {
       <div className="cdb-card">
         <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("companyDashboard.analytics.topSpecialties")}</h2>
         {data.specialty_breakdown.length ? (
-          <table className="cdb-table">
+          <div className="cdb-table-wrap"><table className="cdb-table">
             <thead><tr>
               <th>{t("companyDashboard.analytics.thSpecialty")}</th>
               <th>{t("companyDashboard.analytics.thAppointments")}</th>
@@ -564,7 +603,7 @@ function Analytics() {
                 <tr key={s.specialization}><td>{s.specialization}</td><td>{s.count}</td><td>₹{s.sponsored_cost}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : <p style={{ color: "#94a3b8", fontSize: 13 }}>{t("companyDashboard.analytics.noData")}</p>}
       </div>
 
@@ -577,7 +616,7 @@ function Analytics() {
       <div className="cdb-card">
         <h2 style={{ fontSize: 19, marginTop: 0 }}>Department Breakdown</h2>
         {data.department_breakdown && data.department_breakdown.length ? (
-          <table className="cdb-table">
+          <div className="cdb-table-wrap"><table className="cdb-table">
             <thead><tr>
               <th>Department</th>
               <th>Employees</th>
@@ -594,19 +633,20 @@ function Analytics() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : <p style={{ color: "#94a3b8", fontSize: 13 }}>{t("companyDashboard.analytics.noData")}</p>}
       </div>
     </>
   );
 }
 
-function Overview({ company, setCompany }) {
+function Overview({ company, setCompany, isSuperAdmin }) {
   const { t } = useTranslation();
+  const { role } = useAuth();
   return (
     <div className="cdb-card" style={{ marginTop: 14 }}>
       <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("companyDashboard.overview.heading")}</h2>
-      <table className="cdb-table">
+      <div className="cdb-table-wrap"><table className="cdb-table">
         <tbody>
           <tr><td style={{ color: "var(--wc-muted)", width: 180 }}>{t("companyDashboard.overview.companyName")}</td><td>{company.company_name}</td></tr>
           <tr><td style={{ color: "var(--wc-muted)" }}>{t("companyDashboard.overview.registeredEmail")}</td><td>{company.registered_email}</td></tr>
@@ -619,29 +659,32 @@ function Overview({ company, setCompany }) {
               <td style={{ fontFamily: "monospace", fontWeight: 700 }}>{company.invite_code}</td></tr>
           )}
         </tbody>
-      </table>
+      </table></div>
       {company.invite_code && <InviteLink code={company.invite_code} />}
-      <BookingModeToggle company={company} setCompany={setCompany} />
+      <BookingModeToggle company={company} setCompany={setCompany} canEdit={isSuperAdmin} />
+      {role === "company_super_admin" && (
       <div style={{ marginTop: 20 }}>
         <TwoFactorSettings apiBase="/company/2fa" token={localStorage.getItem("wc4a_token")}
           enabled={!!company.totp_enabled} onChanged={() => setCompany(c => ({ ...c, totp_enabled: !c.totp_enabled }))} />
       </div>
+      )}
     </div>
   );
 }
 
-function BookingModeToggle({ company, setCompany }) {
+function BookingModeToggle({ company, setCompany, canEdit }) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const enabled = !!company.employee_self_booking_enabled;
 
   const toggle = async () => {
+    if (!canEdit) return;
     const next = !enabled;
     setSaving(true);
     try {
-      const res = await fetch(`${API}/company/booking-mode`, {
+      const res = await companyFetch(`${API}/company/booking-mode`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", ...authHeader() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ employee_self_booking_enabled: next }),
       });
       const json = await res.json();
@@ -666,7 +709,7 @@ function BookingModeToggle({ company, setCompany }) {
               : t("companyDashboard.bookingMode.disabledDesc")}
           </p>
         </div>
-        <button onClick={toggle} disabled={saving}
+        <button onClick={toggle} disabled={saving || !canEdit}
           style={{
             width: 52, height: 28, borderRadius: 20, border: "none", cursor: saving ? "default" : "pointer",
             background: enabled ? "var(--wc-green)" : "#cbd5e1", position: "relative", flexShrink: 0,
@@ -735,7 +778,7 @@ function CompanyAppointments({ company }) {
       if (status && status !== "all") params.set("status", status);
       params.set("page", String(p));
       params.set("page_size", String(PAGE_SIZE));
-      const res = await fetch(`${API}/company/appointments?${params}`, { headers: authHeader() });
+      const res = await companyFetch(`${API}/company/appointments?${params}`);
       const json = await res.json();
       if (res.ok) { setAppointments(json.appointments || []); setTotal(json.total || 0); }
     } catch {} finally { setLoading(false); }
@@ -775,7 +818,7 @@ function CompanyAppointments({ company }) {
         ))}
       </div>
       {loading ? <p style={{ marginTop: 14 }}>{t("companyDashboard.employees.loading")}</p> : (
-        <table className="cdb-table" style={{ marginTop: 14 }}>
+        <div className="cdb-table-wrap"><table className="cdb-table" style={{ marginTop: 14 }}>
           <thead><tr>
             <th>{t("companyDashboard.appointments.thPatient")}</th>
             <th>{t("companyDashboard.appointments.thDoctor")}</th>
@@ -807,7 +850,7 @@ function CompanyAppointments({ company }) {
               {filter !== "all" ? t("companyDashboard.appointments.noneFiltered", { status: statusLabel(filter) }) : t("companyDashboard.appointments.none")}
             </td></tr>}
           </tbody>
-        </table>
+        </table></div>
       )}
       {total > PAGE_SIZE && (
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginTop: 16 }}>
@@ -844,7 +887,6 @@ function HRBookAppointmentModal({ onClose, onBooked }) {
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [employees, setEmployees] = useState([]);
   const [employeeId, setEmployeeId] = useState("");
-  const [selectedEmployeeLabel, setSelectedEmployeeLabel] = useState("");
   const [dependants, setDependants] = useState([]);
   const [dependantId, setDependantId] = useState(""); // "" = book for the employee themselves
   const [doctorSearch, setDoctorSearch] = useState("");
@@ -870,7 +912,7 @@ function HRBookAppointmentModal({ onClose, onBooked }) {
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`${API}/company/employees?search=${encodeURIComponent(employeeSearch)}&page_size=10`, { headers: authHeader() });
+        const res = await companyFetch(`${API}/company/employees?search=${encodeURIComponent(employeeSearch)}&page_size=10`);
         const json = await res.json();
         setEmployees(json.employees || []);
       } catch {}
@@ -883,7 +925,7 @@ function HRBookAppointmentModal({ onClose, onBooked }) {
     if (!employeeId) { setDependants([]); return; }
     (async () => {
       try {
-        const res = await fetch(`${API}/company/dependants?employee_id=${employeeId}&status=approved`, { headers: authHeader() });
+        const res = await companyFetch(`${API}/company/dependants?employee_id=${employeeId}&status=approved`);
         const json = await res.json();
         setDependants(json.dependants || []);
       } catch { setDependants([]); }
@@ -943,9 +985,9 @@ function HRBookAppointmentModal({ onClose, onBooked }) {
     }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/company/book-appointment`, {
+      const res = await companyFetch(`${API}/company/book-appointment`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeader() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           employee_id: employeeId, dependant_id: dependantId || null, doctor_id: doctorId,
           appointment_type: apptType, appointment_date: bookDate, appointment_time: bookTime,
@@ -983,11 +1025,11 @@ function HRBookAppointmentModal({ onClose, onBooked }) {
 
         <label style={{ fontSize: 12.5, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>{t("companyDashboard.bookModal.employeeLabel")}</label>
         <input className="cdb-inp" style={{ width: "100%", marginBottom: 6 }} placeholder={t("companyDashboard.bookModal.selectEmployee")}
-          value={employeeSearch} onChange={(e) => { setEmployeeSearch(e.target.value); setEmployeeId(""); setSelectedEmployeeLabel(""); }} />
+          value={employeeSearch} onChange={(e) => { setEmployeeSearch(e.target.value); setEmployeeId(""); }} />
         {employees.length > 0 && !employeeId && (
           <div style={{ border: "1px solid var(--wc-border)", borderRadius: 8, marginBottom: 12, maxHeight: 140, overflowY: "auto" }}>
             {employees.map((e) => (
-              <button key={e.id} onClick={() => { setEmployeeId(e.id); setSelectedEmployeeLabel(`${e.full_name} (${e.patient_id})`); setEmployeeSearch(`${e.full_name} (${e.patient_id})`); }}
+              <button key={e.id} onClick={() => { setEmployeeId(e.id); setEmployeeSearch(`${e.full_name} (${e.patient_id})`); }}
                 style={{ display: "block", width: "100%", textAlign: "left", padding: "8px 10px", border: "none",
                   background: "#fff", cursor: "pointer", fontSize: 13, borderBottom: "1px solid #f1f5f9" }}>
                 {e.full_name} ({e.patient_id})
@@ -1155,10 +1197,14 @@ function Employees() {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ full_name: "", email: "", mobile: "", department: "" });
-  const [viewingEmployee, setViewingEmployee] = useState(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");        // typed value
   const [searchTerm, setSearchTerm] = useState(""); // committed value actually sent to the backend
+  const [department, setDepartment] = useState("");
+  const [departments, setDepartments] = useState([]);
+  const [hasUnassigned, setHasUnassigned] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deactivatingId, setDeactivatingId] = useState(null);
   const PAGE_SIZE = 25; // matches the backend default in list_employees
   // Fixed (Aug 2026 — "in employee add side need excel import"): the
   // backend already had a robust bulk-add endpoint (POST /company/
@@ -1180,41 +1226,88 @@ function Employees() {
   // and no UI to change pages at all. Any company with more than 25
   // employees had every employee past #25 permanently unreachable in
   // this table, with no error or indication anything was missing.
-  const load = async (p = page, s = searchTerm) => {
+  const load = async (p = page, s = searchTerm, d = department) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ page: p, page_size: PAGE_SIZE });
       if (s.trim()) qs.set("search", s.trim());
-      const res = await fetch(`${API}/company/employees?${qs}`, { headers: authHeader() });
+      if (d) qs.set("department", d);
+      const res = await companyFetch(`${API}/company/employees?${qs}`);
       const json = await res.json();
       if (res.ok) { setEmployees(json.employees); setTotal(json.total); }
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { load(1, ""); }, []);
+  const loadDepartments = async () => {
+    try {
+      const res = await companyFetch(`${API}/company/employees/departments`);
+      const json = await res.json();
+      if (res.ok) {
+        setDepartments(json.departments || []);
+        setHasUnassigned(!!json.has_unassigned);
+      }
+    } catch { /* filter still works with All */ }
+  };
+
+  useEffect(() => { load(1, "", ""); loadDepartments(); }, []);
 
   const runSearch = (e) => {
     e.preventDefault();
-    setSearchTerm(search); setPage(1); load(1, search);
+    setSearchTerm(search); setPage(1); load(1, search, department);
   };
   const clearSearch = () => {
-    setSearch(""); setSearchTerm(""); setPage(1); load(1, "");
+    setSearch(""); setSearchTerm(""); setPage(1); load(1, "", department);
+  };
+  const changeDepartment = (value) => {
+    setDepartment(value); setPage(1); load(1, searchTerm, value);
+  };
+
+  const exportRoster = async () => {
+    setExporting(true);
+    try {
+      const qs = new URLSearchParams();
+      if (searchTerm.trim()) qs.set("search", searchTerm.trim());
+      if (department) qs.set("department", department);
+      const res = await companyFetch(`${API}/company/employees/export?${qs}`);
+      if (!res.ok) throw new Error("export failed");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "employee_roster.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch { showToast("Couldn't export the employee roster.", "error"); }
+    finally { setExporting(false); }
+  };
+
+  const deactivateEmployee = async (emp) => {
+    if (!window.confirm(`Deactivate ${emp.full_name}? They will lose company sponsorship and cannot book new sponsored visits.`)) return;
+    setDeactivatingId(emp.id);
+    try {
+      const res = await companyFetch(`${API}/company/employees/${emp.id}/deactivate`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { showToast(json.detail || "Couldn't deactivate that employee.", "error"); return; }
+      showToast(`${emp.full_name} was removed from the roster.`, "success");
+      load(page, searchTerm, department);
+      loadDepartments();
+    } catch { showToast(t("companyDashboard.networkError"), "error"); }
+    finally { setDeactivatingId(null); }
   };
 
   const addEmployee = async (e) => {
     e.preventDefault();
     setAdding(true);
     try {
-      const res = await fetch(`${API}/company/employees`, {
+      const res = await companyFetch(`${API}/company/employees`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeader() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
       const json = await res.json();
       if (!res.ok) { showToast(json.detail || t("companyDashboard.employees.addFailed"), "error"); return; }
       showToast(t("companyDashboard.employees.addedMsg", { id: json.patient_id }), "success");
       setForm({ full_name: "", email: "", mobile: "", department: "" });
-      setPage(1); load(1); // new employee sorts to the top — jump back to page 1 so it's visible
+      setPage(1); load(1, searchTerm, department); loadDepartments();
     } catch { showToast(t("companyDashboard.networkError"), "error"); }
     finally { setAdding(false); }
   };
@@ -1290,15 +1383,15 @@ function Employees() {
       // in routes/company.py), so 300 employees in one call is no
       // different from 3, and this avoids re-implementing that
       // batching/chunking logic on the frontend for no benefit.
-      const res = await fetch(`${API}/company/employees/bulk`, {
+      const res = await companyFetch(`${API}/company/employees/bulk`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeader() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ employees }),
       });
       const json = await res.json();
       if (!res.ok) { showToast(json.detail || "Import failed.", "error"); return; }
       setImportResult(json);
-      if (json.succeeded > 0) { setPage(1); load(1); }
+      if (json.succeeded > 0) { setPage(1); load(1, searchTerm, department); loadDepartments(); }
       showToast(`Imported ${json.succeeded} of ${json.total} employees.`, json.failed > 0 ? "warning" : "success");
     } catch { showToast(t("companyDashboard.networkError"), "error"); }
     finally { setImporting(false); }
@@ -1311,7 +1404,7 @@ function Employees() {
         <p style={{ fontSize: 13, color: "var(--wc-muted)", marginTop: "-6px" }}>
           {t("companyDashboard.employees.addSubtext")}
         </p>
-        <form onSubmit={addEmployee} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+        <form onSubmit={addEmployee} className="cdb-form-grid">
           <div>
             <label style={{ fontSize: 12, color: "var(--wc-muted)", display: "block", marginBottom: 4 }}>{t("companyDashboard.employees.fullName")}</label>
             <input className="cdb-inp" required value={form.full_name}
@@ -1381,11 +1474,23 @@ function Employees() {
       </div>
 
       <div className="cdb-card">
-        <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("companyDashboard.employees.listHeading", { count: total })}</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <h2 style={{ fontSize: 19, marginTop: 0 }}>{t("companyDashboard.employees.listHeading", { count: total })}</h2>
+          <button type="button" className="cdb-btn outline" style={{ padding: "7px 14px", fontSize: 12.5 }}
+            disabled={exporting} onClick={exportRoster}>
+            {exporting ? "Exporting…" : "Export CSV"}
+          </button>
+        </div>
         <form onSubmit={runSearch} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          <input className="cdb-inp" style={{ minWidth: 220, flex: "1 1 220px" }}
+          <input className="cdb-inp" style={{ minWidth: 0, flex: "1 1 180px" }}
             placeholder="Search by Employee ID, name, email, or mobile"
             value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="cdb-inp" style={{ minWidth: 0, flex: "1 1 160px" }}
+            value={department} onChange={(e) => changeDepartment(e.target.value)} disabled={loading}>
+            <option value="">All departments</option>
+            {hasUnassigned && <option value="unassigned">Unassigned</option>}
+            {departments.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
           <button className="cdb-btn" type="submit" style={{ flexShrink: 0 }} disabled={loading}>Search</button>
           {searchTerm && (
             <button type="button" className="cdb-btn outline" style={{ flexShrink: 0 }}
@@ -1400,7 +1505,7 @@ function Employees() {
           </p>
         )}
         {loading ? <p>{t("companyDashboard.employees.loading")}</p> : (
-          <table className="cdb-table">
+          <div className="cdb-table-wrap"><table className="cdb-table">
             <thead><tr>
               <th>{t("companyDashboard.employees.thPatientId")}</th>
               <th>{t("companyDashboard.employees.thName")}</th>
@@ -1408,7 +1513,7 @@ function Employees() {
               <th>{t("companyDashboard.employees.thMobile")}</th>
               <th>Department</th>
               <th>{t("companyDashboard.employees.thAddedBy")}</th>
-              <th>{t("companyDashboard.employees.thHealthRecords")}</th>
+              <th>Actions</th>
             </tr></thead>
             <tbody>
               {employees.map((emp) => (
@@ -1420,173 +1525,32 @@ function Employees() {
                   <td>{emp.department || "—"}</td>
                   <td>{emp.added_by_company ? t("companyDashboard.employees.addedByHr") : t("companyDashboard.employees.addedBySelf")}</td>
                   <td>
-                    {emp.hr_health_consent_at ? (
-                      <button className="cdb-btn outline" style={{ padding: "5px 10px", fontSize: 12 }}
-                        onClick={() => setViewingEmployee(emp)}>{t("companyDashboard.employees.view")}</button>
-                    ) : (
-                      <span style={{ color: "#94a3b8", fontSize: 12.5 }}>{t("companyDashboard.employees.notConsented")}</span>
-                    )}
+                    <button type="button" className="cdb-btn outline" style={{ padding: "5px 10px", fontSize: 12 }}
+                      disabled={deactivatingId === emp.id} onClick={() => deactivateEmployee(emp)}>
+                      {deactivatingId === emp.id ? "Removing…" : "Deactivate"}
+                    </button>
                   </td>
                 </tr>
               ))}
-              {!employees.length && <tr><td colSpan={6} style={{ textAlign: "center", color: "#94a3b8" }}>{t("companyDashboard.employees.none")}</td></tr>}
+              {!employees.length && <tr><td colSpan={7} style={{ textAlign: "center", color: "#94a3b8" }}>{t("companyDashboard.employees.none")}</td></tr>}
             </tbody>
-          </table>
+          </table></div>
         )}
         {total > PAGE_SIZE && (
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginTop: 16 }}>
             <button className="cdb-btn outline" disabled={page <= 1 || loading}
               style={{ padding: "6px 14px", fontSize: 12.5, opacity: page <= 1 || loading ? 0.5 : 1 }}
-              onClick={() => { const p = page - 1; setPage(p); load(p); }}>← {t("companyDashboard.employees.prev","Prev")}</button>
+              onClick={() => { const p = page - 1; setPage(p); load(p, searchTerm, department); }}>← {t("companyDashboard.employees.prev","Prev")}</button>
             <span style={{ fontSize: 12.5, color: "var(--wc-muted)" }}>
               {t("companyDashboard.employees.pageOf","Page {{page}} of {{total}}",{page, total: Math.max(1, Math.ceil(total/PAGE_SIZE))})}
             </span>
             <button className="cdb-btn outline" disabled={page >= Math.ceil(total/PAGE_SIZE) || loading}
               style={{ padding: "6px 14px", fontSize: 12.5, opacity: page >= Math.ceil(total/PAGE_SIZE) || loading ? 0.5 : 1 }}
-              onClick={() => { const p = page + 1; setPage(p); load(p); }}>{t("companyDashboard.employees.next","Next")} →</button>
+              onClick={() => { const p = page + 1; setPage(p); load(p, searchTerm, department); }}>{t("companyDashboard.employees.next","Next")} →</button>
           </div>
         )}
       </div>
-      {viewingEmployee && (
-        <EmployeeHealthRecordsModal employee={viewingEmployee} onClose={() => setViewingEmployee(null)} />
-      )}
     </>
   );
 
-}
-
-function EmployeeHealthRecordsModal({ employee, onClose }) {
-  const { t } = useTranslation();
-  const [profile, setProfile] = useState(null);
-  const [documents, setDocuments] = useState(null);
-  const [history, setHistory] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const [profileRes, docsRes, historyRes] = await Promise.all([
-          fetch(`${API}/company/employees/${employee.id}/health-profile`, { headers: authHeader() }),
-          fetch(`${API}/company/employees/${employee.id}/documents`, { headers: authHeader() }),
-          fetch(`${API}/company/employees/${employee.id}/appointment-history`, { headers: authHeader() }),
-        ]);
-        if (profileRes.ok) setProfile(await profileRes.json());
-        if (docsRes.ok) setDocuments((await docsRes.json()).documents);
-        if (historyRes.ok) setHistory((await historyRes.json()).history);
-      } catch { showToast(t("companyDashboard.healthRecordsModal.loadFailed"), "error"); }
-      finally { setLoading(false); }
-    })();
-  }, [employee.id]);
-
-  return (
-    <div style={{
-      position: "fixed", inset: 0, background: "rgba(18,59,74,.5)", zIndex: 100,
-      display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
-    }} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="cdb-card" style={{ maxWidth: 640, width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <h2 style={{ fontSize: 18, margin: 0 }}>{t("companyDashboard.healthRecordsModal.heading", { name: employee.full_name })}</h2>
-          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "var(--wc-muted)" }}>×</button>
-        </div>
-        <p style={{ fontSize: 12, color: "#94a3b8", marginTop: -8, marginBottom: 16 }}>
-          {t("companyDashboard.healthRecordsModal.complianceNote")}
-        </p>
-        {loading ? <p>{t("companyDashboard.employees.loading")}</p> : (
-          <>
-            <h3 style={{ fontSize: 15 }}>{t("companyDashboard.healthRecordsModal.healthProfile")}</h3>
-            {profile?.exists === false ? (
-              <p style={{ color: "#94a3b8", fontSize: 13 }}>{t("companyDashboard.healthRecordsModal.noProfile")}</p>
-            ) : (
-              <table className="cdb-table" style={{ marginBottom: 20 }}>
-                <tbody>
-                  <tr><td style={{ color: "var(--wc-muted)", width: 160 }}>{t("companyDashboard.healthRecordsModal.allergies")}</td><td>{profile?.allergies || "—"}</td></tr>
-                  <tr><td style={{ color: "var(--wc-muted)" }}>{t("companyDashboard.healthRecordsModal.chronicConditions")}</td><td>{profile?.chronic_conditions || "—"}</td></tr>
-                  <tr><td style={{ color: "var(--wc-muted)" }}>{t("companyDashboard.healthRecordsModal.currentMedications")}</td><td>{profile?.current_medications || "—"}</td></tr>
-                  <tr><td style={{ color: "var(--wc-muted)" }}>{t("companyDashboard.healthRecordsModal.pastSurgeries")}</td><td>{profile?.past_surgeries || "—"}</td></tr>
-                </tbody>
-              </table>
-            )}
-            <h3 style={{ fontSize: 15 }}>{t("companyDashboard.healthRecordsModal.documents")}</h3>
-            {documents?.length ? (
-              <table className="cdb-table">
-                <thead><tr>
-                  <th>{t("companyDashboard.healthRecordsModal.thFile")}</th>
-                  <th>{t("companyDashboard.healthRecordsModal.thType")}</th>
-                  <th>{t("companyDashboard.healthRecordsModal.thUploaded")}</th>
-                </tr></thead>
-                <tbody>
-                  {documents.map((d) => (
-                    <tr key={d.id}>
-                      <td>{d.file_name}</td>
-                      <td>{d.document_type}</td>
-                      <td>{new Date(d.uploaded_at).toLocaleDateString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p style={{ color: "#94a3b8", fontSize: 13 }}>{t("companyDashboard.healthRecordsModal.noDocuments")}</p>
-            )}
-
-            <h3 style={{ fontSize: 15, marginTop: 20 }}>Appointment History</h3>
-            {history?.length ? history.map((h) => (
-              <div key={h.id} style={{ background: "var(--wc-warm-white)", border: "1px solid var(--wc-border)",
-                borderRadius: 10, padding: "12px 14px", marginBottom: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 6 }}>
-                  <div>
-                    <span style={{ fontWeight: 700, fontSize: 13.5, color: "var(--wc-navy)" }}>
-                      {h.doctors?.full_name ? `Dr. ${h.doctors.full_name}` : "—"}
-                    </span>
-                    {h.doctors?.specialization && (
-                      <span style={{ fontSize: 12, color: "var(--wc-muted)" }}> · {h.doctors.specialization}</span>
-                    )}
-                    <div style={{ fontSize: 12, color: "var(--wc-muted)", marginTop: 2 }}>
-                      {h.appointment_date ? new Date(h.appointment_date).toLocaleDateString("en-IN") : "—"}
-                      {h.appointment_time ? ` · ${h.appointment_time}` : ""}
-                      {h.appointment_type ? ` · ${h.appointment_type}` : ""}
-                    </div>
-                  </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 20,
-                    color: h.status === "completed" ? "var(--wc-green)" : h.status === "cancelled" ? "#991b1b" : "var(--wc-teal)",
-                    background: h.status === "completed" ? "var(--wc-sage)" : h.status === "cancelled" ? "#fef2f2" : "#eff8ff" }}>
-                    {h.status}
-                  </span>
-                </div>
-                {h.symptoms && (
-                  <p style={{ fontSize: 12.5, color: "#374151", margin: "8px 0 0" }}>
-                    <strong>Symptoms:</strong> {h.symptoms}
-                  </p>
-                )}
-                {h.prescription && (
-                  <p style={{ fontSize: 12.5, color: "#374151", margin: "6px 0 0" }}>
-                    <strong>Prescription:</strong> {h.prescription}
-                  </p>
-                )}
-                {h.prescription_items?.length > 0 && (
-                  <div style={{ marginTop: 6 }}>
-                    {h.prescription_items.map((m, i) => (
-                      <div key={i} style={{ fontSize: 12, color: "#1e293b", marginBottom: 3,
-                        paddingLeft: 8, borderLeft: "2px solid #86efac" }}>
-                        <strong>{m.medicine_name}</strong>
-                        {m.dosage ? ` · ${m.dosage}` : ""}
-                        {m.frequency ? ` · ${m.frequency}` : ""}
-                        {m.duration ? ` · ${m.duration}` : ""}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {h.doctor_notes && (
-                  <p style={{ fontSize: 12, color: "var(--wc-muted)", fontStyle: "italic", margin: "6px 0 0" }}>
-                    Doctor notes: {h.doctor_notes}
-                  </p>
-                )}
-              </div>
-            )) : (
-              <p style={{ color: "#94a3b8", fontSize: 13 }}>No appointment history found for this employee.</p>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
 }

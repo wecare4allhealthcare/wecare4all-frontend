@@ -51,6 +51,7 @@ export default function CompanyLogin() {
   const finishLogin = (json, role) => {
     const name = json.company?.company_name || json.staff?.full_name || "";
     const uid = json.company?.id || json.staff?.id;
+    localStorage.setItem("wc4a_login_portal", "company");
     login({ id: uid, name, email, role }, json.access_token);
 
     if (json.must_change_password) {
@@ -144,7 +145,7 @@ export default function CompanyLogin() {
         </p>
         <div style={{display:"flex",flexDirection:"column",gap:"10px"}}>
           {[
-            ["👥","Employee Management","Add, remove, and track your team's coverage"],
+            ["👥","Employee Management","Add, deactivate, and track your team's coverage"],
             ["📊","Usage Analytics","See engagement and utilization at a glance"],
             ["🩺","Doctor Access","Give employees direct access to verified specialists"],
           ].map(([icon,title,sub]) => (

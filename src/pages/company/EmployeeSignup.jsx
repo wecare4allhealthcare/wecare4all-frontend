@@ -58,6 +58,10 @@ export default function EmployeeSignup() {
       showToast("Please fill in all required fields.", "error");
       return;
     }
+    if (form.password.length < 8) {
+      showToast("Password must be at least 8 characters.", "error");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${API}/company/employee-signup`, {
@@ -74,7 +78,8 @@ export default function EmployeeSignup() {
       const json = await res.json();
       if (!res.ok) { showToast(json.detail || "Sign up failed. Check your invite code.", "error"); return; }
 
-      login({ id: json.patient_id, name: form.full_name, email: form.email, role: "patient" }, json.access_token);
+      localStorage.setItem("wc4a_login_portal", "employee");
+      login({ id: json.id || json.patient_id, name: form.full_name, email: form.email, role: "patient" }, json.access_token);
       showToast(json.message || "Welcome!", "success");
       navigate("/patient/dashboard");
     } catch { showToast("Couldn't reach the server. Please try again.", "error"); }

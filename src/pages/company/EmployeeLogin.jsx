@@ -59,6 +59,7 @@ export default function EmployeeLogin() {
       const json = await res.json();
       if (!res.ok) { showToast(json.detail || "Invalid Patient ID or password.", "error"); return; }
 
+      localStorage.setItem("wc4a_login_portal", "employee");
       login({ id: json.user.id, name: json.user.name, email: json.user.email, role: "patient" }, json.access_token);
 
       if (json.must_change_password) {

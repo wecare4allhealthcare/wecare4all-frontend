@@ -2,11 +2,8 @@
  * CorporateWellness.jsx — Public info page + enquiry form for employers
  * looking to set up a corporate wellness programme for their staff.
  *
- * No dedicated backend table for this yet — the enquiry form reuses the
- * existing /auth/contact endpoint (same one Contact.jsx uses), tagging
- * the submission with subject "Corporate Wellness" so it lands in the
- * admin's existing contact_submissions inbox rather than needing a new
- * table + admin screen for what is, for now, a low-volume B2B enquiry.
+ * The enquiry form posts to /company/enquiry so approved companies can
+ * be invited to complete signup.
  */
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";

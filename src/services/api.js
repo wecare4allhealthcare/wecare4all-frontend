@@ -20,12 +20,15 @@ api.interceptors.response.use(r => r, err => {
     localStorage.removeItem("wc4a_user");
     if (!window.location.pathname.includes("/login")) {
       const path = window.location.pathname;
+      const portal = localStorage.getItem("wc4a_login_portal");
       const staff =
         path.startsWith("/doctor") ? "doctor" :
         path.startsWith("/physiotherapist") ? "physiotherapist" :
         path.startsWith("/admin") ? "admin" :
         path.startsWith("/hospital/") ? "hospital" :
         path.startsWith("/lab") ? "lab" :
+        path.startsWith("/company") ? "company" :
+        portal === "employee" || portal === "company" ? portal :
         null;
       const params = new URLSearchParams();
       if (staff) params.set("staff", staff);

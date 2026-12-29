@@ -58,6 +58,13 @@ export default function ChangePassword() {
         body: JSON.stringify(hasPassword ? { current_password: current, new_password: password } : { new_password: password }),
       });
       const json = await res.json();
+      if (res.status === 401) {
+        localStorage.removeItem("wc4a_token");
+        localStorage.removeItem("wc4a_user");
+        const staff = isStaff ? "company" : "employee";
+        window.location.href = `/login?staff=${staff}&redirect=/company/change-password`;
+        return;
+      }
       if (!res.ok) { showToast(json.detail || "Couldn't update password.", "error"); return; }
       showToast("Password updated. Welcome!", "success");
       navigate(isStaff ? "/company/dashboard" : "/patient/dashboard");
