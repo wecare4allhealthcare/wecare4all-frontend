@@ -85,6 +85,9 @@ export default function SEO({
   // any interaction that caused a re-render (e.g. expanding an FAQ
   // accordion item) silently snapped the page back to the top.
   useEffect(() => {
+    // Hash links (e.g. /home-healthcare#nursing-care) scroll themselves
+    // to the matching section; snapping to the top would undo that.
+    if (window.location.hash) return;
     window.scrollTo(0, 0);
   }, []);
 

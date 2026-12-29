@@ -36,8 +36,8 @@
           "desc": "Expert medical advice and guidance"
         },
         "rehab": {
-          "title": "Home & Rehab Care",
-          "desc": "Recovery and care at your convenience"
+          "title": "Home Healthcare",
+          "desc": "Nursing, physiotherapy and diagnostics at home"
         },
         "programs": {
           "title": "Hospitals & Programs",
@@ -77,6 +77,14 @@
           "title": "Physiotherapy",
           "desc": "Certified & Experienced physios"
         },
+        "nursingCare": {
+          "title": "Nursing Care",
+          "desc": "Nursing, attendant, geriatric and post-surgical care"
+        },
+        "homeDiagnostics": {
+          "title": "Diagnostics",
+          "desc": "Lab tests, ECG, X-ray and diagnostics at home"
+        },
         "homeCare": {
           "title": "Home Healthcare",
           "desc": "Nursing, attendant, geriatric and post-surgical care"
@@ -100,6 +108,10 @@
         "corporate": {
           "title": "Corporates & Manufacturing Industries",
           "desc": "Healthcare for your team"
+        },
+        "communityHealth": {
+          "title": "Community Health Centre",
+          "desc": "Preventive screenings, OHC & community health programs"
         },
         "hospitalConsultancy": {
           "title": "Hospital Consultancy",
@@ -948,6 +960,26 @@
         "🏠 Doorstep Visits",
         "📞 Immediate Help",
         "⚡ 2-Hour Confirmation"
+      ],
+      "highlights": [
+        {
+          "id": "nursing-care",
+          "icon": "👩‍⚕️",
+          "title": "Nursing Care & Attendant Care",
+          "desc": "Nursing, attendant, geriatric and post-surgical care at home"
+        },
+        {
+          "id": "physiotherapy",
+          "icon": "🏃",
+          "title": "Physiotherapy Home Visit",
+          "desc": "Certified and experienced physiotherapists at your doorstep"
+        },
+        {
+          "id": "diagnostics",
+          "icon": "🧪",
+          "title": "Diagnostics / Home Lab Tests",
+          "desc": "Lab tests, ECG, X-ray and diagnostics at home"
+        }
       ]
     },
     "overview": {
@@ -978,6 +1010,12 @@
     },
     "availableServices": "Available Services",
     "clickToBook": "Click any service to book a home visit",
+    "nursingCareSection": "Nursing Care & Attendant Care",
+    "diagnosticsSection": "Diagnostics / Home Lab Tests",
+    "otherServicesSection": "Other Home Services",
+    "showAllServices": "Show all services",
+    "filteredNursing": "Showing nursing and attendant care services.",
+    "filteredDiagnostics": "Showing diagnostics and home lab services.",
     "loadingServices": "Loading services…",
     "comingSoonTitle": "No bookable services are listed right now",
     "comingSoonCall": "Call {{phone}} and our team will arrange a home visit for you.",

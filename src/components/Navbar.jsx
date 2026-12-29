@@ -54,16 +54,16 @@ const MEGA_MENUS = {
         { id:"consultancy",   to:"/healthcare-consultancy", icon:"compass" },
       ]},
       { id:"rehab", icon:"home", links:[
-        { id:"physio",   to:"/physiotherapists",   icon:"activity" },
-        { id:"homeCare", to:"/home-healthcare",    icon:"home" },
-        { id:"services", to:"/healthcare-provider", icon:"flask" },
+        { id:"physio",           to:"/physiotherapists",              icon:"activity" },
+        { id:"nursingCare",      to:"/home-healthcare#nursing-care",  icon:"user" },
+        { id:"homeDiagnostics",  to:"/home-healthcare#diagnostics",   icon:"flask" },
       ]},
       { id:"programs", icon:"building", links:[
-        { id:"hospitals",     to:"/our-hospitals",          icon:"building" },
-        { id:"carePlus",      to:"/care-plus",              icon:"heart" },
-        { id:"international", to:"/international-patients", icon:"globe" },
-        // Kept on the seeker side: employees are the beneficiaries.
-        { id:"corporate",     to:"/corporate-wellness",     icon:"briefcase" },
+        { id:"hospitals",         to:"/partner-hospitals",                         icon:"building" },
+        { id:"corporate",         to:"/corporate-plans",                           icon:"briefcase" },
+        { id:"communityHealth",   to:"/healthcare-consultancy#community-health",   icon:"heart" },
+        { id:"carePlus",          to:"/care-plus",                                 icon:"heart" },
+        { id:"international",     to:"/international-patients",                    icon:"globe" },
       ]},
     ],
   },
@@ -96,7 +96,27 @@ const MEGA_MENUS = {
   },
 };
 
-const matchesPath = (to, pathname) => pathname === to || pathname.startsWith(`${to}/`);
+const pathOf = (to) => String(to || "").split("#")[0].split("?")[0];
+const hashOf = (to) => {
+  const i = String(to || "").indexOf("#");
+  return i >= 0 ? String(to).slice(i) : "";
+};
+// Friendly aliases used in the mega menu; the live pages keep their canonical routes.
+const PATH_ALIASES = {
+  "/partner-hospitals": "/our-hospitals",
+  "/corporate-plans": "/corporate-wellness",
+};
+const matchesPath = (to, pathname) => {
+  const clean = pathOf(to);
+  const canonical = PATH_ALIASES[clean] || clean;
+  return pathname === clean || pathname === canonical
+    || pathname.startsWith(`${clean}/`) || pathname.startsWith(`${canonical}/`);
+};
+const matchesLink = (to, pathname, hash = "") => {
+  if (!matchesPath(to, pathname)) return false;
+  const frag = hashOf(to);
+  return frag ? hash === frag : true;
+};
 const menuIsActive = (menu, pathname) =>
   (menu.activePaths || menu.categories.flatMap(c => c.links.map(l => l.to)))
     .some(to => matchesPath(to, pathname));
@@ -180,8 +200,8 @@ const LANGS = [
   { code:"ta", label:"தமிழ்", flag:"🇮🇳" },
 ];
 
-function MegaLink({ link, pathname, onNavigate, mobile, t }) {
-  const current = matchesPath(link.to, pathname);
+function MegaLink({ link, pathname, hash, onNavigate, mobile, t }) {
+  const current = matchesLink(link.to, pathname, hash);
   return (
     <Link to={link.to} onClick={onNavigate} className={mobile ? "ma-link" : "mm-link"}
       aria-current={current ? "page" : undefined}>
@@ -196,7 +216,7 @@ function MegaLink({ link, pathname, onNavigate, mobile, t }) {
   );
 }
 
-function MegaPanel({ id, menu, open, pathname, onNavigate, onEnter, onLeave, t }) {
+function MegaPanel({ id, menu, open, pathname, hash, onNavigate, onEnter, onLeave, t }) {
   const [tab, setTab] = useState(() => activeCategory(menu, pathname));
   useEffect(() => { if (open) setTab(activeCategory(menu, pathname)); }, [open, menu, pathname]);
   const category = menu.categories.find(c => c.id === tab) || menu.categories[0];
@@ -234,7 +254,7 @@ function MegaPanel({ id, menu, open, pathname, onNavigate, onEnter, onLeave, t }
           <p className="mm-head">{t(`nav.mega.cats.${category.id}.title`)}</p>
           <div className="mm-grid">
             {category.links.map(l => (
-              <MegaLink key={l.id} link={l} pathname={pathname} onNavigate={onNavigate} t={t} />
+              <MegaLink key={l.id} link={l} pathname={pathname} hash={hash} onNavigate={onNavigate} t={t} />
             ))}
           </div>
           <div className="mm-foot">
@@ -247,7 +267,7 @@ function MegaPanel({ id, menu, open, pathname, onNavigate, onEnter, onLeave, t }
   );
 }
 
-function MobileAccordion({ id, menu, open, onToggle, pathname, onNavigate, t }) {
+function MobileAccordion({ id, menu, open, onToggle, pathname, hash, onNavigate, t }) {
   const [tab, setTab] = useState(() => activeCategory(menu, pathname));
   useEffect(() => { setTab(activeCategory(menu, pathname)); }, [menu, pathname]);
   const active = menuIsActive(menu, pathname);
@@ -284,7 +304,7 @@ function MobileAccordion({ id, menu, open, onToggle, pathname, onNavigate, t }) 
                     <div>
                       <div style={{ padding:6 }}>
                         {c.links.map(l => (
-                          <MegaLink key={l.id} link={l} pathname={pathname} onNavigate={onNavigate} mobile t={t} />
+                          <MegaLink key={l.id} link={l} pathname={pathname} hash={hash} onNavigate={onNavigate} mobile t={t} />
                         ))}
                       </div>
                     </div>
@@ -674,7 +694,7 @@ export default function Navbar() {
         </div>
         {!isMobile && Object.entries(MEGA_MENUS).map(([id, menu]) => (
           <MegaPanel key={id} id={id} menu={menu} open={mega === id} pathname={location.pathname}
-            onNavigate={closeMega} onEnter={keepOpen} onLeave={hoverLeave} t={t} />
+            hash={location.hash} onNavigate={closeMega} onEnter={keepOpen} onLeave={hoverLeave} t={t} />
         ))}
       </nav>
 
@@ -745,7 +765,8 @@ export default function Navbar() {
               {Object.entries(MEGA_MENUS).map(([id, menu]) => (
                 <MobileAccordion key={id} id={id} menu={menu} open={mobileGroup === id}
                   onToggle={() => setMobileGroup(g => g === id ? null : id)}
-                  pathname={location.pathname} onNavigate={() => setMenuOpen(false)} t={t} />
+                  pathname={location.pathname} hash={location.hash}
+                  onNavigate={() => setMenuOpen(false)} t={t} />
               ))}
 
               <div style={{ height:"1px", background:"var(--wc-border)", margin:"14px 16px" }} />

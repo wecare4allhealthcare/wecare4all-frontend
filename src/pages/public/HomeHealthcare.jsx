@@ -8,7 +8,7 @@
 import { DataNotice } from "../../components/DataConsent";
 import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import { RoleModal } from "../../components/RoleModal";
@@ -20,6 +20,7 @@ import ManualUpiPayment from "../../components/ManualUpiPayment";
 import MedicineDeliveryModal, { MedicineSuccessModal, isMedicineService } from "../../components/MedicineDelivery";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
+import { scrollToHashWhenReady } from "../../utils/scrollToHash";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -36,6 +37,16 @@ const G = `
   border-color:#86efac;}
 .svc-card.selected{border-color:var(--wc-green);background:var(--wc-sage);
   box-shadow:0 0 0 3px rgba(91,158,50,.12);}
+.hh-hero-cards{display:grid;grid-template-columns:1fr;gap:12px;margin-top:28px;}
+@media(min-width:720px){.hh-hero-cards{grid-template-columns:repeat(3,1fr);}}
+.hh-hero-card{display:block;width:100%;text-align:left;cursor:pointer;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;padding:16px 16px 14px;color:#fff;font-family:'Inter',sans-serif;
+  transition:background .2s,border-color .2s,transform .2s;}
+.hh-hero-card:hover,.hh-hero-card:focus-visible{background:rgba(255,255,255,.16);
+  border-color:rgba(134,239,172,.7);transform:translateY(-2px);outline:none;}
+.hh-section{scroll-margin-top:88px;}
+.hh-section.hh-highlight{outline:2px solid var(--wc-green);outline-offset:8px;border-radius:12px;}
 .book-inp{width:100%;border:1.5px solid var(--wc-border);border-radius:9px;
   padding:11px 14px;font-family:'Inter',sans-serif;font-size:14px;
   color:#1e293b;background:var(--wc-warm-white);outline:none;transition:all .2s;
@@ -128,6 +139,21 @@ function getIcon(name) {
     if (name.includes(k)) return v;
   }
   return "🏠";
+}
+
+function serviceBucket(svc) {
+  const cat = String(svc.category || "").toLowerCase();
+  const name = String(svc.name || "").toLowerCase();
+  const blob = `${cat} ${name}`;
+  if (cat === "lab" || cat === "diagnostics" || cat === "audiometry"
+      || /(lab|diagnos|ecg|x-?ray|sample|audiometr|blood|urine|health check)/.test(blob)) {
+    return "diagnostics";
+  }
+  if (["nursing", "post-surgery-care", "attendant", "geriatric"].includes(cat)
+      || /(nurs|attendant|geriatric|post-?surg|elder)/.test(blob)) {
+    return "nursing-care";
+  }
+  return "other";
 }
 
 function ServiceCard({ svc, selected, onSelect }) {
@@ -723,15 +749,25 @@ export default function HomeHealthcarePage() {
   // booking it under a doctor/hospital account doesn't make sense.
   const { role } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+  const sectionFilter = location.hash === "#nursing-care" ? "nursing-care"
+    : location.hash === "#diagnostics" ? "diagnostics" : null;
   const isHospitalIntent = role === "patient" &&
     (typeof window !== "undefined" && localStorage.getItem("wc4a_login_portal") === "hospital");
   const isBlocked = role === "doctor" || role === "hospital";
 
   useEffect(() => {
-    window.scrollTo(0,0);
+    if (!location.hash) window.scrollTo(0,0);
     fetchServices();
+    // Fetch once on mount; hash scrolling is handled separately below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!location.hash) return undefined;
+    return scrollToHashWhenReady(location.hash);
+  }, [location.hash, loading, services.length]);
 
   // Resume the payment step after a guest logs in mid-payment (see
   // LoginRequiredModal inside SuccessModal, which sends them to
@@ -840,6 +876,27 @@ export default function HomeHealthcarePage() {
               </span>
             ))}
           </div>
+
+          <div className="hh-hero-cards">
+            {t("homeHealthcarePage.hero.highlights",{returnObjects:true}).map((card) => (
+              <button key={card.id} type="button" className="hh-hero-card"
+                onClick={() => {
+                  if (card.id === "physiotherapy") {
+                    navigate("/physiotherapists");
+                    return;
+                  }
+                  if (location.hash === `#${card.id}`) {
+                    scrollToHashWhenReady(`#${card.id}`);
+                    return;
+                  }
+                  navigate(`/home-healthcare#${card.id}`);
+                }}>
+                <div style={{fontSize:"22px",marginBottom:"8px"}}>{card.icon}</div>
+                <div style={{fontSize:"15px",fontWeight:"700",marginBottom:"4px"}}>{card.title}</div>
+                <div style={{fontSize:"12.5px",lineHeight:"1.55",color:"rgba(255,255,255,.72)"}}>{card.desc}</div>
+              </button>
+            ))}
+          </div>
         </div>
         <svg viewBox="0 0 1440 50" xmlns="http://www.w3.org/2000/svg"
           style={{display:"block",width:"100%",marginBottom:"-2px"}}>
@@ -895,10 +952,27 @@ export default function HomeHealthcarePage() {
               {t("homeHealthcarePage.clickToBook")} Instantly bookable services can be confirmed online within 2 hours.
               Services that need a clinical assessment are coordinated by phone with our care team.
             </p>
+            {sectionFilter && (
+              <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13.5px",
+                color:"var(--wc-teal)",margin:"14px 0 0"}}>
+                {sectionFilter === "nursing-care"
+                  ? t("homeHealthcarePage.filteredNursing")
+                  : t("homeHealthcarePage.filteredDiagnostics")}
+                {" "}
+                <button type="button" onClick={() => navigate("/home-healthcare")}
+                  style={{background:"none",border:"none",padding:0,cursor:"pointer",
+                    fontFamily:"'Inter',sans-serif",fontSize:"13.5px",fontWeight:"700",
+                    color:"var(--wc-green)",textDecoration:"underline"}}>
+                  {t("homeHealthcarePage.showAllServices")}
+                </button>
+              </p>
+            )}
           </div>
 
           {loading ? (
             <div style={{textAlign:"center",padding:"60px 0"}}>
+              <div id="nursing-care" className="hh-section" />
+              <div id="diagnostics" className="hh-section" />
               <div style={{width:"36px",height:"36px",border:"3px solid var(--wc-border)",
                 borderTop:"3px solid var(--wc-green)",borderRadius:"50%",
                 animation:"spin .8s linear infinite",margin:"0 auto 12px"}}/>
@@ -907,6 +981,8 @@ export default function HomeHealthcarePage() {
             </div>
           ) : services.length === 0 ? (
             <div style={{textAlign:"center",padding:"60px 20px"}}>
+              <div id="nursing-care" className="hh-section" />
+              <div id="diagnostics" className="hh-section" />
               <div style={{fontSize:"44px",marginBottom:"14px"}}>🏠</div>
               <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",
                 marginBottom:"8px"}}>{t("homeHealthcarePage.comingSoonTitle")}</h3>
@@ -917,42 +993,49 @@ export default function HomeHealthcarePage() {
             </div>
           ) : (
             (() => {
-              const groups = {};
-              for (const svc of services) {
-                const key = svc.category
-                  ? svc.category.replace(/[-_]/g," ").replace(/\b\w/g, c=>c.toUpperCase())
-                  : t("homeHealthcarePage.generalServices");
-                (groups[key] = groups[key] || []).push(svc);
-              }
-              const groupEntries = Object.entries(groups);
-              // Only one bucket (nothing categorized) — skip headers
-              // entirely and render the original flat grid, so sites
-              // with no categories set up yet look exactly as before.
-              if (groupEntries.length <= 1) {
-                return (
-                  <div className="svc-grid">
-                    {services.map(svc=>(
-                      <ServiceCard key={svc.id} svc={svc}
-                        selected={selected?.id===svc.id} onSelect={handleSelect}/>
-                    ))}
-                  </div>
-                );
-              }
-              return groupEntries.map(([cat, svcs]) => (
-                <div key={cat} style={{marginBottom:"32px"}}>
+              const buckets = { "nursing-care": [], diagnostics: [], other: [] };
+              for (const svc of services) buckets[serviceBucket(svc)].push(svc);
+              const sections = [
+                { id:"nursing-care", title:t("homeHealthcarePage.nursingCareSection"), items:buckets["nursing-care"] },
+                { id:"diagnostics", title:t("homeHealthcarePage.diagnosticsSection"), items:buckets.diagnostics },
+                { id:"other-services", title:t("homeHealthcarePage.otherServicesSection"), items:buckets.other },
+              ].filter((section) => {
+                if (sectionFilter) return section.id === sectionFilter;
+                return section.items.length > 0;
+              });
+              return (
+                <>
+                {!sectionFilter && buckets["nursing-care"].length === 0 && (
+                  <div id="nursing-care" className="hh-section" />
+                )}
+                {!sectionFilter && buckets.diagnostics.length === 0 && (
+                  <div id="diagnostics" className="hh-section" />
+                )}
+                {sections.map((section) => (
+                <div key={section.id} id={section.id}
+                  className={`hh-section${sectionFilter === section.id ? " hh-highlight" : ""}`}
+                  style={{marginBottom:"32px"}}>
                   <h3 style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",fontWeight:"700",
                     color:"var(--wc-green)",letterSpacing:"1.5px",textTransform:"uppercase",
                     borderBottom:"1px solid var(--wc-border)",paddingBottom:"8px",marginBottom:"16px"}}>
-                    {cat}
+                    {section.title}
                   </h3>
-                  <div className="svc-grid">
-                    {svcs.map(svc=>(
-                      <ServiceCard key={svc.id} svc={svc}
-                        selected={selected?.id===svc.id} onSelect={handleSelect}/>
-                    ))}
-                  </div>
+                  {section.items.length === 0 ? (
+                    <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"var(--wc-muted)"}}>
+                      {t("homeHealthcarePage.comingSoonCall",{phone:"+91 90257 86467"})}
+                    </p>
+                  ) : (
+                    <div className="svc-grid">
+                      {section.items.map(svc=>(
+                        <ServiceCard key={svc.id} svc={svc}
+                          selected={selected?.id===svc.id} onSelect={handleSelect}/>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              ));
+                ))}
+                </>
+              );
             })()
           )}
 
