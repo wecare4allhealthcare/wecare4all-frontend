@@ -45,7 +45,7 @@ export default function Refunds({ token }) {
           ...data.map(a => [
             a.patient_name || "", a.doctors?.full_name || "", a.appointment_date || "",
             a.appointment_time || "", a.payment_amount ?? "", a.status || "",
-            a.refund_type === "plan_credit" ? "Family Plan credit" : "Gateway refund",
+            a.refund_type === "plan_credit" ? "Family Plan credit" : a.refund_type === "manual_upi" ? "Manual UPI refund" : "Gateway refund",
           ]),
         ])} disabled={data.length===0}
           style={{padding:"7px 14px",borderRadius:"8px",cursor:data.length===0?"not-allowed":"pointer",
@@ -82,6 +82,8 @@ export default function Refunds({ token }) {
                 <span style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",fontWeight:"700",color:"#b45309"}}>
                   {a.refund_type==="plan_credit"
                     ? t("adminPages.refunds.creditOwed","1 Family Plan credit to return")
+                    : a.refund_type==="manual_upi"
+                    ? <>₹{a.payment_amount} — refund by UPI/NEFT, then mark recorded</>
                     : <>₹{a.payment_amount} {t("adminPages.refunds.owedBack")}</>}
                 </span>
               </div>
@@ -90,6 +92,7 @@ export default function Refunds({ token }) {
               onClick={()=>processRefund(a.id,a.refund_type==="plan_credit")}>
               {processing===a.id?t("adminPages.refunds.processing")
                 :a.refund_type==="plan_credit"?t("adminPages.refunds.returnCredit","Return Credit")
+                :a.refund_type==="manual_upi"?"Record UPI refund"
                 :t("adminPages.refunds.processRefund")}
             </button>
           </div>

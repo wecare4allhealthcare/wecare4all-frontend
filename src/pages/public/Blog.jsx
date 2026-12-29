@@ -24,7 +24,7 @@ const W=({children,s={}})=><div style={{maxWidth:"1200px",margin:"0 auto",paddin
 // posts is showing, and this page has pagination state that would
 // otherwise recreate this object (and re-fire SEO's effect) on every
 // page change.
-const BLOG_DESCRIPTION = "Read health guides on patient care and healthcare decisions, and learn when to see a dermatologist about hair fall treatment, acne, scars or pigmentation concerns.";
+const BLOG_DESCRIPTION = "Patient care guides on hair fall treatment, acne removal, scar removal, best skin whitening searches, pigmentation and cosmetic care, plus when to book an online consultation.";
 
 const BLOG_JSONLD = [
   breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog" }]),

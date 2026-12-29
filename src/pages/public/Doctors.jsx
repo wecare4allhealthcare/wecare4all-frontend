@@ -114,7 +114,7 @@ const G = `
 @media(min-width:800px){.doc-guide-in{grid-template-columns:1fr 1fr;gap:20px;}}
 `;
 
-const DOCTORS_DESCRIPTION = "Find verified doctors in Chennai across gastroenterology, orthopaedics, neurology and dentistry. Book an online consultation with specialists anywhere in India.";
+const DOCTORS_DESCRIPTION = "Find the best doctors in Chennai and ethical specialists in India. Search a gastroenterologist, dentist, neurologist, PCOD doctor, weight loss doctor or dermatologist in Chennai, then book an online consultation.";
 
 const DOCTORS_PAGE_JSONLD = {
   "@type": "MedicalWebPage",

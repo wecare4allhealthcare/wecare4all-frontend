@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ZegoVideoCall from "../../components/ZegoVideoCall";
+import TelemedicineNotice from "../../components/TelemedicineNotice";
 
 const G = `
 .vc{font-family:'Inter',sans-serif;background:var(--wc-navy-deepest);min-height:100vh;color:#fff;}
@@ -23,12 +24,14 @@ export default function VideoCall() {
   const navigate           = useNavigate();
   const storageKey = `wc4a_joined_call_${appointmentId}`;
   const [joined, setJoined] = useState(() => sessionStorage.getItem(storageKey) === "1");
+  const [teleConsent, setTeleConsent] = useState(false);
 
   useEffect(() => {
     document.title = "Video Consultation — We Care 4 'all'";
   }, []);
 
   const join = () => {
+    if (!teleConsent) return;
     sessionStorage.setItem(storageKey, "1");
     setJoined(true);
   };
@@ -74,11 +77,14 @@ export default function VideoCall() {
             ))}
           </div>
 
-          <button onClick={join} style={{
+          <TelemedicineNotice consented={teleConsent} onConsentChange={setTeleConsent} />
+
+          <button onClick={join} disabled={!teleConsent} style={{
             width:"100%",padding:"14px",borderRadius:"10px",border:"none",cursor:"pointer",
             background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
             fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",
             boxShadow:"0 4px 18px rgba(91,158,50,.45)",transition:"all .25s",
+            opacity: teleConsent ? 1 : 0.55, cursor: teleConsent ? "pointer" : "not-allowed",
           }}
             onMouseEnter={e=>e.currentTarget.style.transform="translateY(-2px)"}
             onMouseLeave={e=>e.currentTarget.style.transform=""}>

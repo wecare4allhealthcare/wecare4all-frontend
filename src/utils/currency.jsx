@@ -2,8 +2,8 @@
  * currency.jsx — shared ₹/USD display helper.
  *
  * WHY THIS EXISTS: international (non-India) patients need to know
- * roughly what a ₹ fee costs them before deciding whether to pay via
- * Stripe. Payment.jsx already does this inline; this file makes the
+ * roughly what a ₹ fee costs them before paying. Payment.jsx already
+ * does this inline; this file makes the
  * same "₹500 (~$6.02)" pattern reusable anywhere else a patient-facing
  * fee is shown, without every page re-fetching /payment-settings or
  * re-implementing the conversion math.

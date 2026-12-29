@@ -1277,9 +1277,9 @@ export default function Home() {
   return (
     <>
       <SEO
-        title="Healthcare Consultancy & Online Consultation in Chennai"
+        title="We Care 4 All — Healthcare Consultancy & Online Consultation in Chennai"
         path="/"
-        description="Looking for the best doctors in Chennai? Our healthcare consultancy helps you arrange an online consultation with verified specialists and coordinate patient care."
+        description="We Care for All: healthcare consultancy in Chennai for the best doctors, tele consultation, affordable patient care, and personalised care at its best."
         keywords={PAGE_KEYWORDS.home}
         jsonLd={homeJsonLd}
       />

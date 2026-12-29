@@ -92,8 +92,8 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
             "Content-Type": "application/json",
           },
           body: JSON.stringify(physiotherapyBookingId
-            ? { physiotherapy_booking_id: physiotherapyBookingId }
-            : { appointment_id: appointmentId }),
+            ? { physiotherapy_booking_id: physiotherapyBookingId, telemedicine_consent: true }
+            : { appointment_id: appointmentId, telemedicine_consent: true }),
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -138,7 +138,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
         hasJoinedRef.current = true;
         zp.joinRoom({
           container: containerRef.current,
-          scenario: { mode: ZegoUIKitPrebuilt.OneONoneCall },
+          scenario: { mode: physiotherapyBookingId ? ZegoUIKitPrebuilt.OneONoneCall : ZegoUIKitPrebuilt.GroupCall },
           showPreJoinView: false,
           showLeavingView: false,
           showMyMicrophoneToggleButton: true,
@@ -148,7 +148,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
           turnOnMicrophoneWhenJoining: true,
           turnOnCameraWhenJoining: true,
           autoLeaveRoomWhenOnlySelfInRoom: false,
-          maxUsers: 2,
+          maxUsers: physiotherapyBookingId ? 2 : 3,
           onJoinRoom: () => {
             if (cancelled) return;
             hasEnteredRoomRef.current = true;

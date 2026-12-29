@@ -2,12 +2,9 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 import ta from "./locales/ta.json";
-import hi from "./locales/hi.json";
 
 // LanguageDetector intentionally NOT used here — it reads the browser's
-// Accept-Language header and can land a visitor on 'hi', which still
-// only has the original 7 nav keys (not translated as part of the
-// Language Support feature — client asked for English + Tamil only).
+// Accept-Language header. Client asked for English + Tamil only.
 // Instead we read our own saved preference below, restricted to
 // languages that are actually fully translated.
 //
@@ -25,11 +22,18 @@ i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
     ta: { translation: ta },
-    hi: { translation: hi },
   },
   lng:         savedLang,
   fallbackLng: "en",
   interpolation: { escapeValue: false },
 });
+
+function applyHtmlLang(lng) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = (lng || "en").toLowerCase().startsWith("ta") ? "ta" : "en";
+}
+
+applyHtmlLang(savedLang);
+i18n.on("languageChanged", applyHtmlLang);
 
 export default i18n;

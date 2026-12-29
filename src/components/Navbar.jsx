@@ -600,8 +600,7 @@ export default function Navbar() {
             <div style={{ display:"flex", alignItems:"center", gap:"8px", flexShrink:0 }}>
               {/* Language picker — EN/Tamil, per client requirement.
                   Only these two are exposed since only these two are
-                  fully translated (home.*, hp.*, nav.* namespaces);
-                  Hindi resources stay loaded but unused in the UI. */}
+                  fully translated (home.*, hp.*, nav.* namespaces). */}
               <div style={{ display:"flex", alignItems:"center", gap:"2px",
                 background: onDark ? "rgba(255,255,255,.08)" : "#f1f5f9",
                 borderRadius:"7px", padding:"2px", marginRight:"2px" }}>

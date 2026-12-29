@@ -46,6 +46,9 @@ const DataRequest = lazy(() => import("./pages/legal/DataRequest"));
 const TermsAndConditions = lazy(() => import("./pages/legal/TermsAndConditions"));
 const MedicalDisclaimer = lazy(() => import("./pages/legal/MedicalDisclaimer"));
 const PatientRights = lazy(() => import("./pages/legal/PatientRights"));
+const RefundPolicy = lazy(() => import("./pages/legal/RefundPolicy"));
+const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy"));
+const ShippingPolicy = lazy(() => import("./pages/legal/ShippingPolicy"));
 const HospitalDashboard = lazy(() => import("./pages/hospital/Dashboard"));
 const CompanySignup = lazy(() => import("./pages/company/Signup"));
 const CompanyLogin = lazy(() => import("./pages/company/Login"));
@@ -242,6 +245,9 @@ function AppRoutes() {
         <Route path="/terms" element={<TermsAndConditions />} />
         <Route path="/disclaimer" element={<MedicalDisclaimer />} />
         <Route path="/rights" element={<PatientRights />} />
+        <Route path="/refund-policy" element={<RefundPolicy />} />
+        <Route path="/cookie-policy" element={<CookiePolicy />} />
+        <Route path="/shipping-policy" element={<ShippingPolicy />} />
 
         {/* Public (SEO audit, Aug 2026): the client's own keyword list
             ("best doctors in chennai", "best gastroenterologist in

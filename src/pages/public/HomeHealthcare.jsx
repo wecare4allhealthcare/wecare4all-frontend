@@ -824,7 +824,7 @@ export default function HomeHealthcarePage() {
     <div className="hh">
       <style>{G}</style>
       <SEO title="Home Health Care & Nursing in Chennai" path="/home-healthcare"
-        description="Book home health care in Chennai: nursing care, attendant care, physiotherapy and post-surgical care at your doorstep, arranged with verified care professionals."
+        description="Book home health care and home care services in Chennai: nursing care, attendant care (attendar care), physiotherapy at doorstep and post surgical care with verified professionals."
         keywords={PAGE_KEYWORDS.homeHealthcare}
         jsonLd={HOME_HEALTHCARE_JSONLD} />
 

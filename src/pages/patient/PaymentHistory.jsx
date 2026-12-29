@@ -43,12 +43,12 @@ const CATEGORIES = {
 };
 
 const METHODS = {
-  razorpay: "Razorpay", stripe: "Card (Stripe)", manual_upi: "UPI / Bank transfer",
+  razorpay: "Razorpay", manual_upi: "UPI / Bank transfer",
   company: "Covered by employer", plan_credit: "Family Plan credit",
 };
 const COVERED = ["company", "plan_credit"];
 
-// /payment-history returns major units: rupees, or dollars for legacy Stripe.
+// /payment-history returns major units: rupees, or dollars for historical USD rows.
 function formatAmount(p) {
   const amt = Number(p.amount || 0);
   return (p.currency || "INR") === "USD"
@@ -69,7 +69,7 @@ function fromLegacy(p) {
     id: p.id, category: "appointment", source_id: appt.id, title: appt.patient_name,
     amount: usd ? (p.amount || 0) : (p.amount || 0) / 100, currency: usd ? "USD" : "INR",
     status: p.status, service_date: appt.appointment_date, created_at: p.created_at,
-    reference: p.razorpay_payment_id || p.razorpay_order_id || p.stripe_payment_intent_id || p.stripe_session_id,
+    reference: p.razorpay_payment_id || p.razorpay_order_id || p.gateway_payment_id,
     can_pay: ["created","failed"].includes(p.status) && !!appt.id && appt.payment_status === "pending"
       && ["pending","approved"].includes(appt.status),
     pay_mode: "link", link: `/patient/payment/${appt.id}`,

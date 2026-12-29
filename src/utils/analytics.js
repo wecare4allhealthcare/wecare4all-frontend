@@ -4,7 +4,16 @@
  */
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
+function analyticsAllowed() {
+  try {
+    return typeof window !== "undefined" && localStorage.getItem("wc4a_cookie_consent") === "accepted";
+  } catch {
+    return false;
+  }
+}
+
 export function trackEvent(eventName, params = {}) {
+  if (!analyticsAllowed()) return;
   try {
     if (typeof window !== "undefined") {
       window.dataLayer = window.dataLayer || [];

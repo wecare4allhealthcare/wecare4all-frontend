@@ -3,12 +3,9 @@ import { useEffect, useRef, useState } from "react";
 /**
  * CookieConsentBanner.jsx — Aug 2026, client request (visitor tracking).
  *
- * Google Analytics (GA4) uses cookies, so it must not store them before
- * the visitor has actually consented. (Nov 2026 update: the Google tag is
- * now in index.html for every page and starts in Consent Mode "denied";
- * this component flips analytics_storage to "granted" only when
- * `wc4a_cookie_consent` is "accepted" — from a past visit or from clicking
- * Accept just now.)
+ * Google Analytics, Google Tag Manager, and first-party conversion events
+ * stay off until the visitor presses Accept. Scripts load only when
+ * `wc4a_cookie_consent` is "accepted".
  *
  * Mounted once in App.jsx, above the router, so it's present on every
  * page and the consent decision only has to be made once per browser.
@@ -20,10 +17,35 @@ import { useEffect, useRef, useState } from "react";
 
 const CONSENT_KEY = "wc4a_cookie_consent"; // "accepted" | "declined"
 
-// The Google tag itself now lives in index.html (+ public/gtag-init.js) so it
-// is present on every page, as Google requires. This banner only tells it
-// what the visitor chose (Google Consent Mode) — it no longer injects a
-// second tag.
+function loadGtm() {
+  if (typeof document === "undefined" || document.getElementById("wc4a-gtm")) return;
+  const script = document.createElement("script");
+  script.id = "wc4a-gtm";
+  script.src = "/gtm-init.js";
+  document.head.appendChild(script);
+}
+
+function loadGoogleAnalytics() {
+  if (typeof document === "undefined" || document.getElementById("wc4a-gtag")) return;
+  const meta = document.querySelector('meta[name="ga-measurement-id"]');
+  const gaId = meta && meta.getAttribute("content");
+  if (!gaId || gaId.includes("%") || !/^(G|GT|AW)-[A-Z0-9]+$/i.test(gaId)) return;
+  const tag = document.createElement("script");
+  tag.id = "wc4a-gtag";
+  tag.async = true;
+  tag.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+  document.head.appendChild(tag);
+  const init = document.createElement("script");
+  init.id = "wc4a-gtag-init";
+  init.src = "/gtag-init.js";
+  document.head.appendChild(init);
+}
+
+function loadTracking() {
+  loadGoogleAnalytics();
+  loadGtm();
+}
+
 function setAnalyticsConsent(granted) {
   if (typeof window === "undefined" || typeof window.gtag !== "function") return;
   window.gtag("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
@@ -35,6 +57,7 @@ export function CookieConsentBanner() {
   useEffect(() => {
     const existing = localStorage.getItem(CONSENT_KEY);
     if (existing === "accepted") {
+      loadTracking();
       setAnalyticsConsent(true);
     } else if (existing !== "declined") {
       setVisible(true); // no choice made yet
@@ -61,6 +84,7 @@ export function CookieConsentBanner() {
 
   const accept = () => {
     localStorage.setItem(CONSENT_KEY, "accepted");
+    loadTracking();
     setAnalyticsConsent(true);
     setVisible(false);
   };
@@ -85,7 +109,8 @@ export function CookieConsentBanner() {
         fontSize: "13px", color: "var(--wc-navy, #16324A)", lineHeight: 1.55,
       }}>
         We use cookies to understand how visitors use our site and to
-        improve your experience. We don't use them for advertising.
+        improve your experience. We don't use them for advertising.{" "}
+        <a href="/cookie-policy" style={{ color: "var(--wc-green, #5B9E32)", fontWeight: 600 }}>Cookie Policy</a>
       </p>
       <div style={{ display: "flex", gap: "10px", flexShrink: 0 }}>
         <button onClick={decline} style={{

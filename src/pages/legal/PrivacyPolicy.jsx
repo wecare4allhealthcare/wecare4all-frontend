@@ -7,7 +7,7 @@ export default function PrivacyPolicy() {
     <>
       <SEO title="Privacy Policy" path="/privacy" noindex
         description="How We Care 4 'all' collects, uses, and protects your personal and health information." />
-      <LegalLayout title="Privacy Policy" lastUpdated="7 November 2026">
+      <LegalLayout title="Privacy Policy" lastUpdated="30 December 2026">
         <PrivacyPolicyContent />
       </LegalLayout>
     </>

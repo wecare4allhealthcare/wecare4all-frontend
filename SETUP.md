@@ -109,8 +109,7 @@ src/
 │   └── api.js            ← All API calls
 ├── locales/
 │   ├── en.json           ← English
-│   ├── ta.json           ← Tamil
-│   └── hi.json           ← Hindi
+│   └── ta.json           ← Tamil
 └── pages/
     ├── public/
     │   ├── Home.jsx              ← Video hero + all sections
@@ -136,8 +135,7 @@ All API keys go in `wecare4all-backend/.env`:
 | `SENDGRID_API_KEY` | Email OTP sending | Before go-live |
 | `SMS_API_KEY` | Mobile OTP | Phase 2 |
 | `RAZORPAY_KEY_ID` + `SECRET` | India payments | Phase 3 |
-| `STRIPE_SECRET_KEY` | Refunding past Stripe payments | Optional, only if needed |
-| `VIDEO_APP_ID` + `VIDEO_API_KEY` | Video consultation | Phase 4 |
+| `ZEGOCLOUD_APP_ID` + `ZEGOCLOUD_SERVER_SECRET` | Video consultation | Phase 4 |
 
 ---
 

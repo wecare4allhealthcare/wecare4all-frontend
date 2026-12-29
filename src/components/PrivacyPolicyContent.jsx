@@ -53,14 +53,16 @@ export default function PrivacyPolicyContent() {
           Consultation and service fees are processed through Razorpay, our payment gateway
           partner. We never see or store your card, UPI, or bank account details — Razorpay
           handles that directly and provides us only with a confirmation that a payment
-          succeeded, its amount, and a transaction reference.
+          succeeded, its amount, and a transaction reference. Manual UPI payments are verified
+          by our team using the UTR you submit.
         </p>
         <h3>Video consultations</h3>
         <p>
-          Video calls between you and your doctor take place through a secured video
-          infrastructure. We do not record consultations by default. Access to a video room is
-          restricted to the patient and doctor for that specific appointment, for a limited time
-          window around the scheduled appointment.
+          Video calls take place through ZEGOCLOUD. We do not record consultations by default.
+          Access to a video room is restricted to the patient, the assigned doctor, and at most
+          one invited specialist doctor for that appointment, for a limited time window around
+          the scheduled appointment. In-call text chat is processed by ZEGOCLOUD for the duration
+          of the consultation.
         </p>
         <h3>Technical information</h3>
         <p>
@@ -83,11 +85,13 @@ export default function PrivacyPolicyContent() {
         <p>
           We share information with the specific doctor, hospital, or home healthcare staff
           assigned to your appointment — only the information relevant to that consultation, and
-          only with the provider you're actually seeing. We also work with a small number of
-          service providers who process data on our behalf under their own confidentiality and
-          security commitments: a database and backend hosting provider, a payment gateway, an
-          email delivery service, and an SMS delivery service. We do not sell your personal or
-          health information to anyone, for any reason.
+          only with the provider you're actually seeing. If we refer you to a partner hospital,
+          we share the name, contact details, and enquiry message needed for that hospital to
+          respond to the referral. We also work with service providers who process data on our
+          behalf: Supabase (database and file storage in Mumbai, India), ZEGOCLOUD (video
+          consultations), Razorpay (payments), Zoho ZeptoMail (email in India), and ShortcutBills
+          (SMS OTP delivery). We do not sell your personal or health information to anyone, for
+          any reason.
         </p>
 
         <h2>4. How Your Information Moves Through Our Team</h2>
@@ -132,7 +136,8 @@ export default function PrivacyPolicyContent() {
         <p>
           To exercise any of these, use our <a href="/data-request">Data Request page</a> or contact
           our Grievance Redressal Officer (Section 10). We may need to verify your identity first,
-          for example by calling your registered number.
+          for example by calling your registered number. We aim to acknowledge and respond to
+          privacy grievances within 7 working days.
         </p>
 
         <h2>8. Children's Information</h2>
@@ -147,8 +152,9 @@ export default function PrivacyPolicyContent() {
           We use minimal, functional browser storage (such as keeping you logged in between
           visits) rather than third-party advertising trackers. Some embedded widgets on our
           public pages (such as a reviews widget) may set their own cookies under their own
-          privacy practices, independent of us. Optional analytics cookies are switched on only if
-          you press "Accept" on our cookie banner.
+          privacy practices, independent of us. Optional analytics cookies, Google Tag Manager,
+          and first-party conversion events are switched on only if you press "Accept" on our
+          cookie banner. See our <a href="/cookie-policy">Cookie Policy</a>.
         </p>
 
         <h2>10. Nodal Officer (Grievance Redressal Officer) and Contact</h2>
@@ -165,9 +171,9 @@ export default function PrivacyPolicyContent() {
           <li><strong>Address:</strong> {PC.address}</li>
         </ul>
         <p>
-          You can also reach us through our <a href="/contact">Contact page</a>. If we cannot
-          resolve your complaint, you may approach the Data Protection Board of India as provided
-          under the Act.
+          You can also reach us through our <a href="/contact">Contact page</a>. We aim to
+          respond to privacy complaints within 7 working days. If we cannot resolve your
+          complaint, you may approach the Data Protection Board of India as provided under the Act.
         </p>
 
         <h2>11. Changes to This Policy</h2>

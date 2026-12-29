@@ -104,7 +104,7 @@ const KEY_AREAS = [
 // request) — this duplicated the full bios already on /about
 // (AboutUs.jsx). See the "Meet the Team →" button further down instead.
 
-const HOSPITAL_CONSULTANCY_DESCRIPTION = "Hospital consultancy for planning, hospital marketing, brand promotion, insurance empanelments and corporate tie-ups in Chennai, plus NABH accreditation support.";
+const HOSPITAL_CONSULTANCY_DESCRIPTION = "Hospital consultancy in Chennai: hospital marketing, brand promotion, empanelments, corporate tie-ups, insurance support, OHC operators and OHC maintenance.";
 
 const HOSPITAL_CONSULTANCY_JSONLD = [
   breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Hospital Consultancy", path: "/hospital-consultancy" }]),

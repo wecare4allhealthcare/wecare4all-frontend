@@ -29,8 +29,8 @@
 import { useEffect } from "react";
 
 const SITE_NAME = "We Care 4 'all'";
-const DEFAULT_OG_IMAGE = "/assets/img/logo/logo-light.png";
-const SITE_URL = typeof window !== "undefined" ? window.location.origin : "";
+const DEFAULT_OG_IMAGE = "https://www.wecare4all.in/assets/img/logo/logo-light.png";
+const SITE_URL = typeof window !== "undefined" ? window.location.origin : "https://www.wecare4all.in";
 // Matches "We Care 4 'all'", "We Care 4 all", "WeCare4All" and similar.
 const BRAND_IN_TITLE = /we\s*care\s*(4|for)\s*['"‘’“”]?all/i;
 // Captured at module load, before any page has overwritten the tag.
@@ -102,6 +102,8 @@ export default function SEO({
     setMeta("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
 
     const url = path ? `${SITE_URL}${path}` : window.location.href;
+    const ogImage = image || DEFAULT_OG_IMAGE;
+    const absoluteImage = /^https?:\/\//i.test(ogImage) ? ogImage : `${SITE_URL}${ogImage}`;
     setLink("canonical", url);
 
     // Open Graph
@@ -110,13 +112,13 @@ export default function SEO({
     setMeta("property", "og:type", type);
     setMeta("property", "og:url", url);
     setMeta("property", "og:site_name", SITE_NAME);
-    setMeta("property", "og:image", image || `${SITE_URL}${DEFAULT_OG_IMAGE}`);
+    setMeta("property", "og:image", absoluteImage);
 
     // Twitter Card
     setMeta("name", "twitter:card", "summary_large_image");
     setMeta("name", "twitter:title", fullTitle);
     setMeta("name", "twitter:description", description || "");
-    setMeta("name", "twitter:image", image || `${SITE_URL}${DEFAULT_OG_IMAGE}`);
+    setMeta("name", "twitter:image", absoluteImage);
 
     // JSON-LD structured data
     const existing = document.getElementById("seo-jsonld");

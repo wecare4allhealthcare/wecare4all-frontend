@@ -491,7 +491,7 @@ export default function CarePlus() {
     <div className="cp">
       <style>{G}</style>
       <SEO title="Care+ Geriatric & Palliative Care at Home" path="/care-plus"
-        description="Care+ arranges geriatric care at home in Chennai, with companion and attendant support, nursing care, monitoring, and palliative or hospice care for loved ones."
+        description="Care+ arranges geriatric care and old age care at home in Chennai, with companion and attendant support, nursing care, monitoring, and palliative or hospice care."
         keywords={PAGE_KEYWORDS.carePlus}
         jsonLd={CARE_PLUS_JSONLD} />
 

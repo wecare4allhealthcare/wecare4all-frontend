@@ -23,7 +23,7 @@ function apiErrorMessage(json, fallback) {
   return fallback;
 }
 
-const SECOND_OPINION_DESCRIPTION = "Unsure about a diagnosis or surgery? Share your reports and get a second opinion from a verified specialist through an online consultation before you decide.";
+const SECOND_OPINION_DESCRIPTION = "Need the best surgeons in Chennai or India? Get a second opinion on weight loss surgery, surgery for diabetes, tummy tuck or other treatment before you decide.";
 
 const SECOND_OPINION_JSONLD = [
   breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Second Opinion", path: "/second-opinion" }]),

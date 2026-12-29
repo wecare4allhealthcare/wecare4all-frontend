@@ -479,7 +479,7 @@ export default function HealthcareConsultancy() {
       <style>{G}</style>
       <SEO title="Healthcare Consultancy — Find the Right Care, Right Specialist, Right Time" path="/healthcare-consultancy"
         description="We Care 4 'all' healthcare consultancy — verified doctor consultations, home healthcare, hospital coordination, and medical tourism support for patients and families in Chennai and across India."
-        keywords="healthcare consultancy in chennai, healthcare consultancy in india, best doctors in chennai, home health care, medical tourism in india, personalized care in chennai"
+        keywords="healthcare consultancy in chennai, health care consultancy in chennai, healthcare consultancy in india, best doctors in chennai, home health care, medical tourism in india, personalized care in chennai, affordable care in chennai, patient care"
         jsonLd={{
           "@type": "MedicalBusiness",
           "name": "We Care 4 'all' — Healthcare Consultancy",

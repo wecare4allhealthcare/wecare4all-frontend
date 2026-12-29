@@ -1,12 +1,13 @@
 /**
  * VideoCall.jsx (doctor) — doctor video consultation page. The
  * ready-to-join screen stays here; once the doctor joins,
- * ZegoVideoCall.jsx starts the ZEGOCLOUD 1-on-1 consultation.
- * Leaving the call marks the appointment completed.
+ * ZegoVideoCall.jsx starts the consultation (patient + up to 2 doctors).
+ * Only the primary doctor ending the call marks the appointment completed.
  */
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import ZegoVideoCall from "../../components/ZegoVideoCall";
+import TelemedicineNotice from "../../components/TelemedicineNotice";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -15,6 +16,15 @@ const G = `
 .vc *{box-sizing:border-box;}
 `;
 
+function readDoctorId() {
+  try {
+    const token = localStorage.getItem("wc4a_token");
+    return JSON.parse(atob(token.split(".")[1])).sub || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function DoctorVideoCall() {
   const { appointmentId } = useParams();
   const navigate           = useNavigate();
@@ -22,6 +32,13 @@ export default function DoctorVideoCall() {
   const [joined, setJoined] = useState(() => sessionStorage.getItem(storageKey) === "1");
   const [gateError, setGateError] = useState("");
   const [checking, setChecking] = useState(true);
+  const [teleConsent, setTeleConsent] = useState(false);
+  const [appt, setAppt] = useState(null);
+  const [doctors, setDoctors] = useState([]);
+  const [inviteId, setInviteId] = useState("");
+  const [inviteMsg, setInviteMsg] = useState("");
+  const doctorId = readDoctorId();
+  const isPrimary = appt && String(appt.doctor_id) === String(doctorId);
 
   useEffect(() => {
     document.title = "Video Consultation — We Care 4 'all'";
@@ -33,11 +50,17 @@ export default function DoctorVideoCall() {
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.detail || "You cannot open this consultation.");
-        const appt = json.appointment || {};
-        if (appt.appointment_type !== "video" || appt.status !== "approved" || appt.payment_status !== "paid") {
+        const row = json.appointment || {};
+        if (row.appointment_type !== "video" || row.status !== "approved" || row.payment_status !== "paid") {
           throw new Error("Video consultation is only available for paid approved video appointments.");
         }
+        setAppt(row);
         setGateError("");
+        if (String(row.doctor_id) === String(doctorId)) {
+          const listRes = await fetch(`${API}/doctors?page_size=200`);
+          const listJson = await listRes.json().catch(() => ({}));
+          setDoctors((listJson.doctors || []).filter((d) => String(d.id) !== String(doctorId)));
+        }
       } catch (ex) {
         sessionStorage.removeItem(storageKey);
         setJoined(false);
@@ -46,22 +69,44 @@ export default function DoctorVideoCall() {
         setChecking(false);
       }
     })();
-  }, [appointmentId, storageKey]);
+  }, [appointmentId, storageKey, doctorId]);
 
   const join = () => {
+    if (!teleConsent) return;
     sessionStorage.setItem(storageKey, "1");
     setJoined(true);
   };
 
-  const handleEnd = async () => {
-    sessionStorage.removeItem(storageKey);
+  const invite = async () => {
+    if (!inviteId) return;
+    setInviteMsg("");
     try {
       const token = localStorage.getItem("wc4a_token");
-      await fetch(`${API}/video/session/${appointmentId}/end`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await fetch(`${API}/appointments/${appointmentId}/invite-doctor`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ doctor_id: inviteId }),
       });
-    } catch {}
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || "Could not invite that doctor.");
+      setAppt((prev) => ({ ...prev, second_doctor_id: inviteId }));
+      setInviteMsg(`${json.second_doctor_name || "The specialist"} can now join this room.`);
+    } catch (ex) {
+      setInviteMsg(ex.message);
+    }
+  };
+
+  const handleEnd = async () => {
+    sessionStorage.removeItem(storageKey);
+    if (isPrimary) {
+      try {
+        const token = localStorage.getItem("wc4a_token");
+        await fetch(`${API}/video/session/${appointmentId}/end`, {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {}
+    }
     navigate("/doctor/dashboard");
   };
 
@@ -106,18 +151,49 @@ export default function DoctorVideoCall() {
             marginBottom:"8px"}}>Ready to Join?</h2>
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",
             color:"rgba(255,255,255,.6)",marginBottom:"24px",lineHeight:"1.7"}}>
-            Your patient's video consultation is ready.<br/>
+            {isPrimary
+              ? "Your patient's video consultation is ready. You may invite one specialist doctor."
+              : "You have been invited to join this video consultation as the second doctor."}
+            <br/>
             Make sure your <strong>camera and microphone</strong> are allowed.
           </p>
 
-          <button onClick={join} style={{
-            width:"100%",padding:"14px",borderRadius:"10px",border:"none",cursor:"pointer",
+          {isPrimary && (
+            <div style={{textAlign:"left",marginBottom:"18px"}}>
+              <label style={{display:"block",fontSize:"12px",color:"rgba(255,255,255,.7)",marginBottom:"6px"}}>
+                Invite a second doctor
+              </label>
+              <div style={{display:"flex",gap:"8px"}}>
+                <select value={inviteId} onChange={(e) => setInviteId(e.target.value)}
+                  style={{flex:1,padding:"10px",borderRadius:"8px",border:"1px solid rgba(255,255,255,.2)",
+                    background:"rgba(255,255,255,.08)",color:"#fff"}}>
+                  <option value="">Select a specialist</option>
+                  {doctors.map((d) => (
+                    <option key={d.id} value={d.id} style={{color:"#111"}}>
+                      {d.full_name} {d.specialization ? `— ${d.specialization}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" onClick={invite}
+                  style={{padding:"10px 12px",borderRadius:"8px",border:"none",cursor:"pointer",
+                    background:"var(--wc-green)",color:"#fff",fontWeight:700,fontSize:"12px"}}>
+                  Invite
+                </button>
+              </div>
+              {inviteMsg && <p style={{fontSize:"12px",color:"#bbf7d0",margin:"8px 0 0"}}>{inviteMsg}</p>}
+            </div>
+          )}
+
+          <TelemedicineNotice consented={teleConsent} onConsentChange={setTeleConsent} />
+
+          <button onClick={join} disabled={!teleConsent} style={{
+            width:"100%",padding:"14px",borderRadius:"10px",border:"none",
+            cursor: teleConsent ? "pointer" : "not-allowed",
             background:"linear-gradient(135deg,var(--wc-navy),#1e3a5f)",color:"#fff",
             fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",
             boxShadow:"0 4px 18px rgba(18,59,74,.45)",transition:"all .25s",
-          }}
-            onMouseEnter={e=>e.currentTarget.style.transform="translateY(-2px)"}
-            onMouseLeave={e=>e.currentTarget.style.transform=""}>
+            opacity: teleConsent ? 1 : 0.55,
+          }}>
             🎥 Join Video Consultation
           </button>
 

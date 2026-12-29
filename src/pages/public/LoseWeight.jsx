@@ -364,7 +364,7 @@ export default function LoseWeight({ embedded = false }) {
       {!embedded && (
         <SEO title="Lose Weight Scientifically | Medical Weight Management | We Care 4 'all'" path="/lose-weight"
           description="Lose weight scientifically with the right guidance. Explore lifestyle modification, medical weight management and bariatric surgery options, and connect with the appropriate medical professionals through We Care 4 'all'."
-          keywords="lose weight, weight loss chennai, obesity treatment, medical weight management, bariatric surgery, weight loss doctor"
+          keywords="lose weight, weight loss chennai, obesity treatment, medical weight management, bariatric surgery, weight loss doctor, weight loss surgery, surgery for diabetes, PCOD doctor"
           jsonLd={LOSE_WEIGHT_JSONLD} />
       )}
 

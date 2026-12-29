@@ -68,9 +68,9 @@ export const EURO_CERT = {
   issuer: "",
   // TODO (admin): fill these two from the ISO 7101:2023 certificate. They appear in the
   // certificate pop-up and under the footer badge as soon as they are filled.
-  certNo: "",
-  issuedOn: "",
-  validUntil: "",
+  certNo: "2026040213",
+  issuedOn: "2026-04-02",
+  validUntil: "2029-04-01",
   verifyUrl: "https://eurocertverify.com",
   verifyLabel: "eurocertverify.com",
   certSearch: { image: "", url: "" },

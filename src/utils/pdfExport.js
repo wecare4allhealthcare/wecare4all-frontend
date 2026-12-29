@@ -76,6 +76,7 @@ export async function downloadPrescriptionPDF(appt, items = [], imageUrl = null,
     body: [
       ["Patient",   appt.patient_name || "—"],
       ["Doctor",    appt.doctors?.full_name || "—"],
+      ["Reg. No.",  appt.doctors?.registration_number || appt.registration_number || "—"],
       ["Specialty", appt.doctors?.specialization || "—"],
       ["Date",      fmtDate(appt.appointment_date)],
       ["Time",      appt.appointment_time ? `${appt.appointment_time.slice(0,5)} IST` : "—"],

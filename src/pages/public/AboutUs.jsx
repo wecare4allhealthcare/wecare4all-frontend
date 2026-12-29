@@ -109,8 +109,9 @@ export default function AboutUs(){
   return(
     <div className="au">
       <style>{G}</style>
-      <SEO title="About Us" path="/about"
-        description="Learn about We Care 4 'all' — an independent healthcare consultancy connecting patients with verified doctors and accredited hospitals."
+      <SEO title="About We Care 4 All — Healthcare Consultancy in Chennai" path="/about"
+        description="We Care for All is a healthcare consultancy in Chennai. Care at its best: verified doctors, patient care, and hospital coordination across India."
+        keywords="we care, we care 4 all, we care for all, care at its best, health care consultancy in chennai"
         jsonLd={ABOUT_JSONLD} />
       {/* Hero */}
       <section style={{background:"linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy) 60%,var(--wc-navy-deep))",paddingTop:"40px",position:"relative",overflow:"hidden"}}>

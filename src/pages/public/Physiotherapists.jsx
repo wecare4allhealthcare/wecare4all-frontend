@@ -37,7 +37,7 @@ const CSS = `
 @keyframes ptlShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 `;
 
-const PHYSIO_DESCRIPTION = "Book a physiotherapy home visit or clinic session with certified physiotherapists for sports therapy, pain therapy, neuro rehab and post-surgery recovery in Chennai.";
+const PHYSIO_DESCRIPTION = "Book physiotherapy at doorstep in Chennai: physio home service, sports therapist home visit, pain therapy, paediatric therapist, neuro therapist and rehab services.";
 
 const PHYSIO_JSONLD = [
   breadcrumbJsonLd([

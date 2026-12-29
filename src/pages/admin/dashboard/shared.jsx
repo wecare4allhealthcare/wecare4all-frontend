@@ -171,7 +171,7 @@ export function ToggleSwitch({ checked, onChange, disabled, label }) {
 // ── Self-signup applications review queue — shared by
 // PharmacyManagement.jsx (type="pharmacy") and LabAndFamilyPlans.jsx
 // (type="lab"). Hits GET/PUT /admin/{type}-applications/... — see
-// pharmacy.py / lab_centers.py for the exact endpoints. Kept generic
+// pharmacy.py for the exact endpoints. Kept generic
 // here rather than duplicated since the two are identical in shape:
 // business name, owner, contact, address, license/GSTIN, then
 // Approve/Reject.

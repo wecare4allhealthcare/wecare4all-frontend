@@ -68,6 +68,10 @@ function buildCols(hospitalPortal, isAdmin) {
     { title:"Legal", links:[
       {to:"/terms",   label:"Terms & Conditions", public:true },
       {to:"/privacy", label:"Privacy Policy",     public:true },
+      {to:"/disclaimer", label:"Medical Disclaimer", public:true },
+      {to:"/refund-policy", label:"Refund & Cancellation", public:true },
+      {to:"/cookie-policy", label:"Cookie Policy", public:true },
+      {to:"/shipping-policy", label:"Medicines Delivery Policy", public:true },
       {to:"/data-request", label:"Data Request & Grievance Officer", public:true },
       {to:"/rights",  label:"Patient Rights & Responsibilities",     public:true },
       {to:"/contact", label:"Feedback",           public:true },
