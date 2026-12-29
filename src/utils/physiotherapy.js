@@ -1,19 +1,23 @@
 export const PHYSIO_API = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1"}/physiotherapy`;
 
+// Historical bookings may still be "online"; public physiotherapy is in-person only.
 export const SESSION_TYPES = [
   { id: "online", label: "Online", icon: "🎥" },
   { id: "clinic", label: "Clinic", icon: "🏥" },
   { id: "home_visit", label: "Home Visit", icon: "🏠" },
 ];
 
+export const PUBLIC_SESSION_TYPES = SESSION_TYPES.filter((s) => s.id !== "online");
+
 export const PHYSIO_SPECIALIZATIONS = [
-  "Post-Surgery Rehabilitation", "Pain Management", "Respiratory Physiotherapy", "Neuro Rehabilitation",
+  "Sports Therapy & Sports Massage", "Post-Surgery Rehabilitation", "Pain Management",
+  "Respiratory Physiotherapy", "Neuro Rehabilitation",
   "Orthopedic", "Neurological", "Sports Rehab", "Post-Surgery",
   "Cardiopulmonary", "Pediatric", "Geriatric", "Women's Health",
 ];
 
 // Same order as physioPage.categories; ids match the backend category filter.
-export const PHYSIO_CATEGORIES = ["post_surgery", "pain_management", "respiratory", "neuro"];
+export const PHYSIO_CATEGORIES = ["sports", "post_surgery", "pain_management", "respiratory", "neuro"];
 
 export const PAYMENT_LABELS = {
   pending: "Payment pending",
@@ -27,8 +31,16 @@ export function sessionLabel(type) {
   return SESSION_TYPES.find((s) => s.id === type)?.label || type;
 }
 
+export function publicPhysioModes(physio) {
+  const mode = physio?.mode;
+  if (mode === "clinic" || mode === "home_visit") return [mode];
+  // "all", "online", or missing: physiotherapy is offered as clinic and home visit.
+  return ["clinic", "home_visit"];
+}
+
 export function availableSessions(physio) {
-  return SESSION_TYPES.filter((s) => physio?.mode === "all" || physio?.mode === s.id);
+  const modes = publicPhysioModes(physio);
+  return PUBLIC_SESSION_TYPES.filter((s) => modes.includes(s.id));
 }
 
 export function sessionFee(physio, type) {

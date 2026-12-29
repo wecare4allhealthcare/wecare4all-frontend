@@ -3,7 +3,6 @@ import { useAuth } from "../../context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
-import SeoGuide from "../../components/SeoGuide";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import { showToast } from "../../components/Toast";
 import { trackAppointmentBook, trackEnquirySubmit, trackEvent } from "../../utils/analytics";
@@ -36,24 +35,6 @@ const SECOND_OPINION_JSONLD = [
     "url": "https://www.wecare4all.in/second-opinion",
     "provider": { "@type": "MedicalBusiness", "name": "We Care 4 'all'", "url": "https://www.wecare4all.in/" },
     "areaServed": { "@type": "Country", "name": "India" },
-  },
-];
-
-const SECOND_OPINION_GUIDE = [
-  {
-    title: "Before choosing a surgeon",
-    text: "Looking for the best surgeons in Chennai or elsewhere in India? A second opinion lets another specialist review your reports and discuss whether surgery is the right next step.",
-    link: { to: "/doctors", label: "Compare specialist profiles" },
-  },
-  {
-    title: "Weight loss and metabolic surgery",
-    text: "If weight loss surgery or metabolic surgery for diabetes has been suggested, a specialist can review your suitability and discuss non-surgical alternatives.",
-    link: { to: "/lose-weight", label: "Read about weight loss options" },
-  },
-  {
-    title: "Cosmetic procedures",
-    text: "Searching for the best cosmetic care, or weighing up a procedure such as a tummy tuck? Ask a qualified specialist about the risks, recovery and realistic outcomes.",
-    link: { to: "/contact", label: "Ask our care team for guidance" },
   },
 ];
 
@@ -241,13 +222,16 @@ export default function SecondOpinion() {
       <section style={{ background: "linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy))", padding: "48px 20px 56px" }}>
         <div style={{ maxWidth: 860, margin: "0 auto" }}>
           <p style={{ color: "var(--wc-green-pale)", fontFamily: "'Inter',sans-serif", fontWeight: 700, letterSpacing: 1, fontSize: 12 }}>SECOND OPINION</p>
-          <h1 style={{ fontFamily: "'Manrope',sans-serif", color: "#fff", fontSize: "clamp(28px,4vw,44px)", margin: "8px 0 12px" }}>
-            Get a clear second opinion before you decide.
+          <h1 style={{ fontFamily: "'Manrope',sans-serif", color: "#fff", fontSize: "clamp(26px,4vw,40px)", margin: "8px 0 16px", lineHeight: 1.25 }}>
+            Second Opinion – Because Your Health Decisions Deserve Clarity and Confidence.
           </h1>
-          <p style={{ color: "rgba(255,255,255,.72)", fontFamily: "'Inter',sans-serif", lineHeight: 1.7, maxWidth: 640 }}>
-            Share your existing reports and previous prescriptions. A verified specialist can review them with you.
-            You can send a quick enquiry without creating an account, or book an online consultation after verifying your mobile number.
-          </p>
+          <div style={{ color: "rgba(255,255,255,.82)", fontFamily: "'Inter',sans-serif", lineHeight: 1.75, maxWidth: 720, display: "grid", gap: 12 }}>
+            <p style={{ margin: 0 }}>Not sure why a particular treatment has been recommended? Wondering whether it will work, what the possible outcomes are, or whether you are choosing the right hospital and specialist?</p>
+            <p style={{ margin: 0 }}>Perhaps you want reassurance that you are in the right hands.</p>
+            <p style={{ margin: 0 }}>You may have a hundred questions, concerns or doubts. And every one of them deserves to be heard.</p>
+            <p style={{ margin: 0 }}>Seeking a second opinion is not questioning your doctor's expertise. It is exercising your right to make an informed decision about your health.</p>
+            <p style={{ margin: 0 }}>We help you connect with experienced specialists for an independent, ethical and unbiased medical opinion.</p>
+          </div>
         </div>
       </section>
 
@@ -325,8 +309,6 @@ export default function SecondOpinion() {
           </div>
         )}
       </section>
-
-      <SeoGuide heading="When a second opinion can help" items={SECOND_OPINION_GUIDE} maxWidth={860} />
     </div>
   );
 }

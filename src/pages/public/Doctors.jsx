@@ -12,7 +12,6 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
-import SeoGuide from "../../components/SeoGuide";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import { trackAppointmentBook } from "../../utils/analytics";
 
@@ -101,6 +100,18 @@ const G = `
   .form-grid{grid-template-columns:1fr!important;}
   .form-grid>div[style*="span 2"]{grid-column:span 1!important;}
 }
+
+.doc-guide{background:#fff;border-top:1px solid var(--wc-border);padding:44px 16px 52px;}
+.doc-guide-in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:18px;}
+.doc-guide-card{background:#f8fbfe;border:1px solid var(--wc-border);border-radius:16px;padding:24px;}
+.doc-guide-card h2{font-size:clamp(20px,2.4vw,24px);color:var(--wc-navy);margin:0 0 10px;line-height:1.3;}
+.doc-guide-card p{font-size:14.5px;line-height:1.7;color:#475569;margin:0 0 16px;}
+.doc-guide-links{display:flex;flex-wrap:wrap;gap:10px;}
+.doc-guide-cta{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:9px;
+  background:linear-gradient(135deg,var(--wc-green),var(--wc-green-dark));color:#fff;font-weight:700;font-size:14px;}
+.doc-guide-link{display:inline-flex;align-items:center;padding:11px 16px;border-radius:9px;border:1.5px solid var(--wc-navy);
+  color:var(--wc-navy);font-weight:700;font-size:14px;}
+@media(min-width:800px){.doc-guide-in{grid-template-columns:1fr 1fr;gap:20px;}}
 `;
 
 const DOCTORS_DESCRIPTION = "Find verified doctors in Chennai across gastroenterology, orthopaedics, neurology and dentistry. Book an online consultation with specialists anywhere in India.";
@@ -114,28 +125,6 @@ const DOCTORS_PAGE_JSONLD = {
   "publisher": { "@type": "MedicalBusiness", "name": "We Care 4 'all'", "url": "https://www.wecare4all.in/" },
 };
 
-const DOCTORS_GUIDE = [
-  {
-    title: "Choosing a specialist",
-    text: "Searching for the best gastroenterologist in Chennai, or for an orthopaedic doctor or neurologist near you? Review each doctor's qualifications and experience, and ask us if you need help choosing.",
-    link: { to: "/healthcare-consultancy", label: "Get help choosing a specialist" },
-  },
-  {
-    title: "Online consultation with specialists",
-    text: "Patients across India can speak with a specialist by video. If you already have a diagnosis and want another view, you can request a second opinion.",
-    link: { to: "/second-opinion", label: "Request a second opinion" },
-  },
-  {
-    title: "Skin, dental and women's health",
-    text: "You can also look for a dermatologist in Chennai, a dentist near you, or a gynaecologist for concerns such as PCOD. Availability varies by specialty.",
-    link: { to: "/our-hospitals", label: "See our partner hospitals" },
-  },
-  {
-    title: "Support with weight management",
-    text: "If you are looking for a weight loss doctor, start by exploring lifestyle, medical and surgical options and who can guide you.",
-    link: { to: "/lose-weight", label: "Explore weight loss options" },
-  },
-];
 
 // ── Doctor Card ───────────────────────────────────────────────
 function DoctorCard({ doc, onBook }) {
@@ -1208,7 +1197,32 @@ export default function Doctors() {
         </div>
       </section>
 
-      <SeoGuide heading="Looking for the best doctors in Chennai?" items={DOCTORS_GUIDE} />
+      <section className="doc-guide" aria-label="Help choosing care">
+        <div className="doc-guide-in">
+          <article className="doc-guide-card">
+            <h2>Need Help Choosing the Right Specialist?</h2>
+            <p>
+              Our medical care team helps patients compare qualifications, experience, and hospital options
+              in an ethical, unbiased way, so you can choose the specialist who is right for you.
+            </p>
+            <div className="doc-guide-links">
+              <Link className="doc-guide-cta" to="/healthcare-consultancy">Talk to Our Care Team</Link>
+            </div>
+          </article>
+          <article className="doc-guide-card">
+            <h2>Multi-Specialty Care Across India</h2>
+            <p>
+              Find verified specialists across Gastroenterology, Orthopaedics, Neurology, Dermatology,
+              Dental, Women's Health (PCOD), and Metabolic/Weight Management, with support for a second
+              opinion and coordinated care at our partner hospitals.
+            </p>
+            <div className="doc-guide-links">
+              <Link className="doc-guide-cta" to="/second-opinion">Request a Second Opinion</Link>
+              <Link className="doc-guide-link" to="/partner-hospitals">View Partner Hospitals</Link>
+            </div>
+          </article>
+        </div>
+      </section>
 
       {/* Booking Modal */}
       {bookDoc&&(

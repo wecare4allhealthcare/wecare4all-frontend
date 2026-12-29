@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { adminFetch, API, DeleteButton, SectionHead, Spinner } from "./shared";
 import { showToast } from "../../../components/Toast";
 import PhysioBadge from "../../../components/PhysioBadge";
-import { PHYSIO_SPECIALIZATIONS, physioRequest, rupees, SESSION_TYPES } from "../../../utils/physiotherapy";
+import { PHYSIO_SPECIALIZATIONS, physioRequest, PUBLIC_SESSION_TYPES, rupees } from "../../../utils/physiotherapy";
 
 const inp = { width: "100%", border: "1.5px solid var(--wc-border)", borderRadius: 9, padding: "9px 12px", fontFamily: "inherit", fontSize: 13.5 };
 const lbl = { display: "block", fontSize: 11.5, fontWeight: 700, color: "#374151", marginBottom: 4, fontFamily: "'Inter',sans-serif" };
@@ -98,8 +98,9 @@ function PhysioForm({ initial, onClose, onSaved }) {
           <Field label="Home Visit Fee (₹)"><input style={inp} type="number" min="0" value={form.home_visit_fee} onChange={(e) => set("home_visit_fee", e.target.value)} /></Field>
           <Field label="Mode">
             <select style={inp} value={form.mode} onChange={(e) => set("mode", e.target.value)}>
-              <option value="all">All modes</option>
-              {SESSION_TYPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              <option value="all">Clinic & Home Visit</option>
+              {PUBLIC_SESSION_TYPES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              {form.mode === "online" && <option value="online">Online (legacy)</option>}
             </select>
           </Field>
           <Field label="City"><input style={inp} value={form.city || ""} onChange={(e) => set("city", e.target.value)} /></Field>

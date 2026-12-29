@@ -33,7 +33,7 @@ export default function PhysiotherapyBookingModal({ physio, onClose }) {
   useModalA11y(boxRef, onClose);
   const sessions = availableSessions(physio);
   const [form, setForm] = useState({
-    session_type: sessions[0]?.id || "online",
+    session_type: sessions[0]?.id || "clinic",
     preferred_date: "", preferred_time: "", patient_address: "", notes: "",
   });
   const [saving, setSaving] = useState(false);
@@ -68,7 +68,7 @@ export default function PhysiotherapyBookingModal({ physio, onClose }) {
         <div style={{ background: "linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))", padding: "16px 20px",
           display: "flex", justifyContent: "space-between", gap: 12, position: "sticky", top: 0, zIndex: 1 }}>
           <div>
-            <h3 style={{ color: "#fff", fontSize: 17, margin: "0 0 4px" }}>Book Physiotherapy Session</h3>
+            <h3 style={{ color: "#fff", fontSize: 17, margin: "0 0 4px" }}>Book a Visit</h3>
             <p style={{ color: "rgba(255,255,255,.8)", fontSize: 13, margin: "0 0 8px" }}>{physio.full_name}</p>
             <PhysioBadge qualification={physio.qualification} onDark />
           </div>
@@ -110,7 +110,10 @@ export default function PhysiotherapyBookingModal({ physio, onClose }) {
           ) : (
             <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
               <div>
-                <span className="pt-lbl">Session Type</span>
+                <span className="pt-lbl">Visit Type</span>
+                {sessions.length === 0 ? (
+                  <p style={{ fontSize: 13, color: "var(--wc-muted)", margin: 0 }}>This physiotherapist currently offers clinic and home visits. Please contact our care team if you need help booking.</p>
+                ) : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {sessions.map((s) => {
                     const active = form.session_type === s.id;
@@ -126,6 +129,7 @@ export default function PhysiotherapyBookingModal({ physio, onClose }) {
                     );
                   })}
                 </div>
+                )}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <div>

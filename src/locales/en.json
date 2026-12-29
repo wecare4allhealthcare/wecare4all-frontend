@@ -75,11 +75,11 @@
         },
         "physio": {
           "title": "Physiotherapy",
-          "desc": "Certified physiotherapists online or at home"
+          "desc": "Certified & Experienced physios"
         },
         "homeCare": {
           "title": "Home Healthcare",
-          "desc": "Nursing and attendant care at your doorstep"
+          "desc": "Nursing, attendant, geriatric and post-surgical care"
         },
         "services": {
           "title": "Services & Diagnostics",
@@ -99,7 +99,7 @@
         },
         "corporate": {
           "title": "Corporates & Manufacturing Industries",
-          "desc": "Health programs for your employees"
+          "desc": "Healthcare for your team"
         },
         "hospitalConsultancy": {
           "title": "Hospital Consultancy",
@@ -825,7 +825,8 @@
   },
   "physioPage": {
     "badge": "Certified Physiotherapist",
-    "bookBtn": "Book Session →",
+    "bookBtn": "Book a Visit",
+    "feeLabel": "Visit / Consultation Fee (₹)",
     "modalTitle": "Book Physiotherapy Session",
     "sessionType": "Session Type",
     "videoNote": "🎥 Video physiotherapy sessions don't need a fixed time slot — submit your details and the physiotherapist will accept and connect with you shortly.",
@@ -835,7 +836,7 @@
     "breadcrumbCurrent": "Physiotherapy & Rehabilitation",
     "title": "Physiotherapy &",
     "titleHighlight": "Rehabilitation",
-    "subtitle": "Book a physiotherapy home visit, clinic or online session with certified physiotherapists.",
+    "subtitle": "Book a physiotherapy home visit or clinic session with certified physiotherapists.",
     "searchPlaceholder": "Search physiotherapist, therapy area, location…",
     "allAreas": "All Therapy Areas",
     "found": "{{count}} physiotherapist{{plural}} found",
@@ -848,6 +849,11 @@
     "categoriesLabel": "Browse by therapy category",
     "clearCategory": "Show all physiotherapists",
     "categories": [
+      {
+        "icon": "🏅",
+        "title": "Sports Therapy & Sports Massage",
+        "desc": "Injury recovery, mobility work, and sports massage for athletes and active patients."
+      },
       {
         "icon": "🏃",
         "title": "Post-Surgery Rehabilitation",
@@ -944,7 +950,7 @@
       "breadcrumbCurrent": "Home Healthcare",
       "title": "Professional Home Healthcare",
       "titleHighlight": "Nursing & Therapy at Your Doorstep.",
-      "subtitle": "Book verified nurses, physiotherapists, and attendants for home care services — nursing care, physiotherapy sessions, post-surgical care, and lab sample collection, confirmed within 2 hours.",
+      "subtitle": "Book verified nurses and attendants for home care services — nursing care, attendant care, post-surgical care, and lab sample collection, confirmed within 2 hours.",
       "badges": [
         "✅ Verified Professionals",
         "🏠 Doorstep Visits",
@@ -953,7 +959,7 @@
       ]
     },
     "overview": {
-      "intro": "Professional nursing, physiotherapy, and attendant care delivered to your doorstep across Chennai. Book a verified professional for a one-time visit, a short course of sessions, or ongoing support — all confirmed within 2 hours.",
+      "intro": "Professional nursing, attendant, geriatric, and post-surgical care delivered to your doorstep across Chennai. Book a verified professional for a one-time visit or ongoing support — all confirmed within 2 hours.",
       "physioLink": "Looking for physiotherapy? Browse physiotherapists →",
       "otherItems": [
         {

@@ -6,7 +6,7 @@ import SeoGuide from "../../components/SeoGuide";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import PhysioBadge from "../../components/PhysioBadge";
 import PhysiotherapyBookingModal from "../../components/PhysiotherapyBookingModal";
-import { availableSessions, PHYSIO_CATEGORIES, physioRequest, rupees, SESSION_TYPES } from "../../utils/physiotherapy";
+import { availableSessions, PHYSIO_CATEGORIES, physioRequest, PUBLIC_SESSION_TYPES, rupees, sessionFee } from "../../utils/physiotherapy";
 
 const EMPTY_FILTERS = { category: "", mode: "", specialization: "", city: "", search: "" };
 
@@ -21,20 +21,23 @@ const CSS = `
 .ptl-chip{padding:7px 14px;border-radius:50px;border:1.5px solid var(--wc-border);background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;color:#374151;cursor:pointer;white-space:nowrap;}
 .ptl-chip.on{background:var(--wc-sage);border-color:var(--wc-green);color:var(--wc-green);}
 .ptl-sel{padding:8px 12px;border-radius:50px;border:1.5px solid var(--wc-border);background:#fff;font-family:inherit;font-size:13px;font-weight:600;color:#374151;max-width:100%;}
-.ptl-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-.ptl-cat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;border:1.5px solid var(--wc-border);border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(18,59,74,.05);font-family:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s;}
+.ptl-cats{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+.ptl-cat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:0 0 min(220px,78vw);scroll-snap-align:start;background:#fff;border:1.5px solid var(--wc-border);border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(18,59,74,.05);font-family:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s;}
 .ptl-cat:hover{border-color:var(--wc-green);box-shadow:0 4px 14px rgba(18,59,74,.1);}
 .ptl-cat:focus-visible{outline:2px solid var(--wc-green);outline-offset:2px;}
 .ptl-cat.on{background:var(--wc-sage);border-color:var(--wc-green);}
+.ptl-cat.featured{border-color:var(--wc-green);box-shadow:0 4px 16px rgba(91,158,50,.16);}
 .ptl-cat-ic{font-size:22px;margin-bottom:6px;}
 .ptl-cat-t{font-size:13.5px;font-weight:700;color:var(--wc-navy);margin-bottom:4px;line-height:1.3;}
-.ptl-cat.on .ptl-cat-t{color:var(--wc-green);}
+.ptl-cat.on .ptl-cat-t,.ptl-cat.featured .ptl-cat-t{color:var(--wc-green);}
 .ptl-cat-d{font-size:11.5px;line-height:1.5;color:var(--wc-muted);}
-@media(min-width:900px){.ptl-cats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}.ptl-cat{padding:20px;}.ptl-cat-t{font-size:14.5px;}.ptl-cat-d{font-size:12.5px;line-height:1.65;}}
-.ptl-btn{width:100%;padding:11px;border:none;border-radius:9px;background:linear-gradient(135deg,var(--wc-green),var(--wc-green-dark));color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+@media(min-width:900px){.ptl-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;overflow:visible;padding-bottom:0;}.ptl-cat{flex:unset;padding:18px;}.ptl-cat-t{font-size:14px;}.ptl-cat-d{font-size:12px;line-height:1.55;}}
+.ptl-btn{width:100%;padding:12px;border:none;border-radius:9px;background:linear-gradient(135deg,var(--wc-green),var(--wc-green-dark));color:#fff;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(91,158,50,.28);}
+.ptl-skel{height:360px;border-radius:16px;background:linear-gradient(90deg,#e6f1f8,#f8fbfe,#e6f1f8);background-size:200% 100%;animation:ptlShimmer 1.2s ease-in-out infinite;}
+@keyframes ptlShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 `;
 
-const PHYSIO_DESCRIPTION = "Book a physiotherapy home visit, clinic or online session with certified physiotherapists for pain therapy, neuro rehab and post-surgery recovery in Chennai.";
+const PHYSIO_DESCRIPTION = "Book a physiotherapy home visit or clinic session with certified physiotherapists for sports therapy, pain therapy, neuro rehab and post-surgery recovery in Chennai.";
 
 const PHYSIO_JSONLD = [
   breadcrumbJsonLd([
@@ -52,7 +55,7 @@ const PHYSIO_JSONLD = [
     "hasOfferCatalog": {
       "@type": "OfferCatalog",
       "name": "Physiotherapy Session Types",
-      "itemListElement": ["Physiotherapy Home Visit", "Clinic Physiotherapy", "Online Physiotherapy"]
+      "itemListElement": ["Physiotherapy Home Visit", "Clinic Physiotherapy", "Sports Therapy"]
         .map((name) => ({ "@type": "Offer", "itemOffered": { "@type": "Service", "name": name } })),
     },
   },
@@ -70,26 +73,42 @@ const PHYSIO_GUIDE = [
     link: { to: "/doctors", label: "Consult a doctor first" },
   },
   {
-    title: "Sports and paediatric therapy",
-    text: "Need a sports therapist or a paediatric therapist? Check the therapy areas listed above, or contact our team to ask about current availability.",
+    title: "Sports therapy and sports massage",
+    text: "Use the Sports Therapy & Sports Massage category to find a physiotherapist for injury recovery, mobility and sports massage.",
     link: { to: "/contact", label: "Ask about availability" },
   },
 ];
 
+function physioInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "PT";
+  return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+}
+
 function PhysioCard({ physio, onBook }) {
   const { t } = useTranslation();
-  const photoAlt = `${physio.full_name}, physiotherapist${physio.specialization ? ` (${physio.specialization})` : ""}`;
+  const name = physio.full_name || "Physiotherapist";
+  const photoAlt = `${name}, physiotherapist${physio.specialization ? ` (${physio.specialization})` : ""}`;
   const place = [physio.area, physio.city].filter(Boolean).join(", ");
-  const fee = Number(physio.mode === "home_visit" ? physio.home_visit_fee || physio.consultation_fee : physio.consultation_fee);
+  const sessions = availableSessions(physio);
+  const consultFee = Number(physio.consultation_fee || 0);
+  const visitFee = sessionFee(physio, "home_visit");
+  const showVisitFee = sessions.some((s) => s.id === "home_visit");
+  const showClinicFee = sessions.some((s) => s.id === "clinic");
   return (
     <article className="ptl-card">
       <div style={{ height: 200, background: "#e6f1f8", position: "relative" }}>
         {physio.profile_image
           ? <img loading="lazy" src={physio.profile_image} alt={photoAlt} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          : <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 52, fontWeight: 700,
-              color: "#fff", background: "linear-gradient(135deg,var(--wc-navy),var(--wc-teal))" }}>{physio.full_name?.[0] || "P"}</div>}
+          : <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+              gap: 8, color: "#fff", background: "linear-gradient(135deg,var(--wc-navy),var(--wc-teal))", padding: 16, textAlign: "center" }}>
+              <span style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(255,255,255,.16)", display: "flex",
+                alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 700 }}>{physioInitials(name)}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>{name}</span>
+              <span style={{ fontSize: 12, opacity: 0.85 }}>{physio.specialization || "Certified Physiotherapist"}</span>
+            </div>}
         <div style={{ position: "absolute", top: 8, right: 8, display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
-          {availableSessions(physio).map((s) => (
+          {sessions.map((s) => (
             <span key={s.id} style={{ background: "var(--wc-navy)", color: "#fff", fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 50 }}>
               {s.icon} {s.label}
             </span>
@@ -97,18 +116,38 @@ function PhysioCard({ physio, onBook }) {
         </div>
       </div>
       <div style={{ padding: 16, display: "flex", flexDirection: "column", flex: 1, gap: 8 }}>
-        <h3 style={{ fontSize: 17, fontWeight: 700, color: "var(--wc-navy)", margin: 0 }}>{physio.full_name}</h3>
+        <h3 style={{ fontSize: 17, fontWeight: 700, color: "var(--wc-navy)", margin: 0 }}>{name}</h3>
         <PhysioBadge qualification={physio.qualification} />
-        {physio.specialization && <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "var(--wc-green)" }}>{physio.specialization}</p>}
-        <p style={{ margin: 0, fontSize: 12, color: "var(--wc-muted)" }}>
-          {[physio.experience_years > 0 && `${physio.experience_years}+ yrs experience`, place && `📍 ${place}`].filter(Boolean).join(" · ")}
+        <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "var(--wc-green)" }}>
+          {physio.specialization || "Physiotherapy & Rehabilitation"}
         </p>
-        {fee > 0 && <p style={{ margin: 0, fontWeight: 700, color: "var(--wc-navy)" }}>{rupees(fee)} <span style={{ fontWeight: 400, fontSize: 12, color: "var(--wc-muted)" }}>per session</span></p>}
+        <p style={{ margin: 0, fontSize: 12, color: "var(--wc-muted)" }}>
+          {[
+            physio.experience_years > 0 ? `${physio.experience_years}+ yrs experience` : "Experienced physiotherapist",
+            place ? `📍 ${place}` : "📍 Chennai",
+          ].join(" · ")}
+        </p>
+        {physio.bio && <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: "#475569" }}>{physio.bio}</p>}
+        <div style={{ background: "var(--wc-sage)", border: "1px solid #86efac", borderRadius: 10, padding: "10px 12px" }}>
+          <p style={{ margin: "0 0 4px", fontSize: 11, fontWeight: 700, letterSpacing: 0.3, color: "var(--wc-navy)" }}>
+            {t("physioPage.feeLabel", "Visit / Consultation Fee (₹)")}
+          </p>
+          {showClinicFee && (
+            <p style={{ margin: 0, fontWeight: 700, color: "var(--wc-navy)", fontSize: 14 }}>
+              {rupees(consultFee)} <span style={{ fontWeight: 500, fontSize: 12, color: "var(--wc-muted)" }}>clinic consultation</span>
+            </p>
+          )}
+          {showVisitFee && (
+            <p style={{ margin: showClinicFee ? "2px 0 0" : 0, fontWeight: 700, color: "var(--wc-navy)", fontSize: 14 }}>
+              {rupees(visitFee)} <span style={{ fontWeight: 500, fontSize: 12, color: "var(--wc-muted)" }}>home visit</span>
+            </p>
+          )}
+        </div>
         <div style={{ marginTop: "auto", paddingTop: 6 }}>
           <Link to={`/physiotherapists/${physio.id}`} style={{ display: "block", textAlign: "center", marginBottom: 8, fontSize: 13, fontWeight: 700, color: "var(--wc-teal)" }}>
             View profile
           </Link>
-          <button className="ptl-btn" onClick={() => onBook(physio)}>{t("physioPage.bookBtn")}</button>
+          <button className="ptl-btn" onClick={() => onBook(physio)}>{t("physioPage.bookBtn", "Book a Visit")}</button>
         </div>
       </div>
     </article>
@@ -215,7 +254,7 @@ export default function Physiotherapists() {
             const id = PHYSIO_CATEGORIES[i];
             const on = filters.category === id;
             return (
-              <button key={id} type="button" className={`ptl-cat${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggleCategory(id)}>
+              <button key={id} type="button" className={`ptl-cat${on ? " on" : ""}${id === "sports" ? " featured" : ""}`} aria-pressed={on} onClick={() => toggleCategory(id)}>
                 <span className="ptl-cat-ic" aria-hidden="true">{c.icon}</span>
                 <span className="ptl-cat-t">{c.title}</span>
                 <span className="ptl-cat-d">{c.desc}</span>
@@ -227,7 +266,7 @@ export default function Physiotherapists() {
 
       <section style={{ background: "#fff", borderTop: "1px solid var(--wc-border)", borderBottom: "1px solid var(--wc-border)", padding: "12px 0" }}>
         <div className="ptl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          {[{ id: "", label: "All Modes", icon: "🏃" }, ...SESSION_TYPES].map((m) => (
+          {[{ id: "", label: "All Modes", icon: "🏃" }, ...PUBLIC_SESSION_TYPES].map((m) => (
             <button key={m.id} className={`ptl-chip${filters.mode === m.id ? " on" : ""}`} onClick={() => set("mode", m.id)}>
               {m.icon} {m.label}
             </button>
@@ -247,7 +286,11 @@ export default function Physiotherapists() {
         <p style={{ fontSize: 13, color: "var(--wc-muted)", margin: "0 0 14px" }}>
           {loading ? t("physioPage.loading") : t("physioPage.found", { count: list.length, plural: list.length !== 1 ? "s" : "" })}
         </p>
-        {loading ? null : failed ? (
+        {loading ? (
+          <div className="ptl-grid">
+            {[0, 1, 2].map((i) => <div key={i} className="ptl-skel" aria-hidden="true" />)}
+          </div>
+        ) : failed ? (
           <div style={{ textAlign: "center", padding: 40 }}>
             <h3 style={{ color: "var(--wc-navy)" }}>{t("physioPage.loadError")}</h3>
             <button className="ptl-chip" onClick={() => setRetry((r) => r + 1)}>Retry</button>

@@ -81,7 +81,7 @@ export default function PhysiotherapistProfile() {
           ))}
           <button onClick={() => setBooking(true)} style={{ width: "100%", marginTop: 8, padding: 13, border: "none", borderRadius: 9, cursor: "pointer",
             background: "linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))", color: "#fff", fontFamily: "inherit", fontWeight: 700 }}>
-            Book physiotherapy session
+            Book a Visit
           </button>
           <Link to="/physiotherapists" style={{ display: "block", textAlign: "center", marginTop: 12, fontSize: 13, fontWeight: 700, color: "var(--wc-teal)" }}>
             Browse physiotherapists

@@ -768,7 +768,11 @@ export default function HomeHealthcarePage() {
     try {
       const res  = await fetch(`${API}/home-healthcare/services`);
       const json = await res.json();
-      setServices(json.services || []);
+      setServices((json.services || []).filter((svc) => {
+        const category = String(svc.category || "").toLowerCase();
+        const name = String(svc.name || "").toLowerCase();
+        return category !== "physiotherapy" && !name.includes("physio");
+      }));
     } catch { setServices([]); }
     finally { setLoading(false); }
   };
