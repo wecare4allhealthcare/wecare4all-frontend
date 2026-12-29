@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
-import { canJoinVideo, formatSlot, PAYMENT_LABELS, physioRequest, rupees, sessionLabel } from "../../utils/physiotherapy";
+import { canJoinVideo, formatSlot, paymentLabel, physioRequest, rupees, sessionLabel } from "../../utils/physiotherapy";
 
 const card = { background: "#fff", border: "1px solid var(--wc-border)", borderRadius: 14, padding: 18, marginBottom: 14 };
 
 export default function PhysiotherapistDashboard() {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [sessions, setSessions] = useState(null);
   const [error, setError] = useState("");
@@ -51,7 +53,7 @@ export default function PhysiotherapistDashboard() {
               <span style={{ fontSize: 12, fontWeight: 700, textTransform: "capitalize", color: "var(--wc-teal)" }}>{b.status}</span>
             </div>
             <p style={{ margin: "6px 0", fontSize: 13, color: "var(--wc-muted)" }}>
-              {sessionLabel(b.session_type)} · {formatSlot(b)} · {rupees(b.payment_amount)} · {PAYMENT_LABELS[b.payment_status] || b.payment_status}
+              {sessionLabel(b.session_type)} · {formatSlot(b)} · {rupees(b.payment_amount)} · {paymentLabel(b, t)}
             </p>
             {b.patient?.mobile && <p style={{ margin: "0 0 8px", fontSize: 13 }}>📞 {b.patient.mobile}</p>}
             {b.patient_address && <p style={{ margin: "0 0 8px", fontSize: 13, color: "var(--wc-muted)" }}>📍 {b.patient_address}</p>}

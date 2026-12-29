@@ -6,7 +6,6 @@ import { DataNotice } from "../../components/DataConsent";
 import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import { PRIVACY_CONTACT as PC } from "../../config/privacyContact";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
-import { authAPI } from "../../services/api";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import { trackEnquirySubmit } from "../../utils/analytics";
 import { useAuth } from "../../context/AuthContext";

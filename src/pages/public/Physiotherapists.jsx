@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import PhysioBadge from "../../components/PhysioBadge";
 import PhysiotherapyBookingModal from "../../components/PhysiotherapyBookingModal";
 import { availableSessions, PHYSIO_CATEGORIES, physioRequest, rupees, SESSION_TYPES } from "../../utils/physiotherapy";
@@ -32,15 +34,58 @@ const CSS = `
 .ptl-btn{width:100%;padding:11px;border:none;border-radius:9px;background:linear-gradient(135deg,var(--wc-green),var(--wc-green-dark));color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;}
 `;
 
+const PHYSIO_DESCRIPTION = "Book a physiotherapy home visit, clinic or online session with certified physiotherapists for pain therapy, neuro rehab and post-surgery recovery in Chennai.";
+
+const PHYSIO_JSONLD = [
+  breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Physiotherapy & Rehabilitation", path: "/physiotherapists" },
+  ]),
+  {
+    "@type": "Service",
+    "serviceType": "Physiotherapy and Rehabilitation",
+    "name": "Physiotherapy & Rehabilitation Sessions",
+    "description": PHYSIO_DESCRIPTION,
+    "url": "https://www.wecare4all.in/physiotherapists",
+    "provider": { "@type": "MedicalBusiness", "name": "We Care 4 'all'", "url": "https://www.wecare4all.in/" },
+    "areaServed": "Chennai, Tamil Nadu, India",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Physiotherapy Session Types",
+      "itemListElement": ["Physiotherapy Home Visit", "Clinic Physiotherapy", "Online Physiotherapy"]
+        .map((name) => ({ "@type": "Offer", "itemOffered": { "@type": "Service", "name": name } })),
+    },
+  },
+];
+
+const PHYSIO_GUIDE = [
+  {
+    title: "Physiotherapy at your doorstep",
+    text: "Use the Home Visit filter to find a physiotherapist near you who offers home sessions. If you also need nursing or attendant support, we can arrange that separately.",
+    link: { to: "/home-healthcare", label: "See home care services" },
+  },
+  {
+    title: "Pain therapy and neuro rehab",
+    text: "Browse by category for back, neck or joint pain, recovery after surgery, or a neuro therapist for rehabilitation after a stroke.",
+    link: { to: "/doctors", label: "Consult a doctor first" },
+  },
+  {
+    title: "Sports and paediatric therapy",
+    text: "Need a sports therapist or a paediatric therapist? Check the therapy areas listed above, or contact our team to ask about current availability.",
+    link: { to: "/contact", label: "Ask about availability" },
+  },
+];
+
 function PhysioCard({ physio, onBook }) {
   const { t } = useTranslation();
+  const photoAlt = `${physio.full_name}, physiotherapist${physio.specialization ? ` (${physio.specialization})` : ""}`;
   const place = [physio.area, physio.city].filter(Boolean).join(", ");
   const fee = Number(physio.mode === "home_visit" ? physio.home_visit_fee || physio.consultation_fee : physio.consultation_fee);
   return (
     <article className="ptl-card">
       <div style={{ height: 200, background: "#e6f1f8", position: "relative" }}>
         {physio.profile_image
-          ? <img loading="lazy" src={physio.profile_image} alt={physio.full_name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ? <img loading="lazy" src={physio.profile_image} alt={photoAlt} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 52, fontWeight: 700,
               color: "#fff", background: "linear-gradient(135deg,var(--wc-navy),var(--wc-teal))" }}>{physio.full_name?.[0] || "P"}</div>}
         <div style={{ position: "absolute", top: 8, right: 8, display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
@@ -132,16 +177,12 @@ export default function Physiotherapists() {
   const toggleCategory = (id) => setFilters((f) => ({
     ...f, category: f.category === id ? "" : id, specialization: "",
   }));
-  const jsonLd = useMemo(() => breadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: "Physiotherapy & Rehabilitation", path: "/physiotherapists" },
-  ]), []);
 
   return (
     <div className="ptl">
       <style>{CSS}</style>
-      <SEO title="Physiotherapy & Rehabilitation" path="/physiotherapists" jsonLd={jsonLd}
-        description="Book certified physiotherapists for online, clinic, or home physiotherapy and rehabilitation sessions with We Care 4 'all'." />
+      <SEO title="Physiotherapy Home Visits & Rehab in Chennai" path="/physiotherapists" jsonLd={PHYSIO_JSONLD}
+        description={PHYSIO_DESCRIPTION} keywords={PAGE_KEYWORDS.physiotherapists} />
 
       <section style={{ background: "linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy) 60%,var(--wc-navy-deep))", padding: "60px 0 48px" }}>
         <div className="ptl-wrap">
@@ -229,6 +270,8 @@ export default function Physiotherapists() {
           </div>
         )}
       </section>
+
+      <SeoGuide heading="Finding physiotherapy and rehab services" items={PHYSIO_GUIDE} />
 
       {booking && <PhysiotherapyBookingModal physio={booking} onClose={() => setBooking(null)} />}
     </div>

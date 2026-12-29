@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PaginationBar, SectionHead, Spinner } from "./shared";
 import { showToast } from "../../../components/Toast";
-import { canJoinVideo, formatSlot, PAYMENT_LABELS, physioRequest, rupees, sessionLabel } from "../../../utils/physiotherapy";
+import { canJoinVideo, formatSlot, paymentLabel, physioRequest, rupees, sessionLabel } from "../../../utils/physiotherapy";
 
 const STATUS = ["", "pending", "approved", "completed", "cancelled", "rejected"];
 const PAY = ["", "pending", "pending_verification", "paid", "refund_pending", "refunded"];
@@ -10,6 +11,7 @@ const ACTIONS = { pending: [["approved", "Approve"], ["rejected", "Reject"]], ap
 const btn = { padding: "7px 12px", borderRadius: 8, border: "none", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" };
 
 export default function PhysiotherapyBookings() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState({ status: "", payment_status: "" });
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -78,7 +80,7 @@ export default function PhysiotherapyBookings() {
               <p style={{ margin: 0, fontSize: 12 }}>
                 <span className="badge" style={{ background: "#f1f5f9" }}>{b.status}</span>{" "}
                 <span className="badge" style={{ background: b.payment_status === "paid" ? "#dcfce7" : "#eff8ff", color: "var(--wc-navy)" }}>
-                  {PAYMENT_LABELS[b.payment_status] || b.payment_status}
+                  {paymentLabel(b, t)}
                 </span>
                 {b.utr_number && <span style={{ marginLeft: 8, color: "var(--wc-muted)" }}>UTR: {b.utr_number}</span>}
               </p>

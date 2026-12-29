@@ -36,11 +36,16 @@ const CSS = `
     .lg-stafftabs{flex-wrap:wrap;}
     .lg-stafftabs .lg-tab{flex:1 1 50%;}
   }
-  .otp-box{width:54px;height:58px;border:2px solid #d1dce8;border-radius:12px;
+  .otp-row{display:flex;gap:8px;justify-content:center;}
+  .otp-box{flex:1 1 0;min-width:0;max-width:50px;width:100%;height:54px;padding:0;border:2px solid #d1dce8;border-radius:12px;
     text-align:center;font-size:22px;font-weight:700;color:var(--wc-navy);background:var(--wc-warm-white);
     outline:none;transition:all 0.2s;font-family:'Inter',sans-serif;}
   .otp-box:focus{border-color:var(--wc-green);background:#fff;box-shadow:0 0 0 3px rgba(91,158,50,0.10);}
   .otp-box.filled{border-color:var(--wc-green);background:var(--wc-sage);color:var(--wc-green);}
+  @media(max-width:420px){
+    .otp-row{gap:5px;}
+    .otp-box{height:46px;font-size:19px;border-radius:9px;}
+  }
   @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes grad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
@@ -122,9 +127,13 @@ const COUNTRY_CODES = [
 // the person to fill in, per request.
 
 // ── OTP Boxes ────────────────────────────────────────────────
+const OTP_LENGTH = 6;
+const isOtpComplete = (v) => new RegExp(`^\\d{${OTP_LENGTH}}$`).test(v);
+
 function OTPBoxes({ value, onChange, disabled }) {
-  const refs = [useRef(), useRef(), useRef(), useRef()];
-  const digits = (value + "    ").slice(0, 4).split("");
+  const refs = [useRef(), useRef(), useRef(), useRef(), useRef(), useRef()];
+  const last = OTP_LENGTH - 1;
+  const digits = (value + " ".repeat(OTP_LENGTH)).slice(0, OTP_LENGTH).split("");
   const handle = (i, e) => {
     if (e.key === "Backspace") {
       const a = [...digits]; a[i] = " ";
@@ -132,22 +141,27 @@ function OTPBoxes({ value, onChange, disabled }) {
       if (i > 0) refs[i-1].current?.focus();
     }
   };
+  const fill = (p) => {
+    onChange(p);
+    if (p.length > 0) refs[Math.min(p.length-1, last)].current?.focus();
+  };
   const handleChange = (i, e) => {
-    const v = e.target.value.replace(/\D/g, "").slice(-1);
+    const typed = e.target.value.replace(/\D/g, "");
+    if (typed.length >= OTP_LENGTH) { fill(typed.slice(0, OTP_LENGTH)); return; } // SMS autofill
+    const v = typed.slice(-1);
     const a = [...digits]; a[i] = v || " ";
     onChange(a.join("").trimEnd());
-    if (v && i < 3) refs[i+1].current?.focus();
+    if (v && i < last) refs[i+1].current?.focus();
   };
   const paste = e => {
-    const p = e.clipboardData.getData("text").replace(/\D/g,"").slice(0,4);
-    onChange(p);
-    if (p.length > 0) refs[Math.min(p.length-1, 3)].current?.focus();
+    fill(e.clipboardData.getData("text").replace(/\D/g,"").slice(0, OTP_LENGTH));
     e.preventDefault();
   };
   return (
-    <div style={{display:"flex",gap:"10px",justifyContent:"center"}}>
+    <div className="otp-row">
       {digits.map((d, i) => (
-        <input key={i} ref={refs[i]} type="text" inputMode="numeric" maxLength={1}
+        <input key={i} ref={refs[i]} type="text" inputMode="numeric" maxLength={i === 0 ? OTP_LENGTH : 1}
+          autoComplete={i === 0 ? "one-time-code" : "off"} aria-label={`OTP digit ${i + 1}`}
           value={d.trim()} disabled={disabled}
           onChange={e => handleChange(i, e)}
           onKeyDown={e => handle(i, e)}
@@ -189,7 +203,10 @@ function RegistrationForm({ identifier, identifierType, tempToken, portal = "hea
   const { t } = useTranslation();
   const isHospitalPortal = portal === "hospital";
   const [form, setForm] = useState({
-    full_name: "", email: "", mobile: "", password: "", confirm_password: "",
+    full_name: "",
+    email: identifierType === "email" ? (identifier || "").trim() : "",
+    mobile: identifierType === "mobile" ? (identifier || "").replace(/\D/g, "") : "",
+    password: "", confirm_password: "",
     designation: isHospitalPortal ? "Hospital Representative" : "Patient",
   });
   const [showPwd, setShowPwd] = useState(false);
@@ -252,6 +269,8 @@ function RegistrationForm({ identifier, identifierType, tempToken, portal = "hea
           </label>
           <input id={`auth-login-register-${k}`} type={type} value={form[k]}
             onChange={e => set(k, e.target.value)}
+            readOnly={k === identifierType && !!identifier}
+            style={k === identifierType && identifier ? {background:"#f3f4f6", color:"#6b7280"} : undefined}
             placeholder={ph} className="lg-inp" autoFocus={k==="full_name"}/>
         </div>
       ))}
@@ -333,7 +352,7 @@ function EmailTab({ onSuccess, portal = "healthcare", agreed = false, agreedFaci
 
   const verifyOTP = async e => {
     e?.preventDefault(); setErr("");
-    if (otp.trim().length < 4) { setErr(t("loginPage.emailTab.otpRequired")); return; }
+    if (!isOtpComplete(otp)) { setErr(t("loginPage.emailTab.otpRequired")); return; }
     setLoading(true);
     try {
       const r = await authAPI.verifyEmailOTP(email.trim().toLowerCase(), otp.trim(), apiPortal, agreed, agreedFacilitation);
@@ -381,11 +400,11 @@ function EmailTab({ onSuccess, portal = "healthcare", agreed = false, agreedFaci
         {err && <p style={{fontFamily:"'Inter',sans-serif",color:"#ef4444",fontSize:"12px",marginTop:"8px",textAlign:"center"}}>⚠ {err}</p>}
         <ResendTimer key={resendKey} trigger={resendKey} onResend={() => { setOtp(""); sendOTP(); }}/>
       </div>
-      <button type="submit" disabled={loading || otp.trim().length < 4} style={{
+      <button type="submit" disabled={loading || !isOtpComplete(otp)} style={{
         background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
         fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"14px",
         padding:"13px",borderRadius:"10px",border:"none",
-        cursor:loading?"not-allowed":"pointer",opacity:loading||otp.trim().length<4?0.65:1,
+        cursor:loading?"not-allowed":"pointer",opacity:loading||!isOtpComplete(otp)?0.65:1,
         display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",
         boxShadow:"0 4px 14px rgba(91,158,50,0.38)",
       }}>
@@ -451,7 +470,7 @@ function SMSTab({ onSuccess, portal = "healthcare", agreed = false, agreedFacili
 
   const verifyOTP = async e => {
     e?.preventDefault(); setErr("");
-    if (otp.trim().length < 4) { setErr(t("loginPage.smsTab.otpRequired")); return; }
+    if (!isOtpComplete(otp)) { setErr(t("loginPage.smsTab.otpRequired")); return; }
     setLoading(true);
     try {
       const r = await authAPI.verifySMSOTP(mobile.replace(/\D/g,""), cc, otp.trim(), apiPortal, agreed, agreedFacilitation);
@@ -490,11 +509,11 @@ function SMSTab({ onSuccess, portal = "healthcare", agreed = false, agreedFacili
         {err && <p style={{fontFamily:"'Inter',sans-serif",color:"#ef4444",fontSize:"12px",marginTop:"8px",textAlign:"center"}}>⚠ {err}</p>}
         <ResendTimer key={resendKey} trigger={resendKey} onResend={() => { setOtp(""); sendOTP(); }}/>
       </div>
-      <button type="submit" disabled={loading||otp.trim().length<4} style={{
+      <button type="submit" disabled={loading||!isOtpComplete(otp)} style={{
         background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
         fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"14px",
         padding:"13px",borderRadius:"10px",border:"none",
-        cursor:loading?"not-allowed":"pointer",opacity:loading||otp.trim().length<4?0.65:1,
+        cursor:loading?"not-allowed":"pointer",opacity:loading||!isOtpComplete(otp)?0.65:1,
         display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",
         boxShadow:"0 4px 14px rgba(91,158,50,0.38)",
       }}>
@@ -987,6 +1006,9 @@ export default function Login() {
       try {
         sessionStorage.setItem("wc4a_show_password_setup", JSON.stringify({
           patientId: user?.patient_id || null,
+          hasPassword: data.has_password ?? !!data.must_change_password,
+          // Only issued right after an OTP login; expires in 15 minutes.
+          resetToken: data.needs_password_setup ? (data.reset_token || null) : null,
         }));
       } catch {}
     }

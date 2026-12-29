@@ -12,6 +12,8 @@ import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import SEO from "../../components/SEO";
 import HospitalLogo from "../../components/HospitalLogo";
+import BannerSlider from "../../components/BannerSlider";
+import VideoCard from "../../components/VideoCard";
 import { resolveSpecialtyIcon } from "../../utils/specialtyIcon";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -31,103 +33,6 @@ const CSS = `
 .hp-section{padding:32px 0;border-bottom:1px solid #f1f5f9;}
 .hp-section:last-child{border-bottom:none;}
 `;
-
-/* ── Banner Slider ── */
-function BannerSlider({ banners }) {
-  const [idx, setIdx] = useState(0);
-  if (!banners?.length) return null;
-  const url = banners[idx]?.url || banners[idx];
-  return (
-    <div style={{position:"relative",borderRadius:"14px",overflow:"hidden",
-      boxShadow:"0 4px 20px rgba(18,59,74,.12)",background:"var(--wc-navy)"}}>
-      {/* Fixed (Aug 2026 — "hospital photo and banner not showing
-          fully"): objectFit:"cover" was cropping banner images to fill
-          the fixed 280px height, cutting off parts of the design
-          (e.g. "Our Services" text running off the right edge) that
-          were fully visible in the hospital's own dashboard preview.
-          contain shows the whole banner, letterboxed on the navy
-          background above rather than cropped. */}
-      <img loading="lazy" src={url} alt={`Banner ${idx+1}`}
-        style={{width:"100%",height:"280px",objectFit:"contain",display:"block"}}/>
-      <div style={{position:"absolute",inset:0,
-        background:"linear-gradient(to top,rgba(18,59,74,.3),transparent)"}}/>
-      {banners.length > 1 && (
-        <>
-          <button onClick={()=>setIdx(i=>(i-1+banners.length)%banners.length)}
-            style={{position:"absolute",top:"50%",left:"12px",transform:"translateY(-50%)",
-              width:"34px",height:"34px",borderRadius:"50%",background:"rgba(255,255,255,.85)",
-              border:"none",cursor:"pointer",fontSize:"18px",display:"flex",
-              alignItems:"center",justifyContent:"center"}}>‹</button>
-          <button onClick={()=>setIdx(i=>(i+1)%banners.length)}
-            style={{position:"absolute",top:"50%",right:"12px",transform:"translateY(-50%)",
-              width:"34px",height:"34px",borderRadius:"50%",background:"rgba(255,255,255,.85)",
-              border:"none",cursor:"pointer",fontSize:"18px",display:"flex",
-              alignItems:"center",justifyContent:"center"}}>›</button>
-          <div style={{position:"absolute",bottom:"12px",left:"50%",
-            transform:"translateX(-50%)",display:"flex",gap:"6px"}}>
-            {banners.map((_,i)=>(
-              <button key={i} onClick={()=>setIdx(i)}
-                style={{width:i===idx?"20px":"8px",height:"8px",borderRadius:"4px",
-                  border:"none",cursor:"pointer",padding:0,transition:"all .25s",
-                  background:i===idx?"#fff":"rgba(255,255,255,.5)"}}/>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/* ── Video Player ── */
-function VideoCard({ item, label }) {
-  const [playing, setPlaying]   = useState(false);
-  const [loadError, setLoadError] = useState(false);
-  const url = item?.url || item;
-  return (
-    <div style={{borderRadius:"12px",overflow:"hidden",border:"1px solid var(--wc-border)",
-      background:"#fff",boxShadow:"0 2px 10px rgba(18,59,74,.06)"}}>
-      <div style={{position:"relative",height:"180px",background:"var(--wc-navy)"}}>
-        {loadError ? (
-          <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",
-            alignItems:"center",justifyContent:"center",gap:"10px",padding:"12px",textAlign:"center"}}>
-            <span style={{fontSize:"28px"}}>🎬</span>
-            <a href={url} target="_blank" rel="noopener noreferrer"
-              style={{color:"var(--wc-green-pale)",fontSize:"13px",fontWeight:"600",textDecoration:"underline"}}>
-              Click to view video →
-            </a>
-          </div>
-        ) : !playing ? (
-          <>
-            <video src={url} style={{width:"100%",height:"100%",objectFit:"cover",opacity:.7}}
-              onError={()=>setLoadError(true)}/>
-            <button onClick={()=>setPlaying(true)}
-              style={{position:"absolute",inset:0,background:"transparent",border:"none",
-                cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
-              <div style={{width:"56px",height:"56px",borderRadius:"50%",
-                background:"rgba(255,255,255,.92)",display:"flex",
-                alignItems:"center",justifyContent:"center",
-                boxShadow:"0 4px 20px rgba(0,0,0,.3)"}}>
-                <span style={{fontSize:"24px",marginLeft:"4px"}}>▶</span>
-              </div>
-            </button>
-          </>
-        ) : (
-          <video src={url} controls autoPlay
-            style={{width:"100%",height:"100%",objectFit:"cover"}}
-            onError={()=>setLoadError(true)}/>
-        )}
-      </div>
-      <div style={{padding:"10px 14px"}}>
-        {label && <span style={{fontSize:"10px",fontWeight:"700",color:"#7c3aed",
-          textTransform:"uppercase",letterSpacing:"1px",display:"block",marginBottom:"3px"}}>{label}</span>}
-        <p style={{margin:0,fontSize:"13px",fontWeight:"600",color:"var(--wc-navy)",
-          whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
-          {item?.title || "Video"}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 /* ── Stat Box ── */
 function StatBox({ val, label, color="var(--wc-navy)" }) {
@@ -238,7 +143,6 @@ export default function HospitalProfile() {
                      ? Object.keys(h.infrastructure).filter(k=>h.infrastructure[k])
                      : [];
 
-  const tierColor = isStrat ? "#1d4ed8" : isGrowth ? "var(--wc-green)" : "var(--wc-muted)";
   // Nov 2026: partnership tier is never shown to visitors (admin dashboard only).
   const tierLabel = "Partner Hospital";
   const tierBg    = isStrat ? "linear-gradient(135deg,#1d4ed8,#3b82f6)"

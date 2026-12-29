@@ -17,6 +17,8 @@ import PatientBriefPanel   from "./dashboard/PatientBriefPanel";
 import PatientBriefModal   from "./dashboard/PatientBriefModal";
 import AcceptRejectButtons from "./dashboard/AcceptRejectButtons";
 import MyReviews           from "./dashboard/MyReviews";
+import FollowUpButton      from "./dashboard/FollowUpButton";
+import SecondOpinionList   from "../../components/appointmentCare/SecondOpinionList";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -433,7 +435,8 @@ export default function DoctorDashboard() {
               // component below. Reuses the tab-link pattern already
               // used by "reviews" (a standalone view, not one of the
               // appointment-status buckets above).
-              ["patients","My Patients"]
+              ["patients","My Patients"],
+              ["second_opinions",t("appointmentCare.secondOpinion.title","Second Opinions")]
             ].map(([t3,l])=>(
               <Link key={t3} to={`?tab=${t3}`}
                 className={`tab-btn${tab===t3?" active":""}`}>{l}</Link>
@@ -442,7 +445,7 @@ export default function DoctorDashboard() {
           <div className="dd-tabs-fade" aria-hidden="true"/>
         </div>
 
-        {tab==="reviews" ? <MyReviews token={token}/> : tab==="patients" ? <MyPatients token={token} myDoctorId={myDoctorId}/> : (<>
+        {tab==="second_opinions" ? <SecondOpinionList role="doctor"/> : tab==="reviews" ? <MyReviews token={token}/> : tab==="patients" ? <MyPatients token={token} myDoctorId={myDoctorId}/> : (<>
         {/* List */}
         {(tab==="past" ? pastLoading : loading) ? (
           <div style={{padding:"60px 0",textAlign:"center"}}>
@@ -562,6 +565,7 @@ export default function DoctorDashboard() {
                         fontSize:"12px",fontWeight:"600",cursor:"pointer",whiteSpace:"nowrap"}}>
                       {t("doctorDashboard.notesBtn")}
                     </button>}
+                  <FollowUpButton appt={appt}/>
                   {appt.status==="completed"&&
                     <SendToPharmacyBtn appointmentId={appt.id} token={token}/>}
                   {["pending","approved"].includes(appt.status)&&

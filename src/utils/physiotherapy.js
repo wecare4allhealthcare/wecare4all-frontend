@@ -51,8 +51,23 @@ export function formatSlot(booking) {
   return [d, booking.preferred_time && `${String(booking.preferred_time).slice(0, 5)} IST`].filter(Boolean).join(" · ");
 }
 
+// Mirrors app/utils/video_access.py: only an explicit zero fee is free.
+export function isFreeSession(b) {
+  const amount = b?.payment_amount;
+  if (amount === null || amount === undefined || typeof amount === "boolean" || String(amount).trim() === "") return false;
+  return Number(amount) === 0;
+}
+
+export function paymentLabel(b, t) {
+  if (b.payment_status === "pending" && isFreeSession(b)) {
+    return t ? t("physioPayment.free", "No payment needed") : "No payment needed";
+  }
+  return PAYMENT_LABELS[b.payment_status] || b.payment_status;
+}
+
 export function canJoinVideo(b) {
-  return b.session_type === "online" && b.status === "approved" && b.payment_status === "paid";
+  if (b.session_type !== "online" || b.status !== "approved") return false;
+  return b.payment_status === "paid" || (b.payment_status === "pending" && isFreeSession(b));
 }
 
 export async function physioRequest(path, { method = "GET", body, form } = {}) {

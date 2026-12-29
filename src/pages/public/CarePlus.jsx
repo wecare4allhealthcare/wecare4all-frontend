@@ -26,6 +26,8 @@ import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import { DataNotice } from "../../components/DataConsent";
 import { usePolicyConsent, policyAcceptedLine } from "../../components/PolicyConsentModal";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -453,6 +455,28 @@ const CARE_PLUS_JSONLD = [
       "url": "https://www.wecare4all.in/",
     },
     "areaServed": "Chennai, Tamil Nadu, India",
+    "url": "https://www.wecare4all.in/care-plus",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Care+ Support at Home",
+      "itemListElement": CARE_PILLARS.map((p) => ({
+        "@type": "Offer",
+        "itemOffered": { "@type": "Service", "name": p.title },
+      })),
+    },
+  },
+];
+
+const CARE_PLUS_GUIDE = [
+  {
+    title: "Need a single visit instead?",
+    text: "For a one-time nursing visit or a short course of sessions, you can book directly from our home healthcare services.",
+    link: { to: "/home-healthcare", label: "Book home healthcare" },
+  },
+  {
+    title: "Medical advice alongside daily care",
+    text: "When your loved one needs a doctor's opinion, you can arrange a consultation with a verified specialist.",
+    link: { to: "/doctors", label: "Find a doctor" },
   },
 ];
 
@@ -466,9 +490,9 @@ export default function CarePlus() {
   return (
     <div className="cp">
       <style>{G}</style>
-      <SEO title="Care+ — Geriatric, Palliative & Hospice Care at Home | We Care 4 'all'" path="/care-plus"
-        description="Care+ brings compassionate geriatric, palliative and hospice care to elderly and dependent individuals in the comfort of their own home — 24-hour attendant support, nursing support, and 24-hour monitoring in Chennai."
-        keywords="geriatric care, elderly care at home, hospice care chennai, palliative care at home, old age care, senior citizen care, home nursing for elderly, 24 hour attendant for elderly"
+      <SEO title="Care+ Geriatric & Palliative Care at Home" path="/care-plus"
+        description="Care+ arranges geriatric care at home in Chennai, with companion and attendant support, nursing care, monitoring, and palliative or hospice care for loved ones."
+        keywords={PAGE_KEYWORDS.carePlus}
         jsonLd={CARE_PLUS_JSONLD} />
 
       {/* HERO — Fixed (Aug 2026, follow-up round): same site-wide dark
@@ -489,7 +513,7 @@ export default function CarePlus() {
                 Be Home. Feel Home. Care+ is There.
               </h1>
               <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "16px", color: "rgba(255,255,255,.65)", lineHeight: "1.75", margin: "0 0 24px", fontWeight: "300", maxWidth: "480px" }}>
-                Care+ is dedicated to providing compassionate support for lonely elderly individuals in the comfort of their homes. We understand the importance of providing empathetic palliative care.
+                Care+ is dedicated to providing compassionate geriatric care and support for lonely elderly individuals in the comfort of their homes. We understand the importance of providing empathetic palliative care.
               </p>
               <a href="#enquire" className="cp-btn" style={{ width: "auto", textDecoration: "none" }}>Get in Touch →</a>
             </div>
@@ -556,7 +580,7 @@ export default function CarePlus() {
             <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "12.5px", fontWeight: "700", letterSpacing: "1.5px", color: "var(--wc-green)", margin: "0 0 8px" }}>CONTINUOUS CARE AT HOME</p>
             <h2 style={{ fontSize: "clamp(22px,3vw,28px)", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 10px" }}>A structured combination of support</h2>
             <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "14px", color: "var(--wc-muted)", maxWidth: "600px", margin: "0 auto" }}>
-              Care+ combines four pillars of support, coordinated around the individual.
+              Care+ combines four pillars of old age care, coordinated around the individual.
             </p>
           </div>
           <div ref={svcRef} className={`stagger${svcVis ? " in" : ""}`}
@@ -668,7 +692,7 @@ export default function CarePlus() {
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "8px" }}>
             {CARE_CONTINUUM.map((step, i) => (
-              <span key={step} style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+              <span key={`${step}-${i}`} style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
                 <span style={{ background: "#fff", border: "1.5px solid #86efac", borderRadius: "999px",
                   padding: "8px 16px", fontFamily: "'Inter',sans-serif", fontSize: "13px", fontWeight: "700", color: "var(--wc-navy)" }}>
                   {step}
@@ -708,6 +732,8 @@ export default function CarePlus() {
           </p>
         </W>
       </section>
+
+      <SeoGuide heading="Other support for your family" items={CARE_PLUS_GUIDE} maxWidth={860} />
     </div>
   );
 }

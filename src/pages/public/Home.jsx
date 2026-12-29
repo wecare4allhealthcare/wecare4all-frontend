@@ -19,8 +19,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { RoleModal, useRoleBooking } from "../../components/RoleModal";
+import SmartBookButton from "../../components/SmartBookButton";
 import { useScrollAnimation, useCountUp } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import IsoBadge from "../../components/IsoBadge";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import IdealWeightBanner from "../../components/IdealWeightCalculator";
@@ -406,21 +409,6 @@ function Hero() {
   // send them into the real patient booking flow.
   const isHospitalIntent = role === "patient" &&
     (typeof window !== "undefined" && localStorage.getItem("wc4a_login_portal") === "hospital");
-  const handleBookingClick = (e) => {
-    e.preventDefault();
-    // Aug 2026 (client request): booking no longer requires login — a
-    // guest goes straight to the doctors page and only hits a login
-    // prompt later, at payment time.
-    if (!isLoggedIn) { navigate("/doctors"); return; }
-    if (isHospitalIntent) { navigate("/partner-with-us"); return; }
-    if (role === "patient") { navigate("/patient/dashboard"); return; }
-    // Admin isn't a "wrong account" the way doctor/hospital accounts are
-    // here — admin needs to be able to see and click through every page
-    // on the site, including the booking flow, without hitting a modal
-    // that assumes they've mistakenly logged in with the wrong role.
-    if (role === "admin") { navigate("/doctors"); return; }
-    setShowRoleModal(true);
-  };
   // The Quick-Book widget's "Schedule {tab} →" button used to call
   // handleBookingClick regardless of which tab (Video / In-Person / Home
   // Visit) was selected — so picking "Home Visit" and clicking Schedule
@@ -804,50 +792,6 @@ function Services() {
   );
 }
 
-/* ══ HOSPITAL CONSULTANCY BLOCKS ══ */
-/* ══ HOSPITAL CONSULTANCY — homepage TEASER only ══
-   Web-analysis recommendation (Aug 2026): "Move the deep-dive hospital
-   consultancy services to a dedicated sub-domain or separate landing
-   page." A full dedicated page already existed at /hospital-consultancy
-   (8 detailed service areas + founder bios — see HospitalConsultancy.jsx)
-   but the homepage was ALSO showing its own 7-card deep-dive grid with
-   full bullet lists — duplicate content, and it pushed B2C patients
-   through a wall of B2B detail they don't need. Replaced with a short
-   teaser strip + one clear CTA to the real dedicated page. (Also fixed a
-   bug while here: the old "Explore All" button pointed at
-   /healthcare-provider — the patient "Find Doctors" page — instead of
-   /hospital-consultancy.) */
-function HospitalConsultancy() {
-  const { t } = useTranslation();
-  return (
-    <section style={{ background:"var(--wc-warm-white)", padding:"56px 0" }}>
-      <W>
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
-          flexWrap:"wrap", gap:"20px", background:"#fff", border:"1px solid var(--border)",
-          borderRadius:"16px", padding:"28px 32px" }}>
-          <div style={{ maxWidth:"560px" }}>
-            <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", fontWeight:"700",
-              color:"#6d28d9", letterSpacing:"2px", textTransform:"uppercase", marginBottom:"8px" }}>
-              {t("home.consult.eyebrow")}
-            </p>
-            <h2 style={{ fontFamily:"'Manrope',sans-serif", fontSize:"clamp(20px,2.4vw,28px)",
-              fontWeight:"700", color:"var(--wc-navy)", margin:"0 0 8px" }}>
-              {t("home.consult.heading")}
-            </h2>
-            <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"13.5px",
-              color:"var(--wc-muted)", margin:0, lineHeight:1.6 }}>
-              {t("home.consult.sub")}
-            </p>
-          </div>
-          <Link to="/hospital-consultancy" className="wc-btn-secondary" style={{ flexShrink:0 }}>
-            {t("home.consult.exploreAll")}
-          </Link>
-        </div>
-      </W>
-    </section>
-  );
-}
-
 /* ══ SPECIALTIES ══ */
 // Icons now come live from the admin-managed specialties table (see
 // Specialties() below, which fetches GET /specialties) — no more
@@ -1063,7 +1007,7 @@ function Reviews() {
             }}
           >
             <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(300px,100%),1fr))", gap:"20px" }}>
-              {visibleGallery.map((r) => (
+              {visibleGallery.map((r, i) => (
                 <div key={r.id} style={{ background:"#fff", border:"1px solid var(--wc-border)",
                   borderRadius:"16px", overflow:"hidden", boxShadow:"var(--sh-sm)",
                   display:"flex", flexDirection:"column", transition:"transform .2s, box-shadow .2s" }}>
@@ -1077,7 +1021,7 @@ function Reviews() {
                       (Trustpilot, G2, etc.) does. */}
                   <div style={{ width:"100%", aspectRatio:"4 / 3", background:"#f1f5f9",
                     display:"flex", alignItems:"center", justifyContent:"center", overflow:"hidden" }}>
-                    <img src={r.screenshot_url} alt={r.reviewer_name ? `Google review from ${r.reviewer_name}` : "Google review screenshot"}
+                    <img src={r.screenshot_url} alt={r.reviewer_name ? `Google review from ${r.reviewer_name}` : `Google review ${i + 1} of We Care 4 'all'`}
                       loading="lazy" onClick={()=>setLightbox(r.screenshot_url)}
                       style={{ width:"100%", height:"100%", objectFit:"contain", cursor:"zoom-in", display:"block" }}/>
                   </div>
@@ -1120,7 +1064,7 @@ function Reviews() {
               <div onClick={()=>setLightbox(null)}
                 style={{ position:"fixed", inset:0, background:"rgba(18,59,74,.85)", zIndex:10000,
                   display:"flex", alignItems:"center", justifyContent:"center", padding:"30px", cursor:"zoom-out" }}>
-                <img src={lightbox} alt="" style={{ maxWidth:"100%", maxHeight:"100%", borderRadius:"10px" }}/>
+                <img src={lightbox} alt="Enlarged Google review of We Care 4 'all'" style={{ maxWidth:"100%", maxHeight:"100%", borderRadius:"10px" }}/>
               </div>
             )}
           </div>
@@ -1187,39 +1131,6 @@ function Disclaimer() {
 }
 
 /* ══ CTA ══ */
-// Duplicated here (not shared/imported) after CarePlusPromo() etc moved
-// to HealthcareConsultancy.jsx — this CTA section stays on the
-// homepage, and still needs its own working copy of the button it
-// calls. Identical to the one in HealthcareConsultancy.jsx.
-function SmartBookButton({ className, label, style }) {
-  const { isLoggedIn, role } = useAuth();
-  const navigate = useNavigate();
-  const [showModal, setShowModal] = useState(false);
-  const isHospitalIntent = role === "patient" &&
-    (typeof window !== "undefined" && localStorage.getItem("wc4a_login_portal") === "hospital");
-  const handleClick = () => {
-    // Aug 2026 (client request): booking no longer requires login.
-    if (!isLoggedIn) { navigate("/doctors"); return; }
-    if (isHospitalIntent) { navigate("/partner-with-us"); return; }
-    if (role === "patient") { navigate("/patient/dashboard"); return; }
-    if (role === "admin") { navigate("/doctors"); return; }
-    setShowModal(true);
-  };
-  return (
-    <>
-      <button onClick={handleClick} className={className} style={{cursor:"pointer",border:"none",...style}}>{label}</button>
-      {showModal && (
-        <RoleModal
-          show={true}
-          role={role}
-          onLogin={() => { setShowModal(false); navigate("/login"); }}
-          onCancel={() => setShowModal(false)}
-        />
-      )}
-    </>
-  );
-}
-
 function CTA() {
   const { t } = useTranslation();
   const [ref, vis] = useScrollAnimation();
@@ -1261,7 +1172,9 @@ function CTA() {
 const HOME_JSONLD = {
   "@type": ["MedicalOrganization", "LocalBusiness", "MedicalBusiness"],
   "name": "We Care 4 'all'",
-  "description": "Healthcare consultancy connecting patients with verified specialist doctors and accredited partner hospitals for video consultations, home healthcare, and in-person appointments.",
+  "alternateName": ["We Care 4 All", "WeCare4All", "We Care For All"],
+  "slogan": "Care at its best",
+  "description": "Healthcare consultancy in Chennai connecting patients with verified specialist doctors and accredited partner hospitals for online consultations, home healthcare, and in-person appointments.",
   "url": "https://www.wecare4all.in/",
   "telephone": "+91-90257-86467",
   "email": "query@wecare4all.in",
@@ -1295,6 +1208,24 @@ const HOME_JSONLD = {
   // results; leaving this empty isn't broken, just a missed opportunity.
   "sameAs": [],
 };
+
+const HOME_GUIDE = [
+  {
+    title: "Finding the right doctor",
+    text: "Looking for the best doctors in Chennai? Compare verified specialists by qualification and experience, then book an online consultation or a visit near you.",
+    link: { to: "/doctors", label: "Browse doctors" },
+  },
+  {
+    title: "Personalized guidance",
+    text: "Our healthcare consultancy in Chennai helps you understand your options and coordinate patient care, with transparent and ethical guidance at each step.",
+    link: { to: "/healthcare-consultancy", label: "Explore healthcare consultancy" },
+  },
+  {
+    title: "Care at home",
+    text: "When travelling is difficult, we can arrange home health care such as nursing visits and post-surgical support at your doorstep.",
+    link: { to: "/home-healthcare", label: "See home healthcare services" },
+  },
+];
 
 export default function Home() {
   // HOME_JSONLD's own "sameAs"/rating comment already flagged this as a
@@ -1346,10 +1277,10 @@ export default function Home() {
   return (
     <>
       <SEO
-        title="We Care 4 'all' — Best Doctors in Chennai | Healthcare Consultancy & Online Consultation"
+        title="Healthcare Consultancy & Online Consultation in Chennai"
         path="/"
-        description="We Care 4 'all' — because we care, we care for all. A trusted healthcare consultancy in Chennai offering personalized, affordable patient care. Book tele consultation or online consultation with the best doctors in Chennai and India, verified specialists near you, and partner hospitals. Care at its best."
-        keywords="we care, we care 4 all, we care for all, care at its best, best doctors in chennai, best doctors in india, best doctors near me, doctors near me, personalized care in chennai, affordable care in chennai, healthcare consultancy in chennai, hospital consultancy, tele consultation, online consultation, patient care"
+        description="Looking for the best doctors in Chennai? Our healthcare consultancy helps you arrange an online consultation with verified specialists and coordinate patient care."
+        keywords={PAGE_KEYWORDS.home}
         jsonLd={homeJsonLd}
       />
       <style>{G}</style>
@@ -1396,6 +1327,7 @@ export default function Home() {
           content already has with its own page. */}
       <TrustSection />
       <Reviews />
+      <SeoGuide heading="Healthcare guidance in Chennai" items={HOME_GUIDE} />
       <Disclaimer />
       <CTA />
       {/* Moved here (client-requested correction, Aug 2026): was directly
@@ -1403,116 +1335,6 @@ export default function Home() {
           Layout wrapper in App.jsx right after this page). */}
       <StatsBand />
     </>
-  );
-}
-
-/* ══ FOUNDER / TEAM CREDIBILITY ══
-   Client requirement (Aug 2026 strategy review): "Prominently showcase
-   the founder's 16+ years of experience, credentials, awards,
-   certifications, publications and healthcare expertise" on the
-   homepage — not buried on /about where a first-time visitor may never
-   click through.
-
-   Deliberately reuses the SAME aboutPage.team.* i18n keys AboutUs.jsx
-   already uses, rather than writing new homepage-only copy — one source
-   of truth for founder/team bios, so editing it in one place (translation
-   files) keeps both pages in sync automatically. Same real, verifiable
-   credentials already on /about (IIM Trichy, Suyasakthi 2023, published
-   papers) — nothing new invented here, per the site's existing "no
-   fabricated claims" discipline (see Reviews section above). */
-const FOUNDER_TRUST_IDS = [
-  { id:"raman",    img:"/assets/img/about/1.webp", name:"R.V. Raman",       color:"var(--wc-green)", badgeColor:"var(--wc-green)" },
-  { id:"vardhini", img:"/assets/img/about/9.webp", name:"Vardhini Karthik", color:"var(--wc-teal)", badgeColor:"var(--wc-teal)" },
-];
-function FounderCredibility() {
-  const { t } = useTranslation();
-  const [ref, vis] = useScrollAnimation();
-  return (
-    <section style={{ background:"var(--wc-warm-white)", padding:"64px 0", borderBottom:"1px solid var(--border)" }}>
-      <W>
-        <div style={{ textAlign:"center", marginBottom:"36px" }}>
-          <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", fontWeight:"700",
-            color:"var(--wc-green)", letterSpacing:"2px", textTransform:"uppercase", marginBottom:"10px" }}>
-            {t("home.founderTrust.eyebrow")}
-          </p>
-          <h2 style={{ fontFamily:"'Manrope',sans-serif", fontSize:"clamp(24px,3.5vw,36px)",
-            fontWeight:"700", color:"var(--wc-navy)", margin:"0 0 10px" }}>
-            {t("home.founderTrust.heading")}
-          </h2>
-          <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"14.5px", color:"var(--wc-muted)",
-            maxWidth:"540px", margin:"0 auto", lineHeight:1.7, fontWeight:"300" }}>
-            {t("home.founderTrust.sub")}
-          </p>
-        </div>
-
-        <div ref={ref} className={`team-grid stagger${vis?" in":""}`}
-          style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:"20px", marginBottom:"28px" }}>
-          {FOUNDER_TRUST_IDS.map(({ id, img, name, color, badgeColor }) => {
-            const tags   = t(`aboutPage.team.${id}.tags`, { returnObjects:true });
-            const awards = t(`aboutPage.team.${id}.awards`, { defaultValue:"" });
-            return (
-              <div key={id} className="team-card" style={{
-                background:"#fff", border:"1px solid var(--wc-border)", borderRadius:"16px",
-                padding:"26px", boxShadow:"0 2px 12px rgba(18,59,74,.06)",
-                display:"flex", gap:"20px", alignItems:"flex-start", transition:"all .25s",
-              }}
-                onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-3px)";e.currentTarget.style.boxShadow="0 12px 32px rgba(18,59,74,.12)";}}
-                onMouseLeave={e=>{e.currentTarget.style.transform="translateY(0)";e.currentTarget.style.boxShadow="0 2px 12px rgba(18,59,74,.06)";}}>
-                <div style={{ flexShrink:0, position:"relative" }}>
-                  <img loading="lazy" width="88" height="110" src={img} alt={name} style={{
-                    width:"88px", height:"110px", borderRadius:"10px", objectFit:"cover",
-                    objectPosition:"center top", border:`2.5px solid ${color}`, display:"block",
-                  }} onError={e=>{ e.target.style.display="none"; e.target.nextSibling.style.display="flex"; }} />
-                  <div style={{ width:"88px", height:"110px", borderRadius:"10px",
-                    background:`linear-gradient(135deg,${color},${color}88)`, display:"none",
-                    alignItems:"center", justifyContent:"center", fontSize:"30px", fontWeight:"700",
-                    color:"#fff", fontFamily:"'Manrope',sans-serif", border:`2.5px solid ${color}` }}>
-                    {name[0]}
-                  </div>
-                  <span style={{ position:"absolute", bottom:"-7px", left:"50%", transform:"translateX(-50%)",
-                    background:badgeColor, color:"#fff", fontSize:"8px", fontWeight:"700", padding:"2px 7px",
-                    borderRadius:"50px", fontFamily:"'Inter',sans-serif", whiteSpace:"nowrap" }}>
-                    {t(`aboutPage.team.${id}.badge`)}
-                  </span>
-                </div>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <p style={{ fontFamily:"'Manrope',sans-serif", fontSize:"17px",
-                    fontWeight:"700", color:"var(--wc-navy)", margin:"0 0 2px" }}>{name}</p>
-                  <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", fontWeight:"600",
-                    color, margin:"0 0 7px" }}>{t(`aboutPage.team.${id}.role`)}</p>
-                  <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"12px", color:"var(--wc-muted)",
-                    lineHeight:"1.6", margin:"0 0 7px", fontWeight:"300" }}>
-                    {t(`aboutPage.team.${id}.bio`)}
-                  </p>
-                  {awards && <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"10px",
-                    color:"#92400e", background:"#fffbeb", border:"1px solid #fde68a",
-                    borderRadius:"6px", padding:"4px 8px", margin:"0 0 7px", lineHeight:"1.5" }}>
-                    {awards}
-                  </p>}
-                  <div style={{ display:"flex", flexWrap:"wrap", gap:"5px" }}>
-                    {tags.map(tag => (
-                      <span key={tag} style={{ fontFamily:"'Inter',sans-serif", fontSize:"9.5px",
-                        fontWeight:"600", color, background:`${color}14`, padding:"2px 7px",
-                        borderRadius:"50px" }}>{tag}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {/* "Read our full story →" link to /about used to sit here.
-            Removed (Aug 2026 client clarification): /about is
-            conceptually part of the Hospital Consultancy experience,
-            not Healthcare Consultancy — it has its own dedicated
-            "Team / About Us" section already built into
-            HospitalConsultancy.jsx for that audience. A patient
-            browsing the default (Healthcare Consultancy) homepage
-            shouldn't be routed to a hospital-facing story page, so
-            this section now just shows the founder cards themselves
-            with no further link out. */}
-      </W>
-    </section>
   );
 }
 

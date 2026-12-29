@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * CookieConsentBanner.jsx — Aug 2026, client request (visitor tracking).
@@ -41,6 +41,24 @@ export function CookieConsentBanner() {
     }
   }, []);
 
+  // Lets floating buttons (CallFloatButton) move above the banner.
+  const bannerRef = useRef(null);
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!visible || !el) return undefined;
+    const root = document.documentElement.style;
+    const publish = () => root.setProperty("--wc-cookie-offset", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    publish();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(publish) : null;
+    if (observer) observer.observe(el);
+    window.addEventListener("resize", publish);
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener("resize", publish);
+      root.removeProperty("--wc-cookie-offset");
+    };
+  }, [visible]);
+
   const accept = () => {
     localStorage.setItem(CONSENT_KEY, "accepted");
     setAnalyticsConsent(true);
@@ -55,7 +73,7 @@ export function CookieConsentBanner() {
   if (!visible) return null;
 
   return (
-    <div role="dialog" aria-label="Cookie consent" style={{
+    <div ref={bannerRef} role="dialog" aria-label="Cookie consent" style={{
       position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 99998,
       background: "#fff", borderTop: "1.5px solid var(--wc-border, #e2e8f0)",
       boxShadow: "0 -8px 30px rgba(18,59,74,.12)",

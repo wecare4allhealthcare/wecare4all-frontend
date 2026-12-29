@@ -1,10 +1,15 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /doctor
+Disallow: /doctor/
 Disallow: /patient
 Disallow: /hospital/dashboard
+Disallow: /hospital-portal
+Disallow: /physiotherapist/dashboard
+Disallow: /physiotherapy/video
+Disallow: /lab/dashboard
+Disallow: /company/dashboard
 Disallow: /pharmacy
 Disallow: /login
 
-Sitemap: https://YOUR-DOMAIN-HERE.example/sitemap.xml
+Sitemap: https://www.wecare4all.in/sitemap.xml

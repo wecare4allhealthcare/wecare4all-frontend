@@ -22,8 +22,10 @@ export default function Refunds({ token }) {
   };
   useEffect(()=>{fetchData();},[]);
 
-  const processRefund=async(id)=>{
-    if(!window.confirm(t("adminPages.refunds.confirmProcess")))return;
+  const processRefund=async(id,isCredit)=>{
+    if(!window.confirm(isCredit
+      ? t("adminPages.refunds.confirmCredit","Return this consultation credit to the patient's Family Plan?")
+      : t("adminPages.refunds.confirmProcess")))return;
     setProcessing(id);
     try{
       const res=await fetch(`${API}/payments/admin/${id}/refund`,
@@ -65,13 +67,17 @@ export default function Refunds({ token }) {
                   {a.doctors?.full_name||t("adminPages.shared.dash")}
                 </span>
                 <span style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",fontWeight:"700",color:"#b45309"}}>
-                  ₹{a.payment_amount} {t("adminPages.refunds.owedBack")}
+                  {a.refund_type==="plan_credit"
+                    ? t("adminPages.refunds.creditOwed","1 Family Plan credit to return")
+                    : <>₹{a.payment_amount} {t("adminPages.refunds.owedBack")}</>}
                 </span>
               </div>
             </div>
             <button className="btn-sm btn-green" disabled={processing===a.id}
-              onClick={()=>processRefund(a.id)}>
-              {processing===a.id?t("adminPages.refunds.processing"):t("adminPages.refunds.processRefund")}
+              onClick={()=>processRefund(a.id,a.refund_type==="plan_credit")}>
+              {processing===a.id?t("adminPages.refunds.processing")
+                :a.refund_type==="plan_credit"?t("adminPages.refunds.returnCredit","Return Credit")
+                :t("adminPages.refunds.processRefund")}
             </button>
           </div>
         </div>

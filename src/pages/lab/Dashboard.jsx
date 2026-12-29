@@ -15,6 +15,7 @@
 import { useEffect, useState } from "react";
 import PartnerDashboardShell from "../../components/PartnerDashboardShell";
 import PartnerOverviewPanel from "../../components/PartnerOverviewPanel";
+import LabReportUpload from "../../components/LabReportUpload";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -50,7 +51,7 @@ function LabBookingsPanel() {
   const [openId,   setOpenId]   = useState(null);
   const [detail,   setDetail]   = useState(null);
   const [labNotes, setLabNotes] = useState("");
-  const [reportUrl, setReportUrl] = useState("");
+  const [reportPending, setReportPending] = useState(false);
   const [saving,   setSaving]   = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -86,7 +87,7 @@ function LabBookingsPanel() {
       const json = await res.json();
       setDetail(json.booking);
       setLabNotes(json.booking.lab_notes || "");
-      setReportUrl(json.booking.report_url || "");
+      setReportPending(false);
     } catch { /* leave detail null — the card still shows summary info */ }
   };
 
@@ -99,7 +100,6 @@ function LabBookingsPanel() {
         body: JSON.stringify({
           status: newStatus,
           lab_notes: labNotes || undefined,
-          report_url: reportUrl || undefined,
           ...extra,
         }),
       });
@@ -221,14 +221,16 @@ function LabBookingsPanel() {
                         </div>
                       )}
 
-                      {b.status === "processing" && (
+                      {(b.status === "processing" || b.status === "report_ready") && (
                         <div style={{ marginBottom: "14px" }}>
-                          <label style={{ display: "block", fontSize: "11px", fontWeight: "600",
-                            color: "#374151", marginBottom: "4px" }} htmlFor={`report-${b.id}`}>
-                            Report URL (paste before marking Report Ready)
-                          </label>
-                          <input id={`report-${b.id}`} className="lb-inp" value={reportUrl}
-                            onChange={e => setReportUrl(e.target.value)} placeholder="https://…" />
+                          {/* Status change + patient notification still go
+                              through the existing status endpoint. */}
+                          <LabReportUpload key={detail.id} booking={detail} token={token} disabled={saving}
+                            marksReady={b.status === "processing"} onPendingChange={setReportPending}
+                            onUploaded={(result) => {
+                              setDetail(d => (d && d.id === b.id ? { ...d, ...result, status: d.status } : d));
+                              if (b.status === "processing") return updateStatus(b, "report_ready");
+                            }} />
                         </div>
                       )}
 
@@ -249,7 +251,7 @@ function LabBookingsPanel() {
                             </button>
                           </>
                         )}
-                        {NEXT_STATUS[b.status] && (
+                        {NEXT_STATUS[b.status] && !(b.status === "processing" && reportPending) && (
                           <button disabled={saving} onClick={() => updateStatus(b, NEXT_STATUS[b.status])}
                             style={{ padding: "9px 18px", borderRadius: "8px", border: "none",
                               background: "linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))", color: "#fff",

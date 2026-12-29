@@ -12,6 +12,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import { trackAppointmentBook } from "../../utils/analytics";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -101,14 +103,49 @@ const G = `
 }
 `;
 
+const DOCTORS_DESCRIPTION = "Find verified doctors in Chennai across gastroenterology, orthopaedics, neurology and dentistry. Book an online consultation with specialists anywhere in India.";
+
+const DOCTORS_PAGE_JSONLD = {
+  "@type": "MedicalWebPage",
+  "name": "Find Specialist Doctors in Chennai",
+  "description": DOCTORS_DESCRIPTION,
+  "url": "https://www.wecare4all.in/doctors",
+  "audience": { "@type": "MedicalAudience", "audienceType": "Patient" },
+  "publisher": { "@type": "MedicalBusiness", "name": "We Care 4 'all'", "url": "https://www.wecare4all.in/" },
+};
+
+const DOCTORS_GUIDE = [
+  {
+    title: "Choosing a specialist",
+    text: "Searching for the best gastroenterologist in Chennai, or for an orthopaedic doctor or neurologist near you? Review each doctor's qualifications and experience, and ask us if you need help choosing.",
+    link: { to: "/healthcare-consultancy", label: "Get help choosing a specialist" },
+  },
+  {
+    title: "Online consultation with specialists",
+    text: "Patients across India can speak with a specialist by video. If you already have a diagnosis and want another view, you can request a second opinion.",
+    link: { to: "/second-opinion", label: "Request a second opinion" },
+  },
+  {
+    title: "Skin, dental and women's health",
+    text: "You can also look for a dermatologist in Chennai, a dentist near you, or a gynaecologist for concerns such as PCOD. Availability varies by specialty.",
+    link: { to: "/our-hospitals", label: "See our partner hospitals" },
+  },
+  {
+    title: "Support with weight management",
+    text: "If you are looking for a weight loss doctor, start by exploring lifestyle, medical and surgical options and who can guide you.",
+    link: { to: "/lose-weight", label: "Explore weight loss options" },
+  },
+];
+
 // ── Doctor Card ───────────────────────────────────────────────
 function DoctorCard({ doc, onBook }) {
   const { t } = useTranslation();
+  const primarySpec = doc.specializations?.[0] || doc.specialization;
   return (
     <div className="doc-card">
       <div style={{height:"220px",background:"#f0f6fc",overflow:"hidden",position:"relative"}}>
         {doc.photo_url
-          ? <img loading="lazy" src={doc.photo_url} alt={doc.full_name}
+          ? <img loading="lazy" src={doc.photo_url} alt={[doc.full_name, primarySpec].filter(Boolean).join(", ")}
               style={{width:"100%",height:"100%",objectFit:"contain",objectPosition:"center",background:"#f0f6fc"}}/>
           : <div style={{width:"100%",height:"100%",display:"flex",alignItems:"center",
               justifyContent:"center",background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))"}}>
@@ -250,7 +287,7 @@ export function BookingModal({ doc, onClose, onSuccess }) {
 
   const minDate = new Date();
   minDate.setDate(minDate.getDate()+1);
-  const minStr = minDate.toISOString().split("T")[0];
+  const minStr = new Date(minDate.getTime() - minDate.getTimezoneOffset()*60000).toISOString().split("T")[0];
 
   // Fetch 7-day availability preview — fires on mount and when the
   // doctor picker week changes (← / → buttons in the mini-calendar).
@@ -259,7 +296,7 @@ export function BookingModal({ doc, onClose, onSuccess }) {
     try {
       const base   = new Date();
       base.setDate(base.getDate() + 1 + weekOffset * 7); // start from tomorrow
-      const from   = base.toISOString().split("T")[0];
+      const from   = new Date(base.getTime() - base.getTimezoneOffset()*60000).toISOString().split("T")[0];
       const res    = await fetch(`${API}/doctors/${doc.id}/availability-preview?from_date=${from}`);
       const json   = await res.json();
       setPreview(json.preview || []);
@@ -351,7 +388,7 @@ export function BookingModal({ doc, onClose, onSuccess }) {
     let bookDate = date, bookTime = selSlot;
     if (isVideo) {
       const now = new Date();
-      bookDate = now.toISOString().split("T")[0];
+      bookDate = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().split("T")[0];
       bookTime = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
     } else {
       if(!date){setErr(t("doctorsPage.modal.errors.selectDate"));return;}
@@ -789,7 +826,10 @@ export default function Doctors() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [spec,    setSpec]    = useState(() => searchParams.get("specialization") || "All");
-  const [type,    setType]    = useState("all");
+  const [type,    setType]    = useState(() => {
+    const q = searchParams.get("type");
+    return ["video","home","inperson"].includes(q) ? q : "all";
+  });
   // Aug 2026 (client request — SymptomChecker widget routing a few
   // entries straight to a named doctor via /doctors?search=X): this
   // used to only ever be set by typing in the on-page search box —
@@ -899,9 +939,10 @@ export default function Doctors() {
       { name: "Home", path: "/" },
       { name: "Find a Doctor", path: "/doctors" },
     ]);
-    if (visibleDoctors.length === 0) return breadcrumb;
+    if (visibleDoctors.length === 0) return [breadcrumb, DOCTORS_PAGE_JSONLD];
     return [
       breadcrumb,
+      DOCTORS_PAGE_JSONLD,
       {
         "@type": "ItemList",
         "itemListElement": visibleDoctors.slice(0, 30).map((d, i) => ({
@@ -936,9 +977,10 @@ export default function Doctors() {
   return(
     <div className="dc">
       <style>{G}</style>
-      <SEO title="Find a Doctor Near Me — Specialists in Chennai"
+      <SEO title="Find Specialist Doctors in Chennai"
         path="/doctors"
-        description="Find verified specialist doctors near you in Chennai — book video consultations, in-person visits, or home visits. Physicians, Diabetologists, Paediatricians, Cardiologists and 18+ specialties."
+        description={DOCTORS_DESCRIPTION}
+        keywords={PAGE_KEYWORDS.doctors}
         jsonLd={doctorsJsonLd}
       />
 
@@ -1165,6 +1207,8 @@ export default function Doctors() {
           )}
         </div>
       </section>
+
+      <SeoGuide heading="Looking for the best doctors in Chennai?" items={DOCTORS_GUIDE} />
 
       {/* Booking Modal */}
       {bookDoc&&(

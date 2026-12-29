@@ -57,6 +57,7 @@ export default function HealthProfile() {
   }));
   const { user } = useAuth();
   const [form, setForm] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState("");
@@ -69,9 +70,10 @@ export default function HealthProfile() {
       try {
         const token = localStorage.getItem("wc4a_token");
         const res = await fetch(`${API}/health-profile`, { headers:{ Authorization:`Bearer ${token}` }});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         setForm(json);
-      } catch { setForm({}); }
+      } catch { setLoadFailed(true); } // an empty form here would overwrite saved data
     })();
   }, []);
 
@@ -118,6 +120,16 @@ export default function HealthProfile() {
     } catch (ex) { setErr(ex.message); }
     finally { setSaving(false); }
   };
+
+  if (loadFailed) return (
+    <div className="hp" style={{maxWidth:"640px",margin:"0 auto",padding:"40px 16px",fontFamily:"'Inter',sans-serif"}}>
+      <style>{G}</style>
+      <p role="alert" style={{color:"#b91c1c",marginBottom:"14px"}}>Couldn't load your health profile. Please try again.</p>
+      <button type="button" onClick={() => window.location.reload()} style={{padding:"9px 18px",borderRadius:"8px",border:"none",
+        background:"var(--wc-green)",color:"#fff",fontWeight:700,cursor:"pointer",marginRight:"14px"}}>Retry</button>
+      <Link to="/patient/dashboard" style={{fontSize:"13px",color:"var(--wc-muted)"}}>{t("healthProfilePage.backToDashboard")}</Link>
+    </div>
+  );
 
   if (!form) return (
     <div className="hp" style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh"}}>

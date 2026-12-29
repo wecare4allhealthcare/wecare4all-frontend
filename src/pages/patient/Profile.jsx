@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
+import DeleteAccountSection from "./DeleteAccountSection";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -55,11 +56,6 @@ const STATES = [
   "Maharashtra","Delhi","Gujarat","Rajasthan","Punjab",
   "West Bengal","Odisha","Bihar","Uttar Pradesh","Madhya Pradesh","Others"
 ];
-const DESIGNATIONS = [
-  "Patient","Patient Caretaker","Student","Software Engineer",
-  "Doctor","Nurse","Teacher","Business Owner","Government Employee",
-  "Homemaker","Retired","Other",
-];
 
 export default function PatientProfile() {
   const { t } = useTranslation();
@@ -70,6 +66,8 @@ export default function PatientProfile() {
     address:"", city:"", state:"", pincode:"", emergency_contact:"",
   });
   const [patientId, setPatientId] = useState("");
+  // Assume a password exists until the server says otherwise.
+  const [pwStatus, setPwStatus] = useState({ hasPassword: true, temporary: false });
   // Copy-feedback for the Patient ID button below — clicking Copy had no
   // visible confirmation at all (client feedback: "when copy click make
   // come changes like its copied"), so a person had no way to tell if
@@ -96,6 +94,7 @@ export default function PatientProfile() {
       const json = await res.json();
       if (res.ok) {
         setPatientId(json.patient_id || "");
+        setPwStatus({ hasPassword: json.has_password !== false, temporary: !!json.must_change_password });
         setForm(p => ({
           ...p,
           full_name:         json.name          || json.full_name    || "",
@@ -298,7 +297,7 @@ export default function PatientProfile() {
           </div>
 
           {/* ── Change Password ── */}
-          <ChangePasswordCard/>
+          <ChangePasswordCard status={pwStatus} onChanged={() => setPwStatus({ hasPassword: true, temporary: false })}/>
 
           {/* ── Personal Info ── */}
           <div className="pp-card">
@@ -417,12 +416,17 @@ export default function PatientProfile() {
             {loading ? t("profilePage.saving") : t("profilePage.saveBtn")}
           </button>
         </form>
+
+        <DeleteAccountSection hasPassword={pwStatus.hasPassword}/>
       </div>
     </div>
   );
 }
 
-function ChangePasswordCard() {
+function ChangePasswordCard({ status, onChanged }) {
+  const { t } = useTranslation();
+  const { hasPassword, temporary } = status;
+  const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [saving, setSaving] = useState(false);
@@ -431,7 +435,9 @@ function ChangePasswordCard() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setErr(""); setOk(false);
+    if (hasPassword && !current) { setErr(t("passwordChange.currentRequired", "Enter your current password.")); return; }
     if (next.length < 8) { setErr("New password must be at least 8 characters."); return; }
     if (next !== confirm) { setErr("Passwords don't match."); return; }
     setSaving(true);
@@ -440,24 +446,37 @@ function ChangePasswordCard() {
       const res = await fetch(`${API}/company/employee/change-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ new_password: next }),
+        body: JSON.stringify(hasPassword ? { current_password: current, new_password: next } : { new_password: next }),
       });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "Couldn't update password."); return; }
       setOk(true);
-      setNext(""); setConfirm("");
+      setCurrent(""); setNext(""); setConfirm("");
+      onChanged();
     } catch { setErr("Couldn't reach the server."); }
     finally { setSaving(false); }
   };
 
   return (
     <div className="pp-card">
-      <p className="pp-sec">Change Password</p>
+      <p className="pp-sec">{hasPassword ? "Change Password" : t("passwordChange.setTitle", "Set Password")}</p>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688",margin:"0 0 14px"}}>
-        You're already logged in, so no need to enter your old password — just set a new one below.
+        {hasPassword
+          ? t("passwordChange.changeHint", "Enter your current password to set a new one. If you've forgotten it, log out and use \"Forgot Patient ID / password?\" on the login page.")
+          : t("passwordChange.setHint", "Your account doesn't have a password yet. Set one below to log in with your Patient ID.")}
       </p>
-      <form onSubmit={submit}>
+      {/* Not a <form>: this card sits inside the profile form. */}
+      <div onKeyDown={(e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") submit(e); }}>
         <div className="pp-grid">
+          {hasPassword && (
+            <div className="pp-full">
+              <label className="pp-lbl" htmlFor="patient-profile-current-password">
+                {temporary ? t("passwordChange.tempLabelTitle", "Temporary Password") : t("passwordChange.currentLabel", "Current Password")}
+              </label>
+              <input id="patient-profile-current-password" type="password" className="pp-inp" autoComplete="current-password"
+                value={current} onChange={(e) => setCurrent(e.target.value)}/>
+            </div>
+          )}
           <div>
             <label className="pp-lbl" htmlFor="patient-profile-new-password">New Password</label>
             <input id="patient-profile-new-password" type="password" className="pp-inp"
@@ -471,12 +490,12 @@ function ChangePasswordCard() {
         </div>
         {err && <p style={{fontFamily:"'Inter',sans-serif",color:"#dc2626",fontSize:"12.5px",margin:"10px 0 0"}}>⚠ {err}</p>}
         {ok && <p style={{fontFamily:"'Inter',sans-serif",color:"#15803d",fontSize:"12.5px",margin:"10px 0 0"}}>✅ Password updated.</p>}
-        <button type="submit" disabled={saving} style={{marginTop:"14px",background:"var(--wc-navy)",color:"#fff",
+        <button type="button" onClick={submit} disabled={saving} style={{marginTop:"14px",background:"var(--wc-navy)",color:"#fff",
           border:"none",borderRadius:"9px",padding:"11px 22px",fontFamily:"'Inter',sans-serif",
           fontWeight:700,fontSize:"13.5px",cursor:saving?"default":"pointer",opacity:saving?0.6:1}}>
           {saving ? "Updating…" : "Update Password"}
         </button>
-      </form>
+      </div>
     </div>
   );
 }

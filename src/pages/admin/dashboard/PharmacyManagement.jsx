@@ -7,6 +7,8 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { isPriceLocked, pharmacyPaymentInfo } from "../../../utils/pharmacyPayment";
 import { API, SectionHead, DeleteButton, PartnerApplicationsQueue, PartnerPlansTab } from "./shared";
 
 const STATUS_META = {
@@ -24,6 +26,7 @@ const BLANK_PHARM = { name:"", address:"", city:"", pincode:"", phone:"", email:
 const parseSpecs = (s) => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
 
 export default function PharmacyManagement({ token }) {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const tab = searchParams.get("subtab") || "pharmacies"; // pharmacies | staff | orders | applications | plans
   const [pharmacies, setPharmacies] = useState([]);
@@ -491,6 +494,8 @@ export default function PharmacyManagement({ token }) {
             <p style={{fontFamily:"'Inter',sans-serif",color:"#94a3b8",fontSize:"13px"}}>No orders yet.</p>
           ) : orders.map(o => {
             const meta = STATUS_META[o.status] || STATUS_META.pending;
+            const pay = pharmacyPaymentInfo(o, t);
+            const locked = isPriceLocked(o);
             const initiatedLabel = { patient:"Sent by patient", doctor:"Sent by doctor", admin:"Sent by admin" }[o.initiated_by_role] || "Sent by patient";
             return (
               <div key={o.id} style={{background:"#fff",border:"1.5px solid var(--wc-border)",borderRadius:"12px",
@@ -508,6 +513,19 @@ export default function PharmacyManagement({ token }) {
                   {o.pharmacy_name && (
                     <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#7e22ce",fontWeight:"600",margin:"3px 0 0"}}>
                       💊 {o.pharmacy_name}
+                    </p>
+                  )}
+                  {(Number(o.total_amount) > 0 || locked) && (
+                    <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"var(--wc-navy)",margin:"5px 0 0",
+                      display:"flex",gap:"6px",alignItems:"center",flexWrap:"wrap"}}>
+                      <strong>₹{Number(o.total_amount || 0).toLocaleString("en-IN")}</strong>
+                      <span style={{background:pay.bg,color:pay.color,fontSize:"10.5px",fontWeight:"700",
+                        padding:"2px 9px",borderRadius:"50px"}}>{pay.label}</span>
+                    </p>
+                  )}
+                  {locked && (
+                    <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11.5px",color:"var(--wc-muted)",margin:"3px 0 0"}}>
+                      🔒 {pay.note}
                     </p>
                   )}
                   <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",color:"#94a3b8",margin:"2px 0 0"}}>

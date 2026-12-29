@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import SEO from "../../components/SEO";
+import LabReportButton from "../../components/LabReportButton";
 import { showToast } from "../../components/Toast";
 import { Money } from "../../utils/currency";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
@@ -163,7 +164,7 @@ export default function LabTests() {
     } catch { showToast("Couldn't reach the server.", "error"); }
   };
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   return (
     <div className="lt">
@@ -258,8 +259,8 @@ export default function LabTests() {
           <input className="lt-inp" value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)} placeholder="e.g. 7:00 AM - 9:00 AM" />
           <label style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 4, display: "block" }}>Notes (optional)</label>
           <input className="lt-inp" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <button className="lt-btn" style={{ width: "100%" }} disabled={saving} onClick={submitBooking}>
-            {saving ? "Booking…" : <>Confirm Booking — <Money amount={total} showUsd={false}/></>}
+          <button className="lt-btn" style={{ width: "100%" }} disabled={saving || !!pendingPayment} onClick={submitBooking}>
+            {pendingPayment ? "Booking created" : saving ? "Booking…" : <>Confirm Booking — <Money amount={total} showUsd={false}/></>}
           </button>
 
           {/* Payment — admin can turn on manual UPI globally; when that
@@ -309,11 +310,8 @@ export default function LabTests() {
                     Cancel
                   </button>
                 )}
-                {b.report_url && (
-                  <a href={b.report_url} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 6, color: "#7c3aed", fontSize: 11.5, fontWeight: 700 }}>
-                    View Report
-                  </a>
-                )}
+                <LabReportButton bookingId={b.id} hasReport={b.has_report} legacyUrl={b.report_url}
+                  style={{ display: "block", marginTop: 6, marginLeft: "auto", fontSize: 11.5, textDecoration: "underline" }} />
               </div>
             </div>
           ))}

@@ -52,8 +52,9 @@ export default function HomeBookings() {
     if (!window.confirm(t("homeBookingsPage.confirmCancel"))) return;
     try {
       const token = localStorage.getItem("wc4a_token");
-      await fetch(`${API}/home-healthcare/bookings/${id}/cancel`,
+      const res = await fetch(`${API}/home-healthcare/bookings/${id}/cancel`,
         { method:"PUT", headers:{ Authorization:`Bearer ${token}` }});
+      if (!res.ok) showToast(t("homeBookingsPage.cancelFailed"), "error");
       fetchBookings();
     } catch { showToast(t("homeBookingsPage.cancelFailed"), "error"); }
   };

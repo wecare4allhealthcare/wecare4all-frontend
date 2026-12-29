@@ -19,8 +19,9 @@ export function loadRazorpayScript() {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    // Drop a failed tag so the next attempt loads it again.
+    script.onload = () => { if (!window.Razorpay) script.remove(); resolve(!!window.Razorpay); };
+    script.onerror = () => { script.remove(); resolve(false); };
     document.body.appendChild(script);
   });
 }
@@ -50,7 +51,7 @@ export function openRazorpayCheckout({
     description: description || "Payment",
     order_id: order.order_id,
     prefill: prefill || {},
-    theme: { color: "var(--wc-green)" },
+    theme: { color: "#5B9E32" },
     handler: onSuccess,
     modal: {
       ondismiss: () => {

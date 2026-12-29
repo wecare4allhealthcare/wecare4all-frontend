@@ -8,9 +8,12 @@
  * Identity is verified by the team (call back on the registered number)
  * before anything is changed or deleted.
  *
- * NOTE: deletion itself is carried out by the team, not automatically.
+ * NOTE: requests sent through this form are handled by the team. Patients
+ * can also delete their own account from /patient/profile.
  */
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import LegalLayout from "./LegalLayout";
 import SEO from "../../components/SEO";
 import { showToast } from "../../components/Toast";
@@ -30,6 +33,7 @@ const lbl = { display: "block", fontSize: 12.5, fontWeight: 600, color: "#374151
 const er = (m) => (m ? <p style={{ color: "#ef4444", fontSize: 11.5, margin: "4px 0 0" }}>⚠ {m}</p> : null);
 
 export default function DataRequest() {
+  const { t: tr } = useTranslation();
   const [f, setF] = useState({ type: "", name: "", mobile: "", email: "", details: "", confirm: false });
   const [errs, setErrs] = useState({});
   const [loading, setLoading] = useState(false);
@@ -80,6 +84,12 @@ export default function DataRequest() {
           summary of your data, correct it, delete it, or withdraw your consent. Fill in the form below.
           Our team will verify your identity (usually by calling the number you give) before acting.
           Some records, such as financial and tax records, must be kept by law.
+        </p>
+
+        <p>
+          <strong>{tr("deleteAccount.drLead", "Want to delete your patient account now?")}</strong>{" "}
+          {tr("deleteAccount.drBody", "You can do it yourself from the Delete Account section at the bottom of your profile. Use the form below for anything else, or if you can't sign in.")}{" "}
+          <Link to="/patient/profile">{tr("deleteAccount.drLink", "Go to My Profile")}</Link>
         </p>
 
         {done ? (

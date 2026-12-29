@@ -19,14 +19,12 @@
  * "I am a Hospital" already has with HospitalConsultancy.jsx.
  */
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "../../context/AuthContext";
-import { RoleModal } from "../../components/RoleModal";
+import SmartBookButton from "../../components/SmartBookButton";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
-import { specialtyToSlug } from "../../utils/specialtySlug";
 import { resolveSpecialtyIcon } from "../../utils/specialtyIcon";
 
 const G = `
@@ -139,9 +137,6 @@ const KEY_AREAS = [
   { ic: "📋", title: "Ongoing Care Coordination", desc: "One team stays with you through treatment, follow-ups, and recovery — not just the first appointment.", link: "/contact" },
 ];
 
-function specNameToSlug(name) {
-  return specialtyToSlug(name);
-}
 /* ══ CARE+ PROMO ══
    Client requirement (Aug 2026 strategy review): "Make Care+ a flagship
    offering: Position elderly/home care as a distinct service,
@@ -422,46 +417,6 @@ function Specialties() {
 }
 
 
-
-/* ══ SMART BOOK BUTTON — routes by role ══ */
-function SmartBookButton({ className, label, style }) {
-  const { isLoggedIn, role } = useAuth();
-  const navigate = useNavigate();
-  const [showModal, setShowModal] = useState(false);
-  // Same "Hospital Consultancy" patients are technically role=patient but
-  // have no dashboard of their own (see Navbar.jsx / Login.jsx) — don't
-  // send them into the real patient booking flow.
-  const isHospitalIntent = role === "patient" &&
-    (typeof window !== "undefined" && localStorage.getItem("wc4a_login_portal") === "hospital");
-  const handleClick = () => {
-    // Aug 2026 (client request): booking no longer requires login.
-    if (!isLoggedIn) { navigate("/doctors"); return; }
-    if (isHospitalIntent) { navigate("/partner-with-us"); return; }
-    if (role === "patient") { navigate("/patient/dashboard"); return; }
-    // This button (used for both "Get Started" in How It Works and
-    // "Book Your First Consultation" in the bottom CTA) was missing the
-    // admin bypass that Hero's own handleBookingClick already has —
-    // admin fell through to the "Wrong Account Type" modal here instead
-    // of being let straight through, unlike every other booking button
-    // on this page. Admin should be able to click through every page,
-    // including booking, without hitting a role-mismatch modal.
-    if (role === "admin") { navigate("/doctors"); return; }
-    setShowModal(true);
-  };
-  return (
-    <>
-      <button onClick={handleClick} className={className} style={{cursor:"pointer",border:"none",...style}}>{label}</button>
-      {showModal && (
-        <RoleModal
-          show={true}
-          role={role}
-          onLogin={() => { setShowModal(false); navigate("/login"); }}
-          onCancel={() => setShowModal(false)}
-        />
-      )}
-    </>
-  );
-}
 
 /* ══ HOW IT WORKS ══ */
 function HowItWorks() {

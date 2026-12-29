@@ -10,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useAuth } from "../../context/AuthContext";
 import SEO from "../../components/SEO";
+import { useTranslation } from "react-i18next";
+import { usePasswordStatus } from "../../hooks/usePasswordStatus";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -27,6 +29,7 @@ const G = `
   padding:13px;font-family:'Inter',sans-serif;font-weight:700;font-size:14.5px;
   cursor:pointer;margin-top:6px;}
 .cpw-btn:disabled{opacity:.6;cursor:not-allowed;}
+@media(max-width:420px){.cpw{padding:16px;} .cpw-card{padding:22px 18px;}}
 `;
 
 export default function ChangePassword() {
@@ -36,9 +39,13 @@ export default function ChangePassword() {
   const [saving, setSaving] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [current, setCurrent] = useState("");
+  const { t } = useTranslation();
+  const { hasPassword, temporary } = usePasswordStatus({ hasPassword: true, temporary: true });
 
   const submit = async (e) => {
     e.preventDefault();
+    if (hasPassword && !current) { showToast(t("passwordChange.currentRequired", "Enter your current password."), "error"); return; }
     if (password.length < 8) { showToast("Password must be at least 8 characters.", "error"); return; }
     if (password !== confirm) { showToast("Passwords don't match.", "error"); return; }
     setSaving(true);
@@ -48,7 +55,7 @@ export default function ChangePassword() {
       const res = await fetch(`${API}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ new_password: password }),
+        body: JSON.stringify(hasPassword ? { current_password: current, new_password: password } : { new_password: password }),
       });
       const json = await res.json();
       if (!res.ok) { showToast(json.detail || "Couldn't update password.", "error"); return; }
@@ -68,6 +75,15 @@ export default function ChangePassword() {
           For your security, please replace the temporary password before continuing.
         </p>
         <form onSubmit={submit}>
+          {hasPassword && (
+            <>
+              <label htmlFor="cpw-current" style={{ fontSize: 12.5, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                {temporary ? t("passwordChange.tempLabelTitle", "Temporary Password") : t("passwordChange.currentLabel", "Current Password")}
+              </label>
+              <input id="cpw-current" className="cpw-inp" type="password" required autoComplete="current-password"
+                value={current} onChange={(e) => setCurrent(e.target.value)} />
+            </>
+          )}
           <label style={{ fontSize: 12.5, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>New Password</label>
           <input className="cpw-inp" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
           <label style={{ fontSize: 12.5, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>Confirm Password</label>

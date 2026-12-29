@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import SEO from "../../components/SEO";
+import LabReportButton from "../../components/LabReportButton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -87,10 +88,9 @@ export default function HealthLocker() {
                       View appointment →
                     </Link>
                   )}
-                  {item.type === "lab_test" && item.report_url && (
-                    <a href={item.report_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "#7c3aed", fontWeight: 700, textDecoration: "none" }}>
-                      View report →
-                    </a>
+                  {item.type === "lab_test" && (
+                    <LabReportButton key={item.lab_booking_id} bookingId={item.lab_booking_id}
+                      hasReport={item.has_report} legacyUrl={item.report_url} />
                   )}
                 </div>
                 {item.status && (

@@ -389,7 +389,10 @@ export default function PharmacyOrders() {
                     is the primary gateway; manual UPI is the temporary
                     fallback shown instead while GST registration is
                     pending (admin toggle). */}
-                {o.total_amount > 0 && o.payment_status !== "paid" && paymentSettings && (
+                {o.status !== "cancelled" && o.payment_status === "pending_verification" && (
+                  <p style={{marginTop:"10px",marginBottom:0,fontSize:"12px",color:"#854d0e",fontWeight:600}}>Payment verification pending</p>
+                )}
+                {o.total_amount > 0 && o.status !== "cancelled" && !["paid","pending_verification"].includes(o.payment_status) && paymentSettings && (
                   paymentSettings.manual_upi_enabled ? (
                     payingOrderId === o.id ? (
                       <div style={{marginTop:"12px"}}>

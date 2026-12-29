@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useRoleBooking, RoleModal } from "../../components/RoleModal";
 import { Link } from "react-router-dom";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
-import { BLOG_DEFAULT_KEYWORDS } from "../../constants/seoKeywords";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import { blogCoverUrl } from "../../utils/blogCover";
 
@@ -23,12 +24,34 @@ const W=({children,s={}})=><div style={{maxWidth:"1200px",margin:"0 auto",paddin
 // posts is showing, and this page has pagination state that would
 // otherwise recreate this object (and re-fire SEO's effect) on every
 // page change.
+const BLOG_DESCRIPTION = "Read health guides on patient care and healthcare decisions, and learn when to see a dermatologist about hair fall treatment, acne, scars or pigmentation concerns.";
+
 const BLOG_JSONLD = [
   breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog" }]),
   {
     "@type": "Blog",
     "name": "We Care 4 'all' Blog",
-    "description": "Health tips, platform updates, and articles from We Care 4 'all'.",
+    "description": BLOG_DESCRIPTION,
+    "url": "https://www.wecare4all.in/blog",
+    "publisher": { "@type": "MedicalBusiness", "name": "We Care 4 'all'", "url": "https://www.wecare4all.in/" },
+  },
+];
+
+const BLOG_GUIDE = [
+  {
+    title: "Hair fall and acne",
+    text: "Hair fall and acne can have several causes. Before choosing a hair fall treatment or acne remedy, a dermatologist can assess what is behind it.",
+    link: { to: "/doctors", label: "Find a dermatologist" },
+  },
+  {
+    title: "Scars and pigmentation concerns",
+    text: "If you are researching scar removal or the best cosmetic care for pigmentation concerns, ask a qualified specialist which options suit your skin and what results to expect.",
+    link: { to: "/second-opinion", label: "Get a second opinion" },
+  },
+  {
+    title: "From reading to the next step",
+    text: "Articles offer general information. If you are unsure which kind of care you need, our team can point you in the right direction.",
+    link: { to: "/healthcare-consultancy", label: "Explore healthcare consultancy" },
   },
 ];
 
@@ -58,9 +81,9 @@ export default function Blog(){
   return(
     <div className="bl">
       <style>{G}</style>
-      <SEO title="Blog" path="/blog"
-        description="Health tips, platform updates, and articles from We Care 4 'all'."
-        keywords={BLOG_DEFAULT_KEYWORDS}
+      <SEO title="Health Blog & Patient Care Guides" path="/blog"
+        description={BLOG_DESCRIPTION}
+        keywords={PAGE_KEYWORDS.blog}
         jsonLd={BLOG_JSONLD} />
       <section style={{background:"linear-gradient(135deg,var(--wc-navy-deepest),var(--wc-navy) 60%,var(--wc-navy-deep))",paddingTop:"40px",position:"relative",overflow:"hidden"}}>
         <div style={{position:"absolute",inset:0,backgroundImage:"radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px)",backgroundSize:"36px 36px",pointerEvents:"none"}}/>
@@ -105,7 +128,7 @@ export default function Blog(){
                   return (
                   <Link key={p.id} to={`/blog/${p.slug}`} className="bl-card">
                     {cover ? (
-                      <img src={cover} alt={p.title} loading="lazy"
+                      <img src={cover} alt={p.title ? `Cover for "${p.title}"` : "Blog article cover"} loading="lazy"
                         onError={(e) => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }}
                         style={{width:"100%",height:"170px",objectFit:"cover"}}/>
                     ) : null}
@@ -152,6 +175,7 @@ export default function Blog(){
           )}
         </W>
       </section>
+      <SeoGuide heading="Common questions about skin and hair care" items={BLOG_GUIDE} />
       <section style={{background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",padding:"52px 24px"}}>
         <div style={{maxWidth:"640px",margin:"0 auto",textAlign:"center"}}>
           <h3 style={{fontFamily:"'Manrope',sans-serif",fontSize:"28px",fontWeight:"700",color:"#fff",margin:"0 0 10px"}}>{t("blogPage.ctaTitle")}</h3>

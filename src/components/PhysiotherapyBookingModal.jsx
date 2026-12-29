@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { useModalA11y } from "../hooks/useModalA11y";
 import { trackAppointmentBook } from "../utils/analytics";
@@ -25,6 +26,7 @@ function todayISO() {
 }
 
 export default function PhysiotherapyBookingModal({ physio, onClose }) {
+  const { t } = useTranslation();
   const { isLoggedIn, isPatient } = useAuth();
   const location = useLocation();
   const boxRef = useRef(null);
@@ -95,7 +97,11 @@ export default function PhysiotherapyBookingModal({ physio, onClose }) {
               ) : Number(booking.payment_amount) > 0 ? (
                 <PhysiotherapyPayment booking={booking} onDone={setPaidState} />
               ) : (
-                <p style={{ fontSize: 13 }}>We'll confirm your session shortly.</p>
+                <p style={{ fontSize: 13 }}>
+                  {booking.session_type === "online"
+                    ? t("physioPayment.freeOnline", "This session is free. We'll confirm it shortly, and then you can join the video call from your physiotherapy bookings.")
+                    : "We'll confirm your session shortly."}
+                </p>
               )}
               <Link to="/patient/physiotherapy" style={{ display: "block", textAlign: "center", marginTop: 14, fontSize: 13, fontWeight: 700, color: "var(--wc-teal)" }}>
                 View my physiotherapy bookings

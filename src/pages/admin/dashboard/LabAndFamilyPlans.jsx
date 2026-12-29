@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { showToast } from "../../../components/Toast";
+import LabReportUpload from "../../../components/LabReportUpload";
 import { API, Spinner, ToggleSwitch, PartnerApplicationsQueue, PartnerPlansTab, DeleteButton } from "./shared";
 
 // payment_status was rendered as raw DB text inline in the booking row
@@ -232,6 +233,15 @@ function LabBookingsTab({ token }) {
           <select value={b.status} onChange={(e) => updateStatus(b.id, e.target.value)} style={{ padding: "7px 10px", borderRadius: 7, border: "1.5px solid var(--wc-border)", fontSize: 12.5 }}>
             {STATUS_FLOW.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
           </select>
+          {!["cancelled", "rejected"].includes(b.status) && (
+            <div style={{ flexBasis: "100%", borderTop: "1px solid #f1f5f9", paddingTop: 10 }}>
+              <LabReportUpload booking={b} token={token} marksReady={b.status !== "report_ready"}
+                onUploaded={({ has_report, report_filename, report_uploaded_at }) => {
+                  setBookings(list => list.map(x => (x.id === b.id ? { ...x, has_report, report_filename, report_uploaded_at } : x)));
+                  if (b.status !== "report_ready") return updateStatus(b.id, "report_ready");
+                }} />
+            </div>
+          )}
         </div>
       ))}
       {!loading && !bookings.length && <p style={{ color: "#94a3b8", fontSize: 13.5 }}>No {filter !== "all" ? filter.replace(/_/g, " ") : ""} bookings.</p>}

@@ -89,7 +89,7 @@ const FAQ_EN = {
       },
       {
         q: "Can I reschedule an appointment instead of cancelling it?",
-        a: "For in-person or home-visit appointments, cancel the current booking and book a new date/time slot with the same doctor — there's no separate reschedule button. For video consultations, since there's no fixed slot, simply cancel and book again when you're ready; the doctor accepts your new request just like the first time.",
+        a: "Yes, for in-person or home-visit appointments. Use the Reschedule button on the appointment in your dashboard to pick a new date and time, up to two times. Your payment carries over and the doctor confirms the new slot. For video consultations, since there's no fixed slot, simply cancel and book again when you're ready; the doctor accepts your new request just like the first time.",
       },
       {
         q: "What's the difference between a video consultation, in-person visit, and home healthcare?",
@@ -364,7 +364,7 @@ const FAQ_TA = {
       },
       {
         q: "ரத்து செய்யாமல் அப்பாயின்மென்டை reschedule செய்யலாமா?",
-        a: "நேரடி சந்திப்பு/வீட்டு வருகைக்கு, தற்போதைய பதிவை ரத்து செய்து அதே மருத்துவருடன் புதிய தேதி/நேரத்தை பதிவு செய்யவும் — தனி reschedule பட்டன் இல்லை. வீடியோ கலந்தாலோசனைக்கு, குறிப்பிட்ட ஸ்லாட் இல்லாததால், ரத்து செய்து தயாராகும்போது மீண்டும் பதிவு செய்யலாம்; மருத்துவர் முதல் முறை போலவே ஏற்றுக்கொள்வார்.",
+        a: "ஆம், நேரடி சந்திப்பு/வீட்டு வருகைக்கு முடியும். உங்கள் டாஷ்போர்டில் உள்ள அப்பாயின்மென்டில் Reschedule பட்டனை அழுத்தி புதிய தேதி மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும் (அதிகபட்சம் இரண்டு முறை). நீங்கள் செலுத்திய கட்டணம் அப்படியே தொடரும்; மருத்துவர் புதிய நேரத்தை உறுதி செய்வார். வீடியோ கலந்தாலோசனைக்கு, குறிப்பிட்ட ஸ்லாட் இல்லாததால், ரத்து செய்து தயாராகும்போது மீண்டும் பதிவு செய்யலாம்; மருத்துவர் முதல் முறை போலவே ஏற்றுக்கொள்வார்.",
       },
       {
         q: "வீடியோ கலந்தாலோசனை, நேரடி சந்திப்பு, Home Healthcare — வேறுபாடு என்ன?",

@@ -4,10 +4,11 @@
  * ⭐ Strategic | 🚀 Growth | 🌿 All Network
  */
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO from "../../components/SEO";
 import HospitalLogo from "../../components/HospitalLogo";
+import BannerSlider from "../../components/BannerSlider";
+import VideoCard from "../../components/VideoCard";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -57,86 +58,26 @@ const CSS = `
 }
 `;
 
-/* ── Banner slider ── */
-function BannerSlider({ banners }) {
-  const [idx, setIdx] = useState(0);
-  if (!banners || banners.length === 0) return null;
-  const url = banners[idx]?.url || banners[idx];
-  return (
-    <div style={{position:"relative",borderRadius:"12px",overflow:"hidden",marginBottom:"20px",background:"var(--wc-navy)"}}>
-      {/* Fixed (Aug 2026 — "hospital photo and banner not showing
-          fully") — same fix as HospitalProfile.jsx's BannerSlider:
-          contain instead of cover so the whole banner design shows,
-          letterboxed rather than cropped. */}
-      <img loading="lazy" src={url} alt={`Banner ${idx+1}`}
-        style={{width:"100%",height:"220px",objectFit:"contain",display:"block"}}/>
-      <div style={{position:"absolute",inset:0,
-        background:"linear-gradient(to top,rgba(18,59,74,.35),transparent)"}}/>
-      {banners.length > 1 && (
-        <>
-          <button onClick={()=>setIdx(i=>(i-1+banners.length)%banners.length)}
-            style={{position:"absolute",top:"50%",left:"10px",transform:"translateY(-50%)",
-              width:"30px",height:"30px",borderRadius:"50%",background:"rgba(255,255,255,.85)",
-              border:"none",cursor:"pointer",fontSize:"16px",display:"flex",
-              alignItems:"center",justifyContent:"center"}}>‹</button>
-          <button onClick={()=>setIdx(i=>(i+1)%banners.length)}
-            style={{position:"absolute",top:"50%",right:"10px",transform:"translateY(-50%)",
-              width:"30px",height:"30px",borderRadius:"50%",background:"rgba(255,255,255,.85)",
-              border:"none",cursor:"pointer",fontSize:"16px",display:"flex",
-              alignItems:"center",justifyContent:"center"}}>›</button>
-          <div style={{position:"absolute",bottom:"10px",left:"50%",
-            transform:"translateX(-50%)",display:"flex",gap:"6px"}}>
-            {banners.map((_,i)=>(
-              <button key={i} className="oh-banner-dot" onClick={()=>setIdx(i)}
-                style={{background:i===idx?"#fff":"rgba(255,255,255,.5)",
-                  width:i===idx?"20px":"8px"}}/>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+/* ── Sizing for the shared banner slider and video card ── */
+const BANNER_PROPS = {
+  height:"220px",
+  frameStyle:{borderRadius:"12px",marginBottom:"20px"},
+  overlayOpacity:".35",
+  inset:"10px",
+  arrowSize:"30px",
+  arrowFontSize:"16px",
+  dotClassName:"oh-banner-dot",
+};
 
-/* ── Video player card ── */
-function VideoCard({ item, label }) {
-  const { t } = useTranslation();
-  const [playing, setPlaying] = useState(false);
-  const url = item?.url || item;
-  return (
-    <div style={{borderRadius:"12px",overflow:"hidden",border:"1px solid var(--wc-border)",background:"#fff",
-      boxShadow:"0 2px 10px rgba(18,59,74,.06)"}}>
-      <div style={{position:"relative",height:"160px",background:"var(--wc-navy)"}}>
-        {!playing ? (
-          <>
-            <video src={url} style={{width:"100%",height:"100%",objectFit:"cover",opacity:.7}}/>
-            <button onClick={()=>setPlaying(true)}
-              style={{position:"absolute",inset:0,background:"transparent",border:"none",
-                cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
-              <div style={{width:"52px",height:"52px",borderRadius:"50%",
-                background:"rgba(255,255,255,.92)",display:"flex",
-                alignItems:"center",justifyContent:"center",
-                boxShadow:"0 4px 20px rgba(0,0,0,.3)"}}>
-                <span style={{fontSize:"22px",marginLeft:"4px"}}>▶</span>
-              </div>
-            </button>
-          </>
-        ) : (
-          <video src={url} controls autoPlay
-            style={{width:"100%",height:"100%",objectFit:"cover"}}/>
-        )}
-      </div>
-      <div style={{padding:"10px 14px"}}>
-        {label && <span style={{fontSize:"9.5px",fontWeight:"700",color:"#7c3aed",
-          textTransform:"uppercase",letterSpacing:"1px",display:"block",marginBottom:"2px"}}>{label}</span>}
-        <p style={{margin:0,fontSize:"12.5px",fontWeight:"600",color:"var(--wc-navy)",
-          whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
-          {item?.title || t("ourHospitalsPage.video")}
-        </p>
-      </div>
-    </div>
-  );
-}
+const VIDEO_PROPS = {
+  height:"160px",
+  playSize:"52px",
+  playFontSize:"22px",
+  labelFontSize:"9.5px",
+  labelGap:"2px",
+  titleFontSize:"12.5px",
+  showErrorFallback:false,
+};
 
 /* ── Stats bar ── */
 function StatsBar({ beds, specCount, accrCount }) {
@@ -306,15 +247,15 @@ function StrategicCard({ h, idx }) {
             </a>
           </div>
         )}
-        {activeTab==="banners" && <BannerSlider banners={banners}/>}
+        {activeTab==="banners" && <BannerSlider banners={banners} {...BANNER_PROPS}/>}
         {activeTab==="videos" && (
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(250px,100%),1fr))",gap:"14px"}}>
-            {videos.map((v,i)=><VideoCard key={i} item={v}/>)}
+            {videos.map((v,i)=><VideoCard key={i} item={v} {...VIDEO_PROPS} fallbackTitle={t("ourHospitalsPage.video")}/>)}
           </div>
         )}
         {activeTab==="interviews" && (
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(250px,100%),1fr))",gap:"14px"}}>
-            {interviews.map((v,i)=><VideoCard key={i} item={v} label="Doctor Interview"/>)}
+            {interviews.map((v,i)=><VideoCard key={i} item={v} label="Doctor Interview" {...VIDEO_PROPS} fallbackTitle={t("ourHospitalsPage.video")}/>)}
           </div>
         )}
       </div>

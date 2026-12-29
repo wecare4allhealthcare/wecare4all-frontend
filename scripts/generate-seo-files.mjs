@@ -10,15 +10,16 @@
  * whole time these files were static and hand-edited.
  *
  * Also pulls in every currently-published blog post from the backend
- * (GET /blog/posts) so new posts show up in the sitemap automatically
- * on the next deploy, with no manual sitemap editing ever needed again.
+ * (GET /blog/posts) and public doctor and physiotherapist profiles so
+ * new pages show up in the sitemap automatically on the next deploy,
+ * with no manual sitemap editing ever needed again.
  *
  * WHERE THE DOMAIN COMES FROM:
  * Reads VITE_SITE_URL from the environment (set this in your
  * hosting provider's dashboard — Vercel/Netlify/etc — as a real build
  * environment variable, same place VITE_API_BASE_URL is already set).
- * Falls back to a clearly-fake placeholder domain with a loud warning
- * if it's missing, rather than silently shipping localhost again.
+ * Falls back to the production domain (https://www.wecare4all.in) if
+ * it's missing.
  *
  * Wired into `npm run build` (see package.json) — runs automatically,
  * nothing to remember to do manually before each deploy.
@@ -33,16 +34,10 @@ const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const SITE_URL = (process.env.VITE_SITE_URL || "").replace(/\/$/, "");
 const API_BASE = (process.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
 
+const domain = SITE_URL || "https://www.wecare4all.in";
 if (!SITE_URL) {
-  console.warn(
-    "\n⚠️  VITE_SITE_URL is not set — robots.txt and sitemap.xml will be " +
-    "written with a placeholder domain (https://YOUR-DOMAIN-HERE.example) " +
-    "instead of your real one. Set VITE_SITE_URL in your hosting " +
-    "provider's environment variables (same place VITE_API_BASE_URL is " +
-    "set) before deploying to production.\n"
-  );
+  console.log(`ℹ️  VITE_SITE_URL is not set — using ${domain} for robots.txt and sitemap.xml.`);
 }
-const domain = SITE_URL || "https://YOUR-DOMAIN-HERE.example";
 
 // Static pages this site actually has PUBLICLY reachable — i.e. not
 // behind a <ProtectedRoute> in App.jsx.
@@ -63,16 +58,18 @@ const STATIC_PAGES = [
   { path: "/",                     changefreq: "weekly",  priority: "1.0" },
   { path: "/about",                changefreq: "monthly", priority: "0.7" },
   { path: "/healthcare-provider",  changefreq: "monthly", priority: "0.6" },
-  { path: "/corporate-wellness",   changefreq: "monthly", priority: "0.6" },
-  { path: "/home-healthcare",      changefreq: "monthly", priority: "0.8" },
-  { path: "/lose-weight",          changefreq: "monthly", priority: "0.7" },
+  { path: "/corporate-wellness",   changefreq: "monthly", priority: "0.7" },
+  { path: "/home-healthcare",      changefreq: "monthly", priority: "0.9" },
+  { path: "/care-plus",            changefreq: "monthly", priority: "0.8" },
+  { path: "/residential-healthcare", changefreq: "monthly", priority: "0.7" },
+  { path: "/lose-weight",          changefreq: "monthly", priority: "0.8" },
   { path: "/international-patients", changefreq: "monthly", priority: "0.8" },
   { path: "/partner-with-us",      changefreq: "monthly", priority: "0.5" },
-  { path: "/hospital-consultancy", changefreq: "monthly", priority: "0.7" },
+  { path: "/hospital-consultancy", changefreq: "monthly", priority: "0.8" },
   { path: "/healthcare-consultancy", changefreq: "monthly", priority: "0.9" },
   { path: "/doctors",              changefreq: "weekly",  priority: "0.9" },
-  { path: "/physiotherapists",     changefreq: "weekly",  priority: "0.8" },
-  { path: "/second-opinion",       changefreq: "monthly", priority: "0.8" },
+  { path: "/physiotherapists",     changefreq: "weekly",  priority: "0.9" },
+  { path: "/second-opinion",       changefreq: "monthly", priority: "0.9" },
   { path: "/our-hospitals",        changefreq: "weekly",  priority: "0.8" },
   { path: "/blog",                 changefreq: "weekly",  priority: "0.7" },
   { path: "/contact",              changefreq: "yearly",  priority: "0.5" },
@@ -82,20 +79,43 @@ const STATIC_PAGES = [
   { path: "/rights",               changefreq: "yearly",  priority: "0.3" },
 ];
 
-async function fetchPublishedBlogSlugs() {
-  // Best-effort — a build should never fail just because the backend
-  // was briefly unreachable at build time. Falls back to "no blog
-  // posts in the sitemap this deploy" rather than failing the whole
-  // build.
+// Best-effort — a build should never fail just because the backend
+// was briefly unreachable at build time. Keeps whatever pages were
+// fetched before a failure. pageSize must stay within each backend
+// route's `le=` limit, or the API answers 422.
+const MAX_PAGES = 50;
+async function fetchAllPages(endpoint, key, pageSize, label) {
+  const rows = [];
   try {
-    const res = await fetch(`${API_BASE}/blog/posts?page=1&page_size=200`);
-    if (!res.ok) return [];
-    const json = await res.json();
-    return (json.posts || []).map(p => ({ slug: p.slug, updated_at: p.published_at }));
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await fetch(`${API_BASE}${endpoint}?page=${page}&page_size=${pageSize}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const batch = json[key] || [];
+      rows.push(...batch);
+      const hasMore = json.has_more ?? (page * pageSize < (json.total || 0));
+      if (!hasMore || batch.length === 0) break;
+    }
   } catch (e) {
-    console.warn(`⚠️  Couldn't fetch blog posts for the sitemap (${e.message}) — continuing without them.`);
-    return [];
+    console.warn(`⚠️  Couldn't fetch ${label} for the sitemap (${e.message}) — continuing with ${rows.length}.`);
   }
+  return rows;
+}
+
+const uniqueIds = (rows) => [...new Set(rows.map(r => r.id).filter(Boolean))];
+
+async function fetchPublishedBlogSlugs() {
+  const posts = await fetchAllPages("/blog/posts", "posts", 50, "blog posts"); // backend max 50
+  return posts.filter(p => p.slug).map(p => ({ slug: p.slug, updated_at: p.published_at }));
+}
+
+async function fetchDoctorIds() {
+  return uniqueIds(await fetchAllPages("/doctors", "doctors", 200, "doctors")); // backend max 200
+}
+
+async function fetchPhysiotherapistIds() {
+  // API prefix is /physiotherapy; the public page is /physiotherapists/:id.
+  return uniqueIds(await fetchAllPages("/physiotherapy/", "physiotherapists", 200, "physiotherapists")); // backend max 200
 }
 
 // Was completely missing: /specialties/:slug pages (SpecialtyPage.jsx)
@@ -136,7 +156,7 @@ async function fetchPartnerHospitalIds() {
   }
 }
 
-function buildSitemap(blogSlugs, specialtySlugs, hospitalIds) {
+function buildSitemap(blogSlugs, specialtySlugs, hospitalIds, doctorIds, physioIds) {
   const urlEntries = STATIC_PAGES.map(p =>
     `  <url>\n` +
     `    <loc>${domain}${p.path}</loc>\n` +
@@ -185,6 +205,20 @@ function buildSitemap(blogSlugs, specialtySlugs, hospitalIds) {
     );
   }
 
+  const profiles = [
+    ...doctorIds.map(id => `/doctors/${encodeURIComponent(id)}`),
+    ...physioIds.map(id => `/physiotherapists/${encodeURIComponent(id)}`),
+  ];
+  for (const profile of profiles) {
+    urlEntries.push(
+      `  <url>\n` +
+      `    <loc>${domain}${profile}</loc>\n` +
+      `    <changefreq>monthly</changefreq>\n` +
+      `    <priority>0.6</priority>\n` +
+      `  </url>`
+    );
+  }
+
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<!-- Auto-generated by scripts/generate-seo-files.mjs at build time — do not hand-edit, it will be overwritten on the next build. -->\n` +
@@ -201,9 +235,15 @@ function buildRobotsTxt() {
     // Dashboards/portals — nothing here has indexing value, and it's
     // all behind a login wall anyway.
     `Disallow: /admin\n` +
-    `Disallow: /doctor\n` +
+    // Trailing slash matters: "/doctor" would also block public /doctors.
+    `Disallow: /doctor/\n` +
     `Disallow: /patient\n` +
     `Disallow: /hospital/dashboard\n` +
+    `Disallow: /hospital-portal\n` +
+    `Disallow: /physiotherapist/dashboard\n` +
+    `Disallow: /physiotherapy/video\n` +
+    `Disallow: /lab/dashboard\n` +
+    `Disallow: /company/dashboard\n` +
     `Disallow: /pharmacy\n` +
     `Disallow: /login\n` +
     // /doctors and /our-hospitals removed from this list (SEO audit,
@@ -224,9 +264,11 @@ async function main() {
   const blogSlugs = await fetchPublishedBlogSlugs();
   const specialtySlugs = await fetchActiveSpecialtySlugs();
   const hospitalIds = await fetchPartnerHospitalIds();
-  writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), buildSitemap(blogSlugs, specialtySlugs, hospitalIds));
+  const doctorIds = await fetchDoctorIds();
+  const physioIds = await fetchPhysiotherapistIds();
+  writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), buildSitemap(blogSlugs, specialtySlugs, hospitalIds, doctorIds, physioIds));
   writeFileSync(path.join(PUBLIC_DIR, "robots.txt"), buildRobotsTxt());
-  console.log(`✅ Generated sitemap.xml (${STATIC_PAGES.length} static + ${blogSlugs.length} blog + ${specialtySlugs.length} specialty + ${hospitalIds.length} hospital pages) and robots.txt for ${domain}`);
+  console.log(`✅ Generated sitemap.xml (${STATIC_PAGES.length} static + ${blogSlugs.length} blog + ${specialtySlugs.length} specialty + ${hospitalIds.length} hospital + ${doctorIds.length} doctor + ${physioIds.length} physiotherapist pages) and robots.txt for ${domain}`);
 }
 
 main();

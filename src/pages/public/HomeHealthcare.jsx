@@ -14,6 +14,8 @@ import { useTranslation } from "react-i18next";
 import { RoleModal } from "../../components/RoleModal";
 import { LoginRequiredModal } from "../../components/LoginRequiredModal";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
 import MedicineDeliveryModal, { MedicineSuccessModal, isMedicineService } from "../../components/MedicineDelivery";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
@@ -187,8 +189,7 @@ function ServiceCard({ svc, selected, onSelect }) {
 
 function BookingModal({ svc, onClose, onBooked }) {
   const { t } = useTranslation();
-  const { isLoggedIn, user } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const [form, setForm] = useState({
     patient_name:   user?.name  || "",
     patient_mobile: user?.mobile|| "",
@@ -218,7 +219,7 @@ function BookingModal({ svc, onClose, onBooked }) {
   // Min date = tomorrow
   const minDate = new Date();
   minDate.setDate(minDate.getDate()+1);
-  const minStr = minDate.toISOString().split("T")[0];
+  const minStr = new Date(minDate.getTime() - minDate.getTimezoneOffset()*60000).toISOString().split("T")[0];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -482,7 +483,8 @@ function SuccessModal({ result, onClose, medicine = false }) {
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
   const [paymentSettings, setPaymentSettings] = useState(null);
-  const [paid, setPaid] = useState(false);
+  // false | "paid" | "pending_verification"
+  const [paid, setPaid] = useState(["paid","pending_verification"].includes(result.payment_status) ? result.payment_status : false);
   const [payingRazorpay, setPayingRazorpay] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
@@ -506,7 +508,7 @@ function SuccessModal({ result, onClose, medicine = false }) {
         method: "POST", headers: { Authorization: `Bearer ${token}` },
       });
       const order = await res.json();
-      if (!res.ok) { setPayingRazorpay(false); return; }
+      if (!res.ok) { alert(typeof order.detail === "string" ? order.detail : "Couldn't start payment. Please try again."); setPayingRazorpay(false); return; }
 
       openRazorpayCheckout({
         order,
@@ -530,7 +532,7 @@ function SuccessModal({ result, onClose, medicine = false }) {
           alert(razorpayFailureMessage(response));
         },
       });
-    } catch { setPayingRazorpay(false); }
+    } catch { alert("Couldn't start payment. Please try again."); setPayingRazorpay(false); }
   };
 
   return (
@@ -595,7 +597,7 @@ function SuccessModal({ result, onClose, medicine = false }) {
                 submitEndpoint={`/home-healthcare/bookings/${result.booking_id}/submit-payment-proof`}
                 token={localStorage.getItem("wc4a_token")}
                 amount={result.price}
-                onSubmitted={() => setPaid(true)}
+                onSubmitted={() => setPaid("pending_verification")}
               />
             ) : (
               <button onClick={payViaRazorpay} disabled={payingRazorpay}
@@ -612,7 +614,9 @@ function SuccessModal({ result, onClose, medicine = false }) {
           <div style={{background:"var(--wc-sage)",border:"1px solid #86efac",borderRadius:"10px",
             padding:"12px",marginBottom:"22px",fontFamily:"'Inter',sans-serif",
             fontSize:"13px",fontWeight:700,color:"#15803d"}}>
-            ✅ Payment received — booking confirmed!
+            {paid === "pending_verification"
+              ? "⏳ Payment reference received. We'll verify it shortly."
+              : "✅ Payment received. Our team will confirm your booking."}
           </div>
         )}
 
@@ -655,6 +659,7 @@ const HOME_HEALTHCARE_JSONLD = [
     "serviceType": "Home Healthcare",
     "name": "Home Healthcare Services",
     "description": "Professional nursing care, attendant care, physiotherapy at home, and post-surgical care delivered at your doorstep in Chennai.",
+    "url": "https://www.wecare4all.in/home-healthcare",
     "provider": {
       "@type": "MedicalBusiness",
       "name": "We Care 4 'all'",
@@ -669,6 +674,24 @@ const HOME_HEALTHCARE_JSONLD = [
         "Post-Surgical Care", "Sample Collection",
       ].map(name => ({ "@type": "Offer", "itemOffered": { "@type": "Service", "name": name } })),
     },
+  },
+];
+
+const HOME_HEALTHCARE_GUIDE = [
+  {
+    title: "Nursing and attendant care",
+    text: "Looking for the best nursing care in Chennai? Choose nursing care for clinical needs such as medication and monitoring, or attendant care for help with daily activities. Our team can advise if you are unsure.",
+    link: { to: "/contact", label: "Talk to our care team" },
+  },
+  {
+    title: "Recovery after surgery",
+    text: "Post-surgical care at home covers wound care and recovery monitoring. You can pair it with rehabilitation sessions from a physiotherapist.",
+    link: { to: "/physiotherapists", label: "Find a physiotherapist" },
+  },
+  {
+    title: "Ongoing care for elders",
+    text: "For an elderly or dependent family member who needs continuous support, Care+ offers an assessed, longer-term arrangement at home.",
+    link: { to: "/care-plus", label: "Learn about Care+" },
   },
 ];
 
@@ -698,7 +721,7 @@ export default function HomeHealthcarePage() {
   // only stopped if they try to actually select a service to book (see
   // handleSelect below), since this service is patient-facing and
   // booking it under a doctor/hospital account doesn't make sense.
-  const { role, isLoggedIn } = useAuth();
+  const { role } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isHospitalIntent = role === "patient" &&
@@ -733,6 +756,8 @@ export default function HomeHealthcarePage() {
           price: b.calculated_price,
           session_count: b.session_count || 1,
           price_per_session: b.calculated_price / (b.session_count || 1),
+          payment_status: b.payment_status,
+          isMedicine: !!b.is_medicine || isMedicineService(svcInfo),
         });
       } catch { /* silently ignore — worst case they just re-book */ }
     })();
@@ -758,8 +783,9 @@ export default function HomeHealthcarePage() {
   return (
     <div className="hh">
       <style>{G}</style>
-      <SEO title="Home Healthcare" path="/home-healthcare"
-        description="Book professional home healthcare visits — nursing care, physiotherapy, sample collection, and more — through We Care 4 'all'."
+      <SEO title="Home Health Care & Nursing in Chennai" path="/home-healthcare"
+        description="Book home health care in Chennai: nursing care, attendant care, physiotherapy and post-surgical care at your doorstep, arranged with verified care professionals."
+        keywords={PAGE_KEYWORDS.homeHealthcare}
         jsonLd={HOME_HEALTHCARE_JSONLD} />
 
       {/* Hero */}
@@ -996,6 +1022,7 @@ export default function HomeHealthcarePage() {
           />
         </div>
       </section>
+      <SeoGuide heading="Choosing the right home care services" items={HOME_HEALTHCARE_GUIDE} />
     </div>
   );
 }

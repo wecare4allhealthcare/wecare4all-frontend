@@ -32,6 +32,14 @@ export default function FamilyPlan() {
   const [pendingPlan, setPendingPlan] = useState(null); // plan once /patient/subscribe succeeds, before Razorpay / manual UPI
   const [paymentSettings, setPaymentSettings] = useState(null); // manual_upi_enabled toggle — checked before offering Razorpay
 
+  const [paying, setPaying] = useState(false);
+
+  const changeCycle = (next) => {
+    if (next === cycle || paying || subscribing) return;
+    setCycle(next);
+    setPendingPlan(null);
+  };
+
   const token = () => localStorage.getItem("wc4a_token");
 
   const loadSubscription = async () => {
@@ -67,24 +75,27 @@ export default function FamilyPlan() {
       });
       const sJson = await res.json();
       if (!res.ok) { showToast(sJson.detail || "Couldn't select this plan.", "error"); return; }
-      setPendingPlan(plan);
+      setPendingPlan({ ...plan, amount: sJson.amount });
     } catch { showToast("Couldn't reach the server.", "error"); }
     finally { setSubscribing(null); }
   };
 
   const payViaRazorpay = async (plan) => {
+    if (paying) return;
+    setPaying(true);
     const loaded = await loadRazorpayScript();
-    if (!loaded) { showToast("Couldn't load payment gateway.", "error"); return; }
+    if (!loaded) { setPaying(false); showToast("Couldn't load payment gateway.", "error"); return; }
     try {
       const orderRes = await fetch(`${API}/patient/subscription/create-order`, {
         method: "POST", headers: { Authorization: `Bearer ${token()}` },
       });
       const order = await orderRes.json();
-      if (!orderRes.ok) { showToast(order.detail || "Couldn't start payment.", "error"); return; }
+      if (!orderRes.ok) { setPaying(false); showToast(order.detail || "Couldn't start payment.", "error"); return; }
 
       openRazorpayCheckout({
         order,
         description: `${plan.name} — Family Health Plan`,
+        // Stays disabled after capture so the patient can't be charged twice.
         onSuccess: async (response) => {
           const vRes = await fetch(`${API}/patient/subscription/verify`, {
             method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
@@ -93,14 +104,14 @@ export default function FamilyPlan() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             }),
-          });
-          if (vRes.ok) { showToast("Subscribed! Your plan is now active.", "success"); window.location.reload(); }
+          }).catch(() => null);
+          if (vRes?.ok) { showToast("Subscribed! Your plan is now active.", "success"); window.location.reload(); }
           else showToast("Payment received but verification failed. Contact support.", "error");
         },
-        onDismiss: () => showToast("Payment window closed. You can try again when ready.", "info"),
+        onDismiss: () => { setPaying(false); showToast("Payment window closed. You can try again when ready.", "info"); },
         onFailed: (response) => showToast(razorpayFailureMessage(response), "error"),
       });
-    } catch { showToast("Payment error.", "error"); }
+    } catch { setPaying(false); showToast("Payment error.", "error"); }
   };
 
   const isActive = sub && sub.status === "paid" && new Date(sub.expires_at) > new Date();
@@ -125,8 +136,8 @@ export default function FamilyPlan() {
       ) : (
         <>
           <div className="fp-toggle">
-            <button className={cycle === "monthly" ? "on" : ""} onClick={() => setCycle("monthly")}>Monthly</button>
-            <button className={cycle === "annual" ? "on" : ""} onClick={() => setCycle("annual")}>Annual (save more)</button>
+            <button className={cycle === "monthly" ? "on" : ""} onClick={() => changeCycle("monthly")}>Monthly</button>
+            <button className={cycle === "annual" ? "on" : ""} onClick={() => changeCycle("annual")}>Annual (save more)</button>
           </div>
           <div className="fp-grid">
             {plans.map((p) => (
@@ -142,7 +153,7 @@ export default function FamilyPlan() {
                   <li>Covers up to {p.max_family_members} {p.max_family_members > 1 ? "family members" : "person"}</li>
                   <li>No payment at booking time</li>
                 </ul>
-                <button className="fp-btn" disabled={subscribing === p.id} onClick={() => subscribe(p)}>
+                <button className="fp-btn" disabled={!!subscribing || paying} onClick={() => subscribe(p)}>
                   {subscribing === p.id ? "Processing…" : "Subscribe"}
                 </button>
               </div>
@@ -158,7 +169,7 @@ export default function FamilyPlan() {
               {paymentSettings?.manual_upi_enabled ? (
                 <ManualUpiPayment
                   submitEndpoint="/patient/subscription/submit-payment-proof"
-                  token={token()} amount={cycle === "annual" ? pendingPlan.annual_amount : pendingPlan.monthly_amount}
+                  token={token()} amount={pendingPlan.amount ?? (cycle === "annual" ? pendingPlan.annual_amount : pendingPlan.monthly_amount)}
                   onSubmitted={() => {}}
                 />
               ) : (
@@ -167,8 +178,8 @@ export default function FamilyPlan() {
                     Plan selected — pay to activate <strong>{pendingPlan.name}</strong>:
                   </p>
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <button className="fp-btn" onClick={() => payViaRazorpay(pendingPlan)}>
-                      Pay via Razorpay
+                    <button className="fp-btn" disabled={paying} onClick={() => payViaRazorpay(pendingPlan)}>
+                      {paying ? "Processing…" : "Pay via Razorpay"}
                     </button>
                   </div>
                 </div>

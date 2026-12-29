@@ -18,6 +18,8 @@ import { downloadICS, googleCalendarUrl } from "../../utils/calendarExport";
 import { downloadPrescriptionPDF, downloadAppointmentHistoryPDF, downloadAppointmentSummaryPDF, downloadHealthSummaryPDF } from "../../utils/pdfExport";
 import SetPasswordPopup, { consumePendingPasswordSetup } from "./SetPasswordPopup";
 import WeightLossModal from "../../components/WeightLossModal";
+import PatientCareActions from "../../components/appointmentCare/PatientCareActions";
+import FollowUpNotice, { FollowUpBanner } from "../../components/appointmentCare/FollowUpNotice";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -300,7 +302,7 @@ function PrescriptionModal({ appt, onClose }) {
   );
 }
 
-function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onReview, pharmacyOrderingEnabled }) {
+function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onReview, pharmacyOrderingEnabled, onChanged }) {
   const { t } = useTranslation();
   const [calOpen,      setCalOpen]      = useState(false);
   const [dlSummary,    setDlSummary]    = useState(false); // true while fetching + generating PDF
@@ -397,14 +399,7 @@ function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onRevi
           "{appt.symptoms}"
         </p>}
 
-      {appt.admin_notes &&
-        <div style={{background:"var(--wc-sage)",border:"1px solid #86efac",
-          borderRadius:"8px",padding:"9px 12px",marginBottom:"10px"}}>
-          <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
-            fontWeight:"700",color:"#15803d",margin:"0 0 2px"}}>{t("patientDashboard.card.adminNote")}</p>
-          <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
-            color:"#374151",margin:0}}>{appt.admin_notes}</p>
-        </div>}
+      <FollowUpNotice appt={appt}/>
 
       {/* Actions */}
       <div style={{display:"flex",gap:"7px",flexWrap:"wrap",marginTop:"4px"}}>
@@ -455,7 +450,7 @@ function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onRevi
         {appt.payment_status==="refunded" &&
           <span style={{padding:"8px 12px",borderRadius:"8px",background:"var(--wc-sage)",
             border:"1px solid #86efac",color:"#15803d",fontFamily:"'Inter',sans-serif",
-            fontWeight:"600",fontSize:"12px"}}>{t("patientDashboard.card.refunded")}</span>}
+            fontWeight:"600",fontSize:"12px"}}>{appt.plan_credit_restored ? t("patientDashboard.card.creditReturned", "Plan credit returned") : t("patientDashboard.card.refunded")}</span>}
         {/* Join video — no timing gate. Video consultations are
             on-demand (booked for "right now" with no fixed slot), so
             "is this appointment in the past" doesn't apply the way it
@@ -552,11 +547,12 @@ function AppointmentCard({ appt, onCancel, onViewPrescription, hasReview, onRevi
         )}
         {/* Re-book */}
         {["completed","cancelled","rejected"].includes(appt.status) && doc &&
-          <Link to={`/doctors?rebook=${appt.doctor_id}`}
+          <Link to={`/doctors/${appt.doctor_id}`}
             className="act-btn"
             style={{background:"var(--wc-warm-white)",border:"1.5px solid var(--wc-border)",color:"var(--wc-muted)"}}>
             {t("patientDashboard.card.rebook")}
           </Link>}
+        <PatientCareActions appt={appt} onChanged={onChanged}/>
         {/* Cancel */}
         {canCancel &&
           <button onClick={()=>onCancel(appt.id)}
@@ -575,9 +571,8 @@ export default function PatientDashboard() {
   const navigate = useNavigate();
   const [appointments, setAppointments] = useState([]);
   const [loading,      setLoading]      = useState(true);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const tab = searchParams.get("tab") || "upcoming";
-  const setTab = (id) => setSearchParams({ tab: id });
   const [prescAppt,    setPrescAppt]    = useState(null);
   const [unreadCount,  setUnreadCount]  = useState(0);
   const [reviewedIds,  setReviewedIds]  = useState(new Set());
@@ -782,15 +777,6 @@ export default function PatientDashboard() {
     if (a.appointment_type === "video") return a.status !== "completed";
     return getScheduledAt(a) >= now;
   };
-  const isPast = (a) => {
-    // No longer used to derive the "past" list here (that's fetched
-    // from GET /appointments/my/past now — see pastAppts above) but
-    // kept as the reference definition that backend endpoint's
-    // docstring mirrors, so the two stay traceable to each other.
-    if (["cancelled","rejected"].includes(a.status)) return false;
-    if (a.appointment_type === "video") return a.status === "completed";
-    return getScheduledAt(a) < now;
-  };
 
   const upcoming = appointments.filter(isUpcoming);
   const cancelled= appointments.filter(a => ["cancelled","rejected"].includes(a.status));
@@ -861,6 +847,12 @@ export default function PatientDashboard() {
                 color:"#fff",fontFamily:"'Inter',sans-serif",fontSize:"13px"}}>
                 {t("patientDashboard.profile")}
               </Link>
+              <a href="tel:108" aria-label={t("emergencyCall.ariaLabel", "Call emergency ambulance {{number}}", { number: "108" })}
+                style={{padding:"8px 14px",borderRadius:"8px",background:"#b91c1c",
+                color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"13px",
+                textDecoration:"none",whiteSpace:"nowrap"}}>
+                <span aria-hidden="true">🚑 </span>{t("emergencyCall.label", "Ambulance {{number}}", { number: "108" })}
+              </a>
               <button onClick={()=>{logout();navigate("/");}} style={{
                 padding:"8px 13px",borderRadius:"8px",background:"transparent",
                 border:"1px solid rgba(255,255,255,.20)",
@@ -888,6 +880,8 @@ export default function PatientDashboard() {
             </div>
           ))}
         </div>
+
+        <FollowUpBanner appointments={appointments}/>
 
         {/* Quick actions */}
         <div style={{marginBottom:"22px"}}>
@@ -1032,6 +1026,7 @@ export default function PatientDashboard() {
                   hasReview={reviewedIds.has(appt.id)}
                   onReview={setReviewAppt}
                   pharmacyOrderingEnabled={pharmacyOrderingEnabled}
+                  onChanged={fetchAppointments}
                 />
               ))}
             </div>

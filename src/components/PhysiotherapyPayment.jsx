@@ -39,11 +39,11 @@ export default function PhysiotherapyPayment({ booking, onDone }) {
                 razorpay_signature: response.razorpay_signature,
               },
             });
+            setPaying(false);
             onDone?.("paid");
           } catch {
+            // Keep Pay disabled: the money was captured.
             setError("Payment received but verification failed. Please contact support.");
-          } finally {
-            setPaying(false);
           }
         },
         onDismiss: () => setPaying(false),

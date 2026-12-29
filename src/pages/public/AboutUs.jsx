@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useRoleBooking, RoleModal } from "../../components/RoleModal";
+import { useRoleBooking } from "../../components/RoleModal";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import IsoBadge, { EuroCertLink } from "../../components/IsoBadge";
@@ -100,7 +100,7 @@ const ABOUT_JSONLD = [
 ];
 export default function AboutUs(){
   const { t } = useTranslation();
-  const { showModal, handleBookingClick, closeModal, role, navigate } = useRoleBooking();
+  const { role } = useRoleBooking();
   const hospitalPortal = isHospitalPortal(role);
   useEffect(()=>{window.scrollTo(0,0);},[]);
   const [s1,v1]=useScrollAnimation();

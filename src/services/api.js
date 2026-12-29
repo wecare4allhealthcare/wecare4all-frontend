@@ -37,7 +37,5 @@ export const authAPI = {
   patientIdLogin: (patient_id, password) => api.post("/company/employee-login", { patient_id, password }),
   resetPassword:  (newPassword, resetToken) => api.post("/auth/reset-password", { new_password: newPassword }, { headers: { Authorization: `Bearer ${resetToken}` } }),
   verify2FALogin: (preAuthToken, code) => api.post("/auth/2fa/verify-login", { pre_auth_token: preAuthToken, code }),
-  getMe:          ()                   => api.get("/auth/me"),
-  submitContact:  (data)               => api.post("/auth/contact",          data),
 };
 export default api;

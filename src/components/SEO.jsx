@@ -31,6 +31,18 @@ import { useEffect } from "react";
 const SITE_NAME = "We Care 4 'all'";
 const DEFAULT_OG_IMAGE = "/assets/img/logo/logo-light.png";
 const SITE_URL = typeof window !== "undefined" ? window.location.origin : "";
+// Matches "We Care 4 'all'", "We Care 4 all", "WeCare4All" and similar.
+const BRAND_IN_TITLE = /we\s*care\s*(4|for)\s*['"‘’“”]?all/i;
+// Captured at module load, before any page has overwritten the tag.
+// index.html currently has no keywords tag, so this is usually null.
+const DEFAULT_KEYWORDS = typeof document !== "undefined"
+  ? document.querySelector('meta[name="keywords"]')?.getAttribute("content") || null
+  : null;
+
+function buildTitle(title) {
+  if (!title) return SITE_NAME;
+  return BRAND_IN_TITLE.test(title) ? title : `${title} — ${SITE_NAME}`;
+}
 
 function setMeta(attr, key, content) {
   if (!content) return;
@@ -77,11 +89,13 @@ export default function SEO({
   }, []);
 
   useEffect(() => {
-    const fullTitle = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
+    const fullTitle = buildTitle(title);
     document.title = fullTitle;
 
     if (description) setMeta("name", "description", description);
-    if (keywords)    setMeta("name", "keywords", keywords);
+    // Don't let the previous page's keywords linger on this one.
+    if (keywords || DEFAULT_KEYWORDS) setMeta("name", "keywords", keywords || DEFAULT_KEYWORDS);
+    else document.querySelector('meta[name="keywords"]')?.remove();
     setMeta("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
 
     const url = path ? `${SITE_URL}${path}` : window.location.href;

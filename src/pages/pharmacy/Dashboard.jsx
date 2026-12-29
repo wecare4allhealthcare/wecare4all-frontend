@@ -12,6 +12,8 @@
 import { useEffect, useState } from "react";
 import PartnerDashboardShell from "../../components/PartnerDashboardShell";
 import PartnerOverviewPanel from "../../components/PartnerOverviewPanel";
+import { useTranslation } from "react-i18next";
+import { isPriceLocked, pharmacyPaymentInfo } from "../../utils/pharmacyPayment";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -42,6 +44,8 @@ const NEXT_LABEL = {
 };
 
 export default function PharmacyDashboard() {
+  const { t } = useTranslation();
+  const [saveError, setSaveError] = useState("");
   const token = typeof window !== "undefined" ? localStorage.getItem("wc4a_token") : null;
   const [orders,   setOrders]   = useState([]);
   const [loading,  setLoading]  = useState(true);
@@ -102,7 +106,7 @@ export default function PharmacyDashboard() {
 
   const openOrder = async (id) => {
     if (openId === id) { setOpenId(null); setDetail(null); return; }
-    setOpenId(id); setDetail(null);
+    setOpenId(id); setDetail(null); setSaveError("");
     try {
       const res  = await fetch(`${API}/pharmacy-portal/orders/${id}`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
@@ -113,19 +117,40 @@ export default function PharmacyDashboard() {
   };
 
   const advance = async (order, newStatus) => {
+    const current = detail?.id === order.id ? detail : order;
+    const sendAmount = amount !== "" && !isPriceLocked(current) && newStatus !== "cancelled";
+    const parsed = parseFloat(amount);
+    if (sendAmount && (!Number.isFinite(parsed) || parsed < 0)) {
+      setSaveError(t("pharmacyPayment.invalidAmount", "Enter an amount of ₹0 or more."));
+      return;
+    }
+    setSaveError("");
     setSaving(true);
     try {
-      await fetch(`${API}/pharmacy-portal/orders/${order.id}/status`, {
+      const res = await fetch(`${API}/pharmacy-portal/orders/${order.id}/status`, {
         method:"PUT",
         headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({
           status: newStatus,
-          total_amount: amount !== "" ? parseFloat(amount) : undefined,
+          total_amount: sendAmount ? parsed : undefined,
           pharmacy_notes: notes || undefined,
         }),
       });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setSaveError(typeof json.detail === "string" ? json.detail : t("pharmacyPayment.saveFailed", "Couldn't update this order. Please try again."));
+        if (res.status === 409) {
+          // Pick up the payment that just landed.
+          const fresh = await fetch(`${API}/pharmacy-portal/orders/${order.id}`, { headers:{ Authorization:`Bearer ${token}` }})
+            .then(r => r.json()).catch(() => null);
+          if (fresh?.order) { setDetail(fresh.order); setAmount(fresh.order.total_amount || ""); }
+        }
+        return;
+      }
       await fetchOrders(filter, page);
       if (openId === order.id) openOrder(order.id);
+    } catch {
+      setSaveError(t("pharmacyPayment.networkError", "Couldn't reach the server. Please try again."));
     } finally { setSaving(false); }
   };
 
@@ -172,6 +197,9 @@ export default function PharmacyDashboard() {
           filtered.map(o => {
             const meta = STATUS_META[o.status] || STATUS_META.pending;
             const isOpen = openId === o.id;
+            const payOrder = isOpen && detail?.id === o.id ? detail : o;
+            const pay = pharmacyPaymentInfo(payOrder, t);
+            const locked = isPriceLocked(payOrder);
             return (
               <div key={o.id} style={{background:"#fff",border:"1px solid var(--wc-border)",
                 borderRadius:"14px",marginBottom:"12px",overflow:"hidden"}}>
@@ -187,6 +215,12 @@ export default function PharmacyDashboard() {
                         padding:"2px 10px",borderRadius:"50px",fontFamily:"'Inter',sans-serif"}}>
                         {meta.label}
                       </span>
+                      {(Number(payOrder.total_amount) > 0 || locked) && (
+                        <span style={{background:pay.bg,color:pay.color,fontSize:"11px",fontWeight:"700",
+                          padding:"2px 10px",borderRadius:"50px",fontFamily:"'Inter',sans-serif"}}>
+                          ₹{Number(payOrder.total_amount || 0).toLocaleString("en-IN")} · {pay.label}
+                        </span>
+                      )}
                     </div>
                     <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"var(--wc-muted)",margin:0}}>
                       📍 {o.delivery_address}{o.delivery_city ? `, ${o.delivery_city}` : ""} · 📱 {o.contact_mobile}
@@ -252,14 +286,21 @@ export default function PharmacyDashboard() {
                         )}
 
                         {o.status !== "delivered" && o.status !== "cancelled" && (
-                          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"14px"}}>
+                          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px,100%),1fr))",gap:"10px",marginBottom:"14px"}}>
                             <div>
                               <label style={{display:"block",fontFamily:"'Inter',sans-serif",fontSize:"11px",
                                 fontWeight:"600",color:"#374151",marginBottom:"4px"}} htmlFor={`amt-${o.id}`}>
                                 Order Amount (₹)
                               </label>
                               <input id={`amt-${o.id}`} className="ph-inp" type="number" onWheel={e=>e.currentTarget.blur()}
+                                min="0" step="0.01" disabled={locked} aria-describedby={`amt-help-${o.id}`}
+                                style={locked ? {opacity:.65,cursor:"not-allowed"} : undefined}
                                 value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Once priced"/>
+                              {(locked || detail.gateway_order_id) && (
+                                <p id={`amt-help-${o.id}`} style={{fontSize:"11.5px",color:"var(--wc-muted)",margin:"4px 0 0"}}>
+                                  {locked ? `🔒 ${pay.note}` : t("pharmacyPayment.checkoutOpen", "The patient has started paying. Changing the amount cancels that checkout.")}
+                                </p>
+                              )}
                             </div>
                             <div>
                               <label style={{display:"block",fontFamily:"'Inter',sans-serif",fontSize:"11px",
@@ -272,6 +313,9 @@ export default function PharmacyDashboard() {
                           </div>
                         )}
 
+                        {saveError && (
+                          <p role="alert" style={{color:"#dc2626",fontSize:"12.5px",margin:"0 0 10px"}}>⚠ {saveError}</p>
+                        )}
                         <div style={{display:"flex",gap:"8px",flexWrap:"wrap"}}>
                           {NEXT_STATUS[o.status] && (
                             <button disabled={saving} onClick={()=>advance(o, NEXT_STATUS[o.status])}

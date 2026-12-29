@@ -28,7 +28,9 @@
  */
 import { Link } from "react-router-dom";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
-import SEO from "../../components/SEO";
+import SEO, { breadcrumbJsonLd } from "../../components/SEO";
+import SeoGuide from "../../components/SeoGuide";
+import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 
 const G = `
@@ -89,9 +91,9 @@ const WHAT_WE_DO_INTRO = [
 // "Key Areas of Hospital Consultancy" — same source, the core service list
 const KEY_AREAS = [
   { ic: "🏗️", title: "Hospital Planning & Management", desc: "Assisting in setting up new hospitals or improving existing ones by optimizing infrastructure, workflow, and service delivery." },
-  { ic: "📣", title: "Branding & Marketing", desc: "Developing strategies to increase visibility, attract patients, and build a strong reputation." },
+  { ic: "📣", title: "Branding & Marketing", desc: "Developing hospital marketing and brand promotion strategies to increase visibility, attract patients, and build a strong reputation." },
   { ic: "⚙️", title: "Operational Efficiency", desc: "Streamlining hospital processes, reducing costs, and improving service quality." },
-  { ic: "🩺", title: "Insurance Empanelment", desc: "Helping hospitals get listed with insurance providers for cashless treatment options." },
+  { ic: "🩺", title: "Insurance Empanelment", desc: "Insurance support that helps hospitals get listed with insurance providers for cashless treatment options." },
   { ic: "🤝", title: "Corporate Tie-Ups", desc: "Connecting hospitals with companies for employee healthcare partnerships." },
   { ic: "💳", title: "Payment Collection & Revenue Cycle Management", desc: "Ensuring smooth financial transactions and reducing delays in payments." },
   { ic: "🏅", title: "Accreditation & Compliance", desc: "Guiding hospitals to meet NABH, JCI, and other quality standards for better patient trust." },
@@ -102,6 +104,42 @@ const KEY_AREAS = [
 // request) — this duplicated the full bios already on /about
 // (AboutUs.jsx). See the "Meet the Team →" button further down instead.
 
+const HOSPITAL_CONSULTANCY_DESCRIPTION = "Hospital consultancy for planning, hospital marketing, brand promotion, insurance empanelments and corporate tie-ups in Chennai, plus NABH accreditation support.";
+
+const HOSPITAL_CONSULTANCY_JSONLD = [
+  breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Hospital Consultancy", path: "/hospital-consultancy" }]),
+  {
+    "@type": "Service",
+    "serviceType": "Hospital Consultancy",
+    "name": "Hospital Consultancy Services",
+    "description": HOSPITAL_CONSULTANCY_DESCRIPTION,
+    "url": "https://www.wecare4all.in/hospital-consultancy",
+    "provider": { "@type": "Organization", "name": "We Care 4 'all'", "url": "https://www.wecare4all.in/" },
+    "areaServed": "Chennai, Tamil Nadu, India",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Key Areas of Hospital Consultancy",
+      "itemListElement": KEY_AREAS.map((a) => ({
+        "@type": "Offer",
+        "itemOffered": { "@type": "Service", "name": a.title, "description": a.desc },
+      })),
+    },
+  },
+];
+
+const HOSPITAL_CONSULTANCY_GUIDE = [
+  {
+    title: "Corporate health and OHC enquiries",
+    text: "Companies looking for employee health programmes, or asking about Occupational Health Centre (OHC) operations and maintenance in Chennai, can reach us through our corporate wellness page.",
+    link: { to: "/corporate-wellness", label: "Explore corporate wellness" },
+  },
+  {
+    title: "Our partner hospital network",
+    text: "See the hospitals already working with us before you start your own empanelment.",
+    link: { to: "/our-hospitals", label: "View partner hospitals" },
+  },
+];
+
 export default function HospitalConsultancy() {
   const [heroRef, heroVis] = useScrollAnimation();
   const [introRef, introVis] = useScrollAnimation();
@@ -111,9 +149,10 @@ export default function HospitalConsultancy() {
   return (
     <div className="hc">
       <style>{G}</style>
-      <SEO title="Hospital Consultancy — Planning, Branding & Insurance Empanelment | We Care 4 'all'" path="/hospital-consultancy"
-        description="We Care 4 'all's hospital consultancy services — hospital planning & management, branding & marketing, operational efficiency, insurance empanelment, corporate tie-ups, revenue cycle management, NABH/JCI accreditation support, and medical tourism support for hospitals."
-        keywords="hospital consultancy, hospital planning and management, hospital branding, hospital operational efficiency, insurance empanelment, corporate tie ups hospital, revenue cycle management, NABH JCI accreditation, medical tourism support, we care 4 all" />
+      <SEO title="Hospital Consultancy & Marketing in Chennai" path="/hospital-consultancy"
+        description={HOSPITAL_CONSULTANCY_DESCRIPTION}
+        keywords={PAGE_KEYWORDS.hospitalConsultancy}
+        jsonLd={HOSPITAL_CONSULTANCY_JSONLD} />
 
       {/* HERO — Fixed (Aug 2026, follow-up round): same site-wide dark
           navy hero fix applied to HealthcareConsultancy.jsx — see that
@@ -133,7 +172,7 @@ export default function HospitalConsultancy() {
                 Your hospital's growth partner — from planning to success.
               </h1>
               <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "16px", color: "rgba(255,255,255,.65)", lineHeight: "1.75", margin: "0 0 24px", fontWeight: "300", maxWidth: "520px" }}>
-                Transforming hospitals for better care and greater efficiency — strategic consultancy in planning, branding, operations, insurance empanelment, and accreditation, backed by a team with real hospital and insurance-industry experience.
+                Transforming hospitals for better care and greater efficiency — strategic hospital consultancy in planning, branding, operations, insurance empanelment, and accreditation, backed by a team with real hospital and insurance-industry experience.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "14px" }}>
                 <a href="#key-areas" className="hc-btn">Key Areas of Consultancy →</a>
@@ -209,6 +248,8 @@ export default function HospitalConsultancy() {
           <Link to="/about" className="hc-btn-outline">Meet the Team →</Link>
         </W>
       </section>
+
+      <SeoGuide heading="More ways to work with us" items={HOSPITAL_CONSULTANCY_GUIDE} />
 
       {/* CTA */}
       <section style={{ background: "var(--wc-navy)", padding: "56px 0" }}>

@@ -91,7 +91,6 @@ export default function HealthcareProvider(){
   const SVCS = SVC_META.map((m,i)=>({...m, t:svcTitles[i]||"", desc:svcDescs[i]||""}));
 
   const [SPECS, setSpecs] = useState([]);
-  const [specsLoading, setSpecsLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
@@ -111,7 +110,7 @@ export default function HealthcareProvider(){
         const names = Array.isArray(t("hp.specs.names",{returnObjects:true})) ? t("hp.specs.names",{returnObjects:true}) : [];
         const descs = Array.isArray(t("hp.specs.descs",{returnObjects:true})) ? t("hp.specs.descs",{returnObjects:true}) : [];
         setSpecs(SPEC_ICONS.map((ic,i) => ({ ic, name: names[i]||"", desc: descs[i]||"" })));
-      } finally { setSpecsLoading(false); }
+      }
     })();
   }, []);
 

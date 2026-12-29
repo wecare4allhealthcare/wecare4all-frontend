@@ -58,7 +58,7 @@ export const ISO_CERT = {
 
 export const EURO_CERT = {
   show: true,
-  file: "/assets/certificates/iso-7101-certificate.pdf",
+  file: "/assets/certificates/euro-certificate.pdf",
   preview: "",
   logo: "/assets/img/logo/euro_logo.jpeg",
   standard: "ISO 7101:2023",

@@ -30,6 +30,7 @@ import Hospitals                      from "./dashboard/Hospitals";
 import Companies                      from "./dashboard/Companies";
 import Reviews                         from "./dashboard/Reviews";
 import Contacts                         from "./dashboard/Contacts";
+import SecondOpinions                   from "./dashboard/SecondOpinions";
 import Patients                          from "./dashboard/Patients";
 import FlaggedAccounts                    from "./dashboard/FlaggedAccounts";
 import ConsentRecords                     from "./dashboard/ConsentRecords";
@@ -286,6 +287,7 @@ const NAV = [
   {id:"analytics",    icon:"📈"},
   {id:"announcements",icon:"📢"},
   {id:"appointments", icon:"📅"},
+  {id:"second_opinions", icon:"🩺", label:"Second Opinions"},
   {id:"doctors",      icon:"👨‍⚕️"},
   {id:"physiotherapists", icon:"🏃"},
   {id:"physiotherapy_bookings", icon:"📋"},
@@ -319,7 +321,12 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const token = localStorage.getItem("wc4a_token");
   const [searchParams, setSearchParams] = useSearchParams();
-  const section = searchParams.get("tab") || "overview";
+  // Older notifications and emails used these link names.
+  const requestedTab = searchParams.get("tab") || searchParams.get("section") || "overview";
+  const section = {
+    lab_bookings: "lab_family", lab_applications: "lab_family", pharmacy_applications: "pharmacy",
+    pharmacy_subscription_verifications: "payment_verifications", lab_subscription_verifications: "payment_verifications",
+  }[requestedTab] || requestedTab;
   const setSection = (id) => setSearchParams({ tab: id });
   const [stats,    setStats]    = useState(null);
   const [showNotify, setShowNotify] = useState(false);
@@ -401,11 +408,11 @@ export default function AdminDashboard() {
           </div>
         </div>
         <nav style={{padding:"10px 0",flex:1}}>
-          {NAV.map(({id,icon})=>(
+          {NAV.map(({id,icon,label})=>(
             <Link key={id} to={`/admin/dashboard?tab=${id}`}
               className={`nav-item${section===id?" active":""}`}>
               <span style={{fontSize:"16px",flexShrink:0}}>{icon}</span>
-              <span className="nav-label">{t(`adminDashboard.nav.${id}`)}</span>
+              <span className="nav-label">{t(`adminDashboard.nav.${id}`, label)}</span>
             </Link>
           ))}
         </nav>
@@ -441,6 +448,7 @@ export default function AdminDashboard() {
         {section==="analytics"    && <Analytics token={token}/>}
         {section==="announcements"&& <Announcements token={token}/>}
         {section==="appointments" && <Appointments token={token}/>}
+        {section==="second_opinions" && <SecondOpinions/>}
         {section==="doctors"      && <Doctors token={token}/>}
         {section==="physiotherapists" && <Physiotherapists token={token}/>}
         {section==="physiotherapy_bookings" && <PhysiotherapyBookings token={token}/>}
@@ -470,7 +478,7 @@ export default function AdminDashboard() {
 
       {/* Mobile Bottom Tab Bar */}
       <div className="ad-bottom-bar">
-        {NAV.map(({id,icon})=>(
+        {NAV.map(({id,icon,label})=>(
           <Link key={id} to={`/admin/dashboard?tab=${id}`}
             className={`tab-btn-bar${section===id?" active":""}`}>
             <span className="ti">{icon}</span>
@@ -478,7 +486,7 @@ export default function AdminDashboard() {
                 of .slice(0,5) — slicing a Tamil string by character count can
                 cut a combining vowel sign off from its base consonant,
                 rendering a broken/invisible glyph rather than a clean word. */}
-            <span className="tl">{t(`adminDashboard.nav.${id}`)}</span>
+            <span className="tl">{t(`adminDashboard.nav.${id}`, label)}</span>
           </Link>
         ))}
       </div>

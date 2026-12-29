@@ -27,11 +27,7 @@
 #     https://checkout.razorpay.com https://*.zegocloud.com https://*.zego.im
 #     — Razorpay's checkout widget is loaded inline via a <script src>
 #       pointed at this domain (see loadRazorpayScript() in
-#       patient/Payment.jsx, hospital/Dashboard.jsx, etc). Stripe is
-#       NOT here — international payments redirect the whole page to
-#       Stripe's own hosted checkout (window.location.href =
-#       checkout_url in Payment.jsx), so nothing from stripe.com ever
-#       needs to execute inside this site's own page.
+#       patient/Payment.jsx, hospital/Dashboard.jsx, etc).
 #       ZEGOCLOUD UIKit Prebuilt (@zegocloud/zego-uikit-prebuilt) needs
 #       'unsafe-inline', 'unsafe-eval', and blob: scripts, plus its own
 #       CDN hosts, to start a 1-on-1 video room.
