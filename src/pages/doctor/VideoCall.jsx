@@ -20,10 +20,33 @@ export default function DoctorVideoCall() {
   const navigate           = useNavigate();
   const storageKey = `wc4a_joined_call_${appointmentId}`;
   const [joined, setJoined] = useState(() => sessionStorage.getItem(storageKey) === "1");
+  const [gateError, setGateError] = useState("");
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     document.title = "Video Consultation — We Care 4 'all'";
-  }, []);
+    const token = localStorage.getItem("wc4a_token");
+    (async () => {
+      try {
+        const res = await fetch(`${API}/appointments/${appointmentId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.detail || "You cannot open this consultation.");
+        const appt = json.appointment || {};
+        if (appt.appointment_type !== "video" || appt.status !== "approved" || appt.payment_status !== "paid") {
+          throw new Error("Video consultation is only available for paid approved video appointments.");
+        }
+        setGateError("");
+      } catch (ex) {
+        sessionStorage.removeItem(storageKey);
+        setJoined(false);
+        setGateError(ex.message || "You cannot open this consultation.");
+      } finally {
+        setChecking(false);
+      }
+    })();
+  }, [appointmentId, storageKey]);
 
   const join = () => {
     sessionStorage.setItem(storageKey, "1");
@@ -41,6 +64,28 @@ export default function DoctorVideoCall() {
     } catch {}
     navigate("/doctor/dashboard");
   };
+
+  if (checking) {
+    return (
+      <div className="vc" style={{display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <style>{G}</style>
+        <p style={{fontFamily:"'Inter',sans-serif",color:"rgba(255,255,255,.7)"}}>Checking consultation…</p>
+      </div>
+    );
+  }
+
+  if (gateError) {
+    return (
+      <div className="vc" style={{display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <style>{G}</style>
+        <div style={{maxWidth:"480px",width:"100%",padding:"24px",textAlign:"center"}}>
+          <p style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",color:"#fca5a5",marginBottom:"18px"}}>{gateError}</p>
+          <Link to="/doctor/dashboard" style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",
+            color:"rgba(255,255,255,.7)"}}>← Back to Dashboard</Link>
+        </div>
+      </div>
+    );
+  }
 
   if (joined) {
     return <ZegoVideoCall appointmentId={appointmentId} onEnd={handleEnd} />;

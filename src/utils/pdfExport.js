@@ -64,7 +64,7 @@ function dataUrlDimensions(dataUrl) {
   });
 }
 
-export async function downloadPrescriptionPDF(appt, items = [], imageUrl = null) {
+export async function downloadPrescriptionPDF(appt, items = [], imageUrl = null, options = {}) {
   const doc = new jsPDF();
   addLetterhead(doc, "Prescription & Consultation Notes");
 
@@ -159,7 +159,15 @@ export async function downloadPrescriptionPDF(appt, items = [], imageUrl = null)
     }
   }
 
-  doc.save(`prescription-${appt.id.slice(0,8)}.pdf`);
+  const fileName = `prescription-${String(appt.id || "consult").slice(0,8)}.pdf`;
+  if (options.preview) {
+    const blob = doc.output("blob");
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return;
+  }
+  doc.save(fileName);
 }
 
 export async function downloadAppointmentSummaryPDF(appt, items = [], imageUrl = null) {

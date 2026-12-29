@@ -18,8 +18,21 @@ api.interceptors.response.use(r => r, err => {
   if (err.response?.status === 401) {
     localStorage.removeItem("wc4a_token");
     localStorage.removeItem("wc4a_user");
-    if (!window.location.pathname.includes("/login"))
-      window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+    if (!window.location.pathname.includes("/login")) {
+      const path = window.location.pathname;
+      const staff =
+        path.startsWith("/doctor") ? "doctor" :
+        path.startsWith("/physiotherapist") ? "physiotherapist" :
+        path.startsWith("/admin") ? "admin" :
+        path.startsWith("/hospital/") ? "hospital" :
+        path.startsWith("/pharmacy") ? "pharmacy" :
+        path.startsWith("/lab") ? "lab" :
+        null;
+      const params = new URLSearchParams();
+      if (staff) params.set("staff", staff);
+      params.set("redirect", path);
+      window.location.href = `/login?${params.toString()}`;
+    }
   }
   return Promise.reject(err);
 });

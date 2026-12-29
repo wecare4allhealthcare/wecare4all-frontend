@@ -929,9 +929,21 @@ export default function Login() {
   const [params]   = useSearchParams();
   const [tab, setTab]         = useState("id");
   const rawStaffParam = params.get("staff");
-  const staffParam = ["doctor","physiotherapist","admin","hospital","pharmacy","lab","company","employee"].includes(rawStaffParam) ? rawStaffParam : null;
-  const [showStaff, setShowStaff] = useState(!!staffParam);
   const redirect = params.get("redirect");
+  const staffFromRedirect = (() => {
+    if (!redirect) return null;
+    if (redirect.startsWith("/doctor")) return "doctor";
+    if (redirect.startsWith("/physiotherapist")) return "physiotherapist";
+    if (redirect.startsWith("/admin")) return "admin";
+    if (redirect.startsWith("/hospital/")) return "hospital";
+    if (redirect.startsWith("/pharmacy")) return "pharmacy";
+    if (redirect.startsWith("/lab")) return "lab";
+    return null;
+  })();
+  const staffParam = ["doctor","physiotherapist","admin","hospital","pharmacy","lab","company","employee"].includes(rawStaffParam)
+    ? rawStaffParam
+    : staffFromRedirect;
+  const [showStaff, setShowStaff] = useState(!!staffParam);
 
   // Healthcare Consultancy vs Hospital Consultancy — both use the exact
   // same OTP login (no backend distinction, no account type stored),

@@ -19,6 +19,7 @@ import AcceptRejectButtons from "./dashboard/AcceptRejectButtons";
 import MyReviews           from "./dashboard/MyReviews";
 import FollowUpButton      from "./dashboard/FollowUpButton";
 import SecondOpinionList   from "../../components/appointmentCare/SecondOpinionList";
+import { exportDoctorPrescriptionPDF } from "./dashboard/prescriptionPdf";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -85,6 +86,8 @@ export default function DoctorDashboard() {
   const [availableNow,  setAvailableNow]  = useState(false);
   const [toggling,      setToggling]      = useState(false);
   const [myDoctorId,    setMyDoctorId]    = useState(null);
+  const [respondingTransferId, setRespondingTransferId] = useState(null);
+  const [pdfBusyId, setPdfBusyId] = useState(null);
   // "Past" tab is fetched separately with real pagination (see
   // GET /appointments/doctor/past in routes/appointments.py) — it's
   // the one tab that grows without bound over a doctor's career.
@@ -126,7 +129,7 @@ export default function DoctorDashboard() {
     try {
       const res  = await fetch(`${API}/doctor-leave`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
-      const todayStr = new Date().toISOString().slice(0,10);
+      const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
       // Only current/upcoming blocks — past leave isn't useful on a dashboard summary.
       setUpcomingLeave((json.leave || []).filter(l => l.end_date >= todayStr));
     } catch { setUpcomingLeave([]); }
@@ -141,6 +144,8 @@ export default function DoctorDashboard() {
   };
 
   const respondToTransfer = async (requestId, accept) => {
+    if (respondingTransferId) return;
+    setRespondingTransferId(requestId);
     try {
       const res  = await fetch(`${API}/appointments/transfer-requests/${requestId}/respond`, {
         method:"PUT",
@@ -173,6 +178,7 @@ export default function DoctorDashboard() {
         showToast(t("doctorDashboard.transfer.acceptedMoved"), "success");
       }
     } catch (e) { showToast(e.message || t("doctorDashboard.transfer.respondFailed"), "error"); }
+    finally { setRespondingTransferId(null); }
   };
 
   const fetchProfile = async () => {
@@ -224,7 +230,7 @@ export default function DoctorDashboard() {
     }
   };
 
-  const today         = new Date().toISOString().split("T")[0];
+  const today         = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const todayAppts    = appointments.filter(a=>a.appointment_date===today&&!["cancelled","rejected"].includes(a.status));
   const upcomingAppts = appointments.filter(a=>a.appointment_date>today&&!["cancelled","rejected"].includes(a.status));
   const cancelledAppts= appointments.filter(a=>["cancelled","rejected"].includes(a.status));
@@ -342,7 +348,7 @@ export default function DoctorDashboard() {
               </Link>
             </div>
             {upcomingLeave.map(l=>{
-              const todayStr = new Date().toISOString().slice(0,10);
+              const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
               const isOngoing = l.start_date <= todayStr && l.end_date >= todayStr;
               return (
                 <div key={l.id} style={{background: isOngoing ? "#fef2f2" : "#fffbeb",
@@ -388,13 +394,15 @@ export default function DoctorDashboard() {
                 </div>
                 <div style={{display:"flex",gap:"6px",flexShrink:0,flexWrap:"wrap"}}>
                   <button onClick={()=>respondToTransfer(r.id,true)}
+                    disabled={respondingTransferId===r.id}
                     style={{padding:"7px 14px",borderRadius:"7px",
                       background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",border:"none",
                       color:"#fff",fontFamily:"'Inter',sans-serif",fontSize:"12px",
-                      fontWeight:"600",cursor:"pointer"}}>
-                    {t("doctorDashboard.transfer.accept")}
+                      fontWeight:"600",cursor:respondingTransferId===r.id?"default":"pointer",
+                      opacity:respondingTransferId===r.id?0.6:1}}>
+                    {respondingTransferId===r.id ? "…" : t("doctorDashboard.transfer.accept")}
                   </button>
-                  <button onClick={async()=>{
+                  <button disabled={respondingTransferId===r.id} onClick={async()=>{
                       const ok = await confirmAction({
                         title: t("doctorDashboard.transfer.declineConfirmTitle"),
                         message: t("doctorDashboard.transfer.declineConfirmMessage", {
@@ -408,7 +416,8 @@ export default function DoctorDashboard() {
                     style={{padding:"7px 14px",borderRadius:"7px",
                       background:"#fef2f2",border:"1px solid #fecaca",
                       color:"#991b1b",fontFamily:"'Inter',sans-serif",fontSize:"12px",
-                      fontWeight:"600",cursor:"pointer"}}>
+                      fontWeight:"600",cursor:respondingTransferId===r.id?"default":"pointer",
+                      opacity:respondingTransferId===r.id?0.6:1}}>
                     {t("doctorDashboard.transfer.decline")}
                   </button>
                 </div>
@@ -503,6 +512,20 @@ export default function DoctorDashboard() {
                     <span style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#94a3b8"}}>
                       {t(`doctorDashboard.type.${appt.appointment_type}`, appt.appointment_type)}
                     </span>
+                    {appt.payment_status && (
+                      <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",fontWeight:"700",
+                        padding:"2px 9px",borderRadius:"50px",
+                        background: appt.payment_status==="paid" ? "#dcfce7" : "#fef9c3",
+                        color: appt.payment_status==="paid" ? "#15803d" : "#854d0e"}}>
+                        {appt.payment_status==="paid" ? "Paid" : `Payment: ${String(appt.payment_status).replace(/_/g," ")}`}
+                      </span>
+                    )}
+                    {appt.last_rescheduled_at && appt.status==="pending" && (
+                      <span style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",fontWeight:"700",
+                        padding:"2px 9px",borderRadius:"50px",background:"#eff8ff",color:"var(--wc-teal)"}}>
+                        Rescheduled — please confirm
+                      </span>
+                    )}
                   </div>
                   <div className="appt-detail">
                     <span>📅 {new Date(appt.appointment_date).toLocaleDateString("en-IN",
@@ -556,7 +579,7 @@ export default function DoctorDashboard() {
                     <AcceptRejectButtons appt={appt} token={token}
                       onChanged={fetchAppointments} onReject={setRejectAppt}/>}
                   {appt.status==="approved"&&appt.appointment_type==="video"&&
-                    <CreateVideoBtn appointmentId={appt.id} token={token} appt={appt}/>}
+                    <CreateVideoBtn appointmentId={appt.id} appt={appt}/>}
                   {["approved","completed"].includes(appt.status)&&
                     <button onClick={()=>setNotesAppt(appt)}
                       style={{padding:"7px 14px",borderRadius:"7px",
@@ -568,6 +591,40 @@ export default function DoctorDashboard() {
                   <FollowUpButton appt={appt}/>
                   {appt.status==="completed"&&
                     <SendToPharmacyBtn appointmentId={appt.id} token={token}/>}
+                  {appt.status==="completed" && (
+                    <>
+                      <button
+                        disabled={pdfBusyId===appt.id}
+                        onClick={async()=>{
+                          setPdfBusyId(appt.id);
+                          try { await exportDoctorPrescriptionPDF(appt, token, { preview:true }); }
+                          catch (e) { showToast(e.message || "Could not preview prescription PDF", "error"); }
+                          finally { setPdfBusyId(null); }
+                        }}
+                        style={{padding:"7px 14px",borderRadius:"7px",
+                          background:"#eff8ff",border:"1.5px solid #93c5fd",
+                          color:"var(--wc-teal)",fontFamily:"'Inter',sans-serif",
+                          fontSize:"12px",fontWeight:"600",
+                          cursor:pdfBusyId===appt.id?"wait":"pointer",whiteSpace:"nowrap"}}>
+                        {pdfBusyId===appt.id ? "Preparing…" : "Preview PDF"}
+                      </button>
+                      <button
+                        disabled={pdfBusyId===appt.id}
+                        onClick={async()=>{
+                          setPdfBusyId(appt.id);
+                          try { await exportDoctorPrescriptionPDF(appt, token); }
+                          catch (e) { showToast(e.message || "Could not download prescription PDF", "error"); }
+                          finally { setPdfBusyId(null); }
+                        }}
+                        style={{padding:"7px 14px",borderRadius:"7px",
+                          background:"#fff",border:"1.5px solid var(--wc-border)",
+                          color:"var(--wc-navy)",fontFamily:"'Inter',sans-serif",
+                          fontSize:"12px",fontWeight:"600",
+                          cursor:pdfBusyId===appt.id?"wait":"pointer",whiteSpace:"nowrap"}}>
+                        Download PDF
+                      </button>
+                    </>
+                  )}
                   {["pending","approved"].includes(appt.status)&&
                     <button onClick={()=>setTransferAppt(appt)}
                       style={{padding:"7px 14px",borderRadius:"7px",

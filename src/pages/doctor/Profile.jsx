@@ -53,12 +53,14 @@ export default function DoctorProfile() {
     full_name:"", specializations:[], sub_specialization:"",
     qualification:"", registration_number:"", certifications:"", awards:"",
     experience_yrs:"", phone:"", location:"",
-    details:"", consultation_fee:"", available_online:true, available_home:false, available_in_person:false,
+    details:"", available_online:true, available_home:false, available_in_person:false,
   });
   const [pwd, setPwd] = useState({ current:"", new_password:"", confirm:"" });
   const [fetching, setFetching] = useState(true);
   const [photoUrl, setPhotoUrl]       = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoErr, setPhotoErr] = useState("");
+  const [accountActive, setAccountActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved,  setSaved]  = useState(false);
   const [saveErr, setSaveErr] = useState("");
@@ -110,12 +112,12 @@ export default function DoctorProfile() {
           phone:            d.phone            || "",
           location:         d.location         || "",
           details:          d.details          || "",
-          consultation_fee: d.consultation_fee || "",
           available_online: d.available_online !== false,
           available_home:   d.available_home   === true,
           available_in_person: d.available_in_person === true,
         });
         if (d.photo_url) setPhotoUrl(d.photo_url);
+        setAccountActive(d.is_active !== false);
       }
     } catch {}
     finally { setFetching(false); }
@@ -132,14 +134,10 @@ export default function DoctorProfile() {
     }
     try {
       const token = localStorage.getItem("wc4a_token");
-      // consultation_fee is deliberately never sent here — the backend
-      // wouldn't accept it either way (see DoctorSelfUpdateReq), it stays
-      // admin-only.
-      const { consultation_fee, ...editable } = form;
       const res = await fetch(`${API}/doctors/my-profile`, {
         method: "PUT",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
-        body: JSON.stringify(editable),
+        body: JSON.stringify(form),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || "Failed to save");
@@ -189,6 +187,7 @@ export default function DoctorProfile() {
   const uploadPhoto = async (file) => {
     if (!file) return;
     setPhotoUploading(true);
+    setPhotoErr("");
     try {
       const fd    = new FormData(); fd.append("file", file);
       const token = localStorage.getItem("wc4a_token");
@@ -196,8 +195,11 @@ export default function DoctorProfile() {
         method:"POST", headers:{ Authorization:`Bearer ${token}` }, body:fd,
       });
       const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || "Photo upload failed");
       if (json.photo_url) setPhotoUrl(json.photo_url);
-    } catch {}
+    } catch (ex) {
+      setPhotoErr(ex.message || "Photo upload failed");
+    }
     finally { setPhotoUploading(false); }
   };
 
@@ -216,6 +218,10 @@ export default function DoctorProfile() {
             <h1 style={{fontSize:"clamp(18px,3vw,24px)",fontWeight:"700",color:"#fff",margin:0}}>
               {form.full_name ? form.full_name : user?.name || ""}
             </h1>
+            <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",margin:"6px 0 0",
+              color: accountActive ? "rgba(255,255,255,.85)" : "#fecaca"}}>
+              {accountActive ? "Account status: Active" : "Account status: Inactive — contact admin"}
+            </p>
           </div>
           <Link to="/doctor/dashboard" style={{padding:"9px 18px",borderRadius:"8px",
             background:"rgba(255,255,255,.12)",border:"1px solid rgba(255,255,255,.22)",
@@ -267,6 +273,8 @@ export default function DoctorProfile() {
                       style={{display:"none"}}
                       onChange={e=>e.target.files[0]&&uploadPhoto(e.target.files[0])}/>
                   </label>
+                  {photoErr && <p style={{fontFamily:"'Inter',sans-serif",color:"#dc2626",
+                    fontSize:"12px",margin:"8px 0 0"}}>⚠ {photoErr}</p>}
                 </div>
               </div>
             </div>

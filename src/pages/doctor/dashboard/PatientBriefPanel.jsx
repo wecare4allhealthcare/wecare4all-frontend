@@ -46,6 +46,9 @@ export default function PatientBriefPanel({ appt, token, myDoctorId }) {
       fetch(`${API}/appointments/patient/${appt.patient_id}/history`, { headers: h }).then(r => r.json()),
       fetch(`${API}/patient-documents/patient/${appt.patient_id}`, { headers: h }).then(r => r.json()),
     ]).then(([hlth, hist, dcmts]) => {
+      if (hlth.detail || hist.detail || dcmts.detail) {
+        throw new Error(hlth.detail || hist.detail || dcmts.detail);
+      }
       setHealth(hlth);
       // Filter to only this doctor's previous appointments with the patient,
       // take the 3 most recent (endpoint returns newest-first already),
@@ -56,7 +59,7 @@ export default function PatientBriefPanel({ appt, token, myDoctorId }) {
       setHistory(mine);
       setDocs(dcmts.documents || []);
       setLoaded(true);
-    }).catch(() => setErr("Couldn't load patient brief."))
+    }).catch((e) => setErr(e.message || "Couldn't load patient brief."))
     .finally(() => setLoading(false));
   };
 

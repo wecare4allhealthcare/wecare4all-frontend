@@ -3,7 +3,8 @@
  * UIKit Prebuilt. Used by both the doctor and patient video pages.
  *
  * The join effect depends only on appointmentId. Medical-report polling
- * lives in MedicalReportsDrawer so it cannot remount this room.
+ * and the doctor's in-call health/document view live in
+ * MedicalReportsDrawer so they cannot remount this room.
  */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";

@@ -166,8 +166,25 @@ function ProtectedRoute({ children, role }) {
       </div>
     );
   }
-  if (!isLoggedIn)
-    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!isLoggedIn) {
+    // Staff portals must land on the matching staff login, not the
+    // patient OTP form. A doctor opening /doctor/dashboard while
+    // logged out was previously bounced to Patient Login.
+    const staffByRole = {
+      doctor: "doctor",
+      physiotherapist: "physiotherapist",
+      admin: "admin",
+      hospital: "hospital",
+      pharmacy: "pharmacy",
+      lab: "lab",
+    };
+    const roles = Array.isArray(role) ? role : role ? [role] : [];
+    const staff = roles.map((r) => staffByRole[r]).find(Boolean);
+    const params = new URLSearchParams();
+    if (staff) params.set("staff", staff);
+    params.set("redirect", location.pathname);
+    return <Navigate to={`/login?${params.toString()}`} replace />;
+  }
   // role can be a single string or an array — Our Hospitals, for
   // instance, is shared by both Patient and Hospital logins.
   const allowedRoles = Array.isArray(role) ? role : role ? [role] : null;

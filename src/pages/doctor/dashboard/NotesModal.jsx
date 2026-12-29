@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { showToast } from "../../../components/Toast";
 import { useModalA11y } from "../../../hooks/useModalA11y";
 import { API } from "./shared";
+import { exportDoctorPrescriptionPDF } from "./prescriptionPdf";
 
 const emptyMedicine = { medicine_name:"", dosage:"", frequency:"", duration:"", instructions:"" };
 
@@ -14,6 +15,7 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
   const [justSaved, setJustSaved] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const boxRef = useRef(null);
   useModalA11y(boxRef, onClose);
 
@@ -106,19 +108,37 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
       // row left over from clicking "+ Add Medicine" without filling it
       // in shouldn't get saved as a blank prescription line.
       const validItems = items.filter(it => it.medicine_name.trim());
-      await fetch(`${API}/appointments/${appt.id}/notes`,{
+      const res = await fetch(`${API}/appointments/${appt.id}/notes`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({notes,status:"completed",prescription_items:validItems}),
       });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || "Failed to save");
       onSaved();
       if (doctorCanSend && validItems.length > 0) {
         setJustSaved(true); // stay open — offer to send straight to the pharmacy
       } else {
         onClose();
       }
-    } catch { showToast("Failed to save", "error"); }
+    } catch (e) { showToast(e.message || "Failed to save", "error"); }
     finally { setSaving(false); }
+  };
+
+  const exportPdf = async (preview) => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      await exportDoctorPrescriptionPDF(
+        { ...appt, prescription: notes || appt.prescription },
+        token,
+        { preview },
+      );
+    } catch (e) {
+      showToast(e.message || "Could not generate prescription PDF", "error");
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   const sendToPharmacy = async () => {
@@ -209,6 +229,22 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
               </button>
             )}
             {imageError && <p style={{color:"#dc2626",fontSize:"12px",fontFamily:"'Inter',sans-serif",marginTop:"8px"}}>{imageError}</p>}
+            {appt.status==="completed" && (
+              <div style={{display:"flex",gap:"8px",marginTop:"12px"}}>
+                <button onClick={()=>exportPdf(true)} disabled={pdfBusy}
+                  style={{flex:1,padding:"10px",borderRadius:"9px",border:"1.5px solid #93c5fd",
+                    background:"#eff8ff",color:"var(--wc-teal)",fontFamily:"'Inter',sans-serif",
+                    fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
+                  {pdfBusy ? "Preparing…" : "Preview PDF"}
+                </button>
+                <button onClick={()=>exportPdf(false)} disabled={pdfBusy}
+                  style={{flex:1,padding:"10px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
+                    background:"#fff",color:"var(--wc-navy)",fontFamily:"'Inter',sans-serif",
+                    fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
+                  Download PDF
+                </button>
+              </div>
+            )}
             <div style={{display:"flex",gap:"10px",marginTop:"16px"}}>
               <button onClick={saveImage} disabled={!imageFile || uploadingImage}
                 style={{flex:1,background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",
@@ -248,6 +284,20 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
                 {sending ? "Sending…" : "💊 Send to Pharmacy"}
               </button>
             )}
+            <div style={{display:"flex",gap:"8px",marginBottom:"10px"}}>
+              <button onClick={()=>exportPdf(true)} disabled={pdfBusy}
+                style={{flex:1,padding:"11px",borderRadius:"9px",border:"1.5px solid #93c5fd",
+                  background:"#eff8ff",color:"var(--wc-teal)",fontFamily:"'Inter',sans-serif",
+                  fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
+                {pdfBusy ? "Preparing…" : "Preview PDF"}
+              </button>
+              <button onClick={()=>exportPdf(false)} disabled={pdfBusy}
+                style={{flex:1,padding:"11px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
+                  background:"#fff",color:"var(--wc-navy)",fontFamily:"'Inter',sans-serif",
+                  fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
+                Download PDF
+              </button>
+            </div>
             <button onClick={onClose}
               style={{width:"100%",padding:"11px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
                 background:"#fff",color:"var(--wc-muted)",fontFamily:"'Inter',sans-serif",
@@ -298,6 +348,22 @@ export default function NotesModal({ appt, token, onClose, onSaved }) {
             fontFamily:"'Inter',sans-serif",fontSize:"14px",resize:"vertical",
             minHeight:"90px",outline:"none"}}
           placeholder="Diagnosis, follow-up instructions, anything not covered above…"/>
+        {appt.status==="completed" && (
+          <div style={{display:"flex",gap:"8px",marginBottom:"10px"}}>
+            <button onClick={()=>exportPdf(true)} disabled={pdfBusy}
+              style={{flex:1,padding:"10px",borderRadius:"9px",border:"1.5px solid #93c5fd",
+                background:"#eff8ff",color:"var(--wc-teal)",fontFamily:"'Inter',sans-serif",
+                fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
+              {pdfBusy ? "Preparing…" : "Preview PDF"}
+            </button>
+            <button onClick={()=>exportPdf(false)} disabled={pdfBusy}
+              style={{flex:1,padding:"10px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
+                background:"#fff",color:"var(--wc-navy)",fontFamily:"'Inter',sans-serif",
+                fontWeight:"600",fontSize:"13px",cursor:pdfBusy?"wait":"pointer"}}>
+              Download PDF
+            </button>
+          </div>
+        )}
         <div style={{display:"flex",gap:"10px",marginTop:"14px"}}>
           <button onClick={save} disabled={saving}
             style={{flex:1,background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",

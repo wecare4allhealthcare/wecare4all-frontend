@@ -31,10 +31,13 @@ export default function PatientBriefModal({ appt, token, onClose }) {
       fetch(`${API}/health-profile/patient/${patientId}`,           { headers }).then(r=>r.json()),
       fetch(`${API}/patient-documents/patient/${patientId}`,        { headers }).then(r=>r.json()),
     ]).then(([hist, hlth, dcmts]) => {
+      if (hist.detail || hlth.detail || dcmts.detail) {
+        throw new Error(hist.detail || hlth.detail || dcmts.detail);
+      }
       setHistory(hist.history  || []);
       setHealth(hlth);
       setDocs(dcmts.documents  || []);
-    }).catch(() => setErr("Could not load patient brief. Try again."))
+    }).catch((e) => setErr(e.message || "Could not load patient brief. Try again."))
     .finally(() => setLoading(false));
   }, [patientId]);
 
