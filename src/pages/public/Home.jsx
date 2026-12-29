@@ -24,7 +24,6 @@ import SEO from "../../components/SEO";
 import IsoBadge from "../../components/IsoBadge";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import IdealWeightBanner from "../../components/IdealWeightCalculator";
-import ObesityJourney from "../../components/ObesityJourney";
 import WeightLossModal from "../../components/WeightLossModal";
 import { trackPhoneClick, trackWhatsAppClick } from "../../utils/analytics";
 
@@ -1359,7 +1358,6 @@ export default function Home() {
       {/* Weight-loss content lives on /lose-weight and also opens here as a
           modal so it stays reachable from the homepage/dashboard. */}
       <IdealWeightBanner onKnowHow={() => setWeightOpen(true)} />
-      <ObesityJourney onKnowHow={() => setWeightOpen(true)} />
       {weightOpen && <WeightLossModal onClose={() => setWeightOpen(false)} />}
       <HospitalLogoStrip />
       <section id="quick-enquiry" style={{ background:"#f0f6fc", padding:"36px 0" }}>

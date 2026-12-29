@@ -3,7 +3,10 @@ import LoseWeight from "../pages/public/LoseWeight";
 
 export default function WeightLossModal({ onClose }) {
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e) => {
+      // Escape belongs to the privacy consent popup while it is open on top.
+      if (e.key === "Escape" && !document.querySelector(".pcm-ov")) onClose();
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -24,6 +27,8 @@ export default function WeightLossModal({ onClose }) {
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}
     >
+      {/* The consent popup is portalled to <body> and must sit above this modal. */}
+      <style>{`.pcm-ov{z-index:10060 !important;}`}</style>
       <div style={{
         background: "#fff", borderRadius: 18, width: "100%", maxWidth: 980,
         maxHeight: "92vh", display: "flex", flexDirection: "column",
@@ -31,7 +36,7 @@ export default function WeightLossModal({ onClose }) {
       }}>
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          gap: 12, padding: "14px 16px", borderBottom: "1px solid #e2e8f0",
+          gap: 12, flexShrink: 0, padding: "14px 16px", borderBottom: "1px solid #e2e8f0",
           background: "linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",
         }}>
           <h2 style={{ margin: 0, color: "#fff", fontSize: 17, fontFamily: "'Manrope',sans-serif" }}>
@@ -49,7 +54,7 @@ export default function WeightLossModal({ onClose }) {
             ×
           </button>
         </div>
-        <div style={{ overflow: "auto", flex: 1 }}>
+        <div style={{ overflow: "auto", flex: 1, minHeight: 0, overscrollBehavior: "contain" }}>
           <LoseWeight embedded />
         </div>
       </div>

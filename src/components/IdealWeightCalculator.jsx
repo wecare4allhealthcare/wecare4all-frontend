@@ -46,6 +46,10 @@ const CSS = `
 .iw-glow-btn{font-family:'Inter',sans-serif;font-weight:800;font-size:15px;letter-spacing:.3px;color:#052e16;background:linear-gradient(135deg,#bbf7d0,#4ade80);
   border:none;border-radius:999px;padding:15px 30px;cursor:pointer;animation:iwPulse 1.8s ease-in-out infinite;transition:transform .2s;}
 .iw-glow-btn:hover{transform:scale(1.05);}
+.iw-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;}
+.iw-know-btn{font-family:'Inter',sans-serif;font-weight:700;font-size:15px;color:#fff;background:transparent;
+  border:1.5px solid #86efac;border-radius:999px;padding:13.5px 26px;cursor:pointer;transition:background .2s;}
+.iw-know-btn:hover{background:rgba(134,239,172,.15);}
 @keyframes iwPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.75),0 0 18px 2px rgba(74,222,128,.55);}
   70%{box-shadow:0 0 0 18px rgba(74,222,128,0),0 0 30px 6px rgba(74,222,128,.25);}
   100%{box-shadow:0 0 0 0 rgba(74,222,128,0),0 0 18px 2px rgba(74,222,128,.55);}}
@@ -268,7 +272,12 @@ export default function IdealWeightBanner({ onKnowHow }) {
             <p className="iw-banner-txt">Find your <span>IDEAL BODY WEIGHT</span></p>
             <p className="iw-banner-sub">Free, takes under a minute. See where you stand on the weight scale.</p>
           </div>
-          <button className="iw-glow-btn" onClick={() => setOpen(true)}>⚖️ Check my ideal weight</button>
+          <div className="iw-actions">
+            <button className="iw-glow-btn" onClick={() => setOpen(true)}>⚖️ Check my ideal weight</button>
+            {onKnowHow && (
+              <button type="button" className="iw-know-btn" onClick={onKnowHow}>Know how to lose weight →</button>
+            )}
+          </div>
         </div>
       </section>
       {open && <Calculator onClose={() => setOpen(false)} onKnowHow={onKnowHow} />}

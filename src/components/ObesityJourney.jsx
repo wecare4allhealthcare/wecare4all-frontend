@@ -26,6 +26,10 @@ const CSS = `
 .oj-cap .c3{color:#15803d;animation:ojC3 14s linear infinite;}
 .oj-btn{display:inline-block;font-family:'Inter',sans-serif;font-weight:700;font-size:15px;color:#fff;text-decoration:none;
   background:linear-gradient(135deg,var(--wc-green),var(--wc-green-dark));padding:13px 26px;border-radius:999px;box-shadow:0 4px 16px rgba(14,116,144,.3);}
+.oj.oj-modal{padding:24px 0 20px;}
+.oj-modal svg{max-width:640px;}
+.oj-modal .oj-cap{margin-bottom:0;}
+@media(max-width:480px){.oj-modal .oj-cap{height:48px;}}
 
 /* ---- timeline (14s loop) ---- */
 .oj-sitter{animation:ojSit 14s linear infinite;}
@@ -75,9 +79,9 @@ const SHIRT = "#0e7490";
 const PANTS = "#1e3a5f";
 const WOOD = "#8b6b4a";
 
-export default function ObesityJourney({ inModal = false, onKnowHow }) {
+export default function ObesityJourney({ inModal = false }) {
   return (
-    <section className="oj" aria-label="From the dinner table to a healthier weight">
+    <section className={`oj${inModal ? " oj-modal" : ""}`} aria-label="From the dinner table to a healthier weight">
       <style>{CSS}</style>
       <div className="oj-in">
         <h2>From the dinner table to the finish line</h2>
@@ -141,11 +145,7 @@ export default function ObesityJourney({ inModal = false, onKnowHow }) {
           <span className="c3">Walk the line. Lighter, healthier, happier.</span>
         </div>
 
-        {onKnowHow
-          ? <button type="button" className="oj-btn" onClick={onKnowHow} style={{ border: "none", cursor: "pointer" }}>Know how to lose weight →</button>
-          : inModal
-            ? <a href="#paths" className="oj-btn">Know how to lose weight →</a>
-            : <Link to="/lose-weight" className="oj-btn">Know how to lose weight →</Link>}
+        {!inModal && <Link to="/lose-weight" className="oj-btn">Know how to lose weight →</Link>}
       </div>
     </section>
   );
