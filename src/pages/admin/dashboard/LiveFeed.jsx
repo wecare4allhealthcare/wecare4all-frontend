@@ -12,6 +12,7 @@ export default function LiveFeed({ token }) {
   const { t } = useTranslation();
   const [data,      setData]      = useState(null);
   const [loading,   setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [lastPoll,  setLastPoll]  = useState(null);
   const [pulsing,   setPulsing]   = useState(false);
   const prevCountRef = useRef(0);
@@ -33,9 +34,14 @@ export default function LiveFeed({ token }) {
         }
         prevCountRef.current = total;
         setData(json);
+        setLoadError(false);
         setLastPoll(new Date());
+      } else if (!data) {
+        setLoadError(true);
       }
-    } catch {}
+    } catch {
+      if (!data) setLoadError(true);
+    }
     finally { setLoading(false); }
   };
 
@@ -77,6 +83,12 @@ export default function LiveFeed({ token }) {
   if (loading) return (
     <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"#6b7688",padding:"40px 0",textAlign:"center"}}>
       {t("adminPages.liveFeed.loading")}
+    </p>
+  );
+
+  if (loadError && !data) return (
+    <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"#6b7688",padding:"40px 0",textAlign:"center"}}>
+      Couldn't load the live feed. Retrying automatically…
     </p>
   );
 

@@ -285,7 +285,7 @@ export default function Physiotherapists() {
 
       <section className="ptl-wrap" style={{ paddingTop: 24, paddingBottom: 60 }}>
         <p style={{ fontSize: 13, color: "var(--wc-muted)", margin: "0 0 14px" }}>
-          {loading ? t("physioPage.loading") : t("physioPage.found", { count: list.length, plural: list.length !== 1 ? "s" : "" })}
+          {loading ? t("physioPage.loading") : failed ? "" : t("physioPage.found", { count: list.length, plural: list.length !== 1 ? "s" : "" })}
         </p>
         {loading ? (
           <div className="ptl-grid">

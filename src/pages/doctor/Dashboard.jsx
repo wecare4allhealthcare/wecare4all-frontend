@@ -18,13 +18,16 @@ import PatientBriefModal   from "./dashboard/PatientBriefModal";
 import AcceptRejectButtons from "./dashboard/AcceptRejectButtons";
 import MyReviews           from "./dashboard/MyReviews";
 import FollowUpButton      from "./dashboard/FollowUpButton";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import RolePill from "../../components/RolePill";
+import { StatSkeleton } from "../../components/ListSkeleton";
 import SecondOpinionList   from "../../components/appointmentCare/SecondOpinionList";
 import { exportDoctorPrescriptionPDF } from "./dashboard/prescriptionPdf";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 const G = `
-.dd{font-family:'Inter',sans-serif;color:#1e293b;background:#f0f6fc;min-height:100vh;}
+.dd{font-family:'Inter',sans-serif;color:var(--wc-charcoal);background:var(--wc-page-bg);min-height:100vh;}
 .dd *{box-sizing:border-box;} .dd a{text-decoration:none;}
 .dd h1,.dd h2,.dd h3{font-family:'Manrope',sans-serif;}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -45,7 +48,7 @@ const G = `
   background:#fff;font-family:'Inter',sans-serif;font-size:13px;
   font-weight:600;cursor:pointer;transition:all .2s;color:var(--wc-muted);
   white-space:nowrap;flex-shrink:0;text-decoration:none;display:inline-block;}
-.tab-btn.active{background:var(--wc-teal);border-color:var(--wc-teal);color:#fff;}
+.tab-btn.active{background:var(--wc-navy);border-color:var(--wc-navy);color:#fff;}
 .appt-detail{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;}
 .appt-detail span{font-family:'Inter',sans-serif;font-size:12px;color:var(--wc-muted);}
 .quick-link{display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -95,7 +98,7 @@ export default function DoctorDashboard() {
   // single full fetch below, since they're naturally small/bounded
   // and the stat cards need the complete set to count correctly.
   const [pastAppts, setPastAppts] = useState([]);
-  const [pastLoading, setPastLoading] = useState(false);
+  const [pastLoading, setPastLoading] = useState(true);
   const [pastPage, setPastPage] = useState(1);
   const [pastTotalPages, setPastTotalPages] = useState(1);
   const [pastTotal, setPastTotal] = useState(0);
@@ -104,7 +107,7 @@ export default function DoctorDashboard() {
   const fetchPastAppointments = async (p = pastPage) => {
     setPastLoading(true);
     try {
-      const res = await fetch(`${API}/appointments/doctor/past?page=${p}&page_size=${PAST_PAGE_SIZE}`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res = await fetchWithRetry(`${API}/appointments/doctor/past?page=${p}&page_size=${PAST_PAGE_SIZE}`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setPastAppts(json.appointments || []);
       setPastTotal(json.total || 0);
@@ -213,7 +216,7 @@ export default function DoctorDashboard() {
   const fetchAppointments = async (attempt = 1) => {
     if (attempt === 1) { setLoading(true); setLoadError(false); }
     try {
-      const res  = await fetch(`${API}/appointments/doctor`,{headers:{Authorization:`Bearer ${token}`}});
+      const res  = await fetchWithRetry(`${API}/appointments/doctor`,{headers:{Authorization:`Bearer ${token}`}});
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setAppointments(json.appointments||[]);
@@ -246,7 +249,7 @@ export default function DoctorDashboard() {
   const STATS = [
     {label:t("doctorDashboard.stats.today"),    value:todayAppts.length,    icon:"📅",color:"var(--wc-green)"},
     {label:t("doctorDashboard.stats.upcoming"), value:upcomingAppts.length, icon:"⏰",color:"var(--wc-teal)"},
-    {label:t("doctorDashboard.stats.completed"),value:appointments.filter(a=>a.status==="completed").length,icon:"✅",color:"#7c3aed"},
+    {label:t("doctorDashboard.stats.completed"),value:appointments.filter(a=>a.status==="completed").length,icon:"✅",color:"var(--wc-teal)"},
     {label:t("doctorDashboard.stats.total"),    value:appointments.length,  icon:"📋",color:"#b45309"},
   ];
 
@@ -262,10 +265,15 @@ export default function DoctorDashboard() {
           var(--wc-navy)->var(--wc-navy-mid) or
           var(--wc-green)->var(--wc-green-dark) pairing — matching that
           here instead of inventing a third, off-brand combination. */}
-      <div style={{background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",padding:"20px 20px 24px"}}>
+      <div className="wc-portal-header">
         <div style={{maxWidth:"1100px",margin:"0 auto",display:"flex",
           justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:"12px"}}>
           <div>
+            <Link to="/" style={{textDecoration:"none",display:"inline-flex",alignItems:"center",gap:8,marginBottom:8}}>
+              <img src="/assets/img/logo/final.webp" alt="" width="28" height="28" />
+              <span style={{fontFamily:"'Manrope',sans-serif",fontWeight:700,color:"#fff",fontSize:14}}>We Care 4 'all'</span>
+            </Link>
+            <div style={{marginBottom:6}}><RolePill role="doctor" /></div>
             <Link to="/" style={{textDecoration:"none"}}>
               <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
                 color:"rgba(255,255,255,.65)",marginBottom:"4px",textTransform:"uppercase",letterSpacing:"1px"}}>
@@ -329,7 +337,7 @@ export default function DoctorDashboard() {
               boxShadow:"0 2px 8px rgba(18,59,74,.05)"}}>
               <div style={{fontSize:"20px",marginBottom:"5px"}}>{icon}</div>
               <p style={{fontFamily:"'Manrope',sans-serif",fontSize:"26px",
-                fontWeight:"700",color,margin:"0 0 2px",lineHeight:1}}>{loading ? "…" : value}</p>
+                fontWeight:"700",color,margin:"0 0 2px",lineHeight:1}}>{loading || loadError ? <StatSkeleton /> : value}</p>
               <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
                 color:"#94a3b8",margin:0}}>{label}</p>
             </div>
@@ -437,7 +445,7 @@ export default function DoctorDashboard() {
           <div className="dd-tabs">
             {[["today",t("doctorDashboard.tabs.today",{count:loading?"…":todayAppts.length})],
               ["upcoming",t("doctorDashboard.tabs.upcoming",{count:loading?"…":upcomingAppts.length})],
-              ["past",t("doctorDashboard.tabs.past",{count:loading?"…":pastTotal})],
+              ["past",t("doctorDashboard.tabs.past",{count:pastLoading?"…":pastTotal})],
               ["cancelled",t("doctorDashboard.tabs.cancelled",{count:loading?"…":cancelledAppts.length})],
               ["reviews",t("doctorDashboard.tabs.reviews")],
               // New (Aug 2026) — "My Patients" roster, see MyPatients

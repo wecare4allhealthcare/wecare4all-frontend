@@ -10,11 +10,11 @@ export default function Overview({ stats, token, onNotify }) {
     {label:t("adminPages.overview.cards.pending"),    value:stats.appointments.pending,   icon:"⏳",color:"#d97706",bg:"#fffbeb"},
     {label:t("adminPages.overview.cards.approved"),   value:stats.appointments.approved,  icon:"✅",color:"var(--wc-green)",bg:"var(--wc-sage)"},
     {label:t("adminPages.overview.cards.completed"),  value:stats.appointments.completed, icon:"🏆",color:"var(--wc-teal)",bg:"#eff8ff"},
-    {label:t("adminPages.overview.cards.todayNew"),   value:stats.appointments.today,     icon:"📅",color:"#7c3aed",bg:"#faf5ff"},
+    {label:t("adminPages.overview.cards.todayNew"),   value:stats.appointments.today,     icon:"📅",color:"var(--wc-teal)",bg:"#eff8ff"},
     {label:t("adminPages.overview.cards.doctors"),    value:stats.doctors.active,         icon:"👨‍⚕️",color:"var(--wc-navy)",bg:"#f0f6fc"},
     {label:t("adminPages.overview.cards.patients"),   value:stats.patients.total,         icon:"🧑‍💼",color:"#be123c",bg:"#fff1f2"},
     {label:t("adminPages.overview.cards.newContacts"),value:stats.contacts.new,          icon:"📬",color:"#b45309",bg:"#fffbeb"},
-    {label:t("adminPages.overview.cards.empanelments"),value:stats.empanelments.pending,  icon:"🏥",color:"#6d28d9",bg:"#faf5ff"},
+    {label:t("adminPages.overview.cards.empanelments"),value:stats.empanelments.pending,  icon:"🏥",color:"var(--wc-navy)",bg:"var(--wc-sage)"},
   ];
   return(
     <div>
@@ -23,7 +23,7 @@ export default function Overview({ stats, token, onNotify }) {
         <h2 style={{fontSize:"22px",fontWeight:"700",color:"var(--wc-navy)",margin:0}}>{t("adminPages.overview.heading")}</h2>
         <button onClick={onNotify}
           style={{padding:"9px 18px",borderRadius:"8px",border:"none",cursor:"pointer",
-            background:"linear-gradient(135deg,#7c3aed,#6d28d9)",color:"#fff",
+            background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
             fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"13px"}}>
           {t("adminPages.overview.sendNotification")}
         </button>

@@ -4,6 +4,9 @@ import "./i18n.js";
 import "./styles/design-tokens.css";
 import "./styles/global.css";
 import App from "./App.jsx";
+import { installChunkReloadHandler } from "./utils/chunkReload";
+
+installChunkReloadHandler();
 
 // Clear any previously stored language (set by old LanguageDetector)
 // so 'ta'/'hi' from a prior session can't override our fixed 'en'.

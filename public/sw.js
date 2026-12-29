@@ -24,7 +24,7 @@
  *    fresh automatically without needing any manual cache-busting logic.
  */
 
-const CACHE_NAME = "wc4a-shell-v3";
+const CACHE_NAME = "wc4a-shell-v4";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -63,7 +63,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static assets (JS/CSS/images/fonts) — see note above
+  // Never cache-first the HTML shell or service worker — a stale
+  // index.html is what forced users to hard-refresh after a deploy.
+  if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/sw.js") {
+    event.respondWith(fetch(request).catch(() => caches.match(request)));
+    return;
+  }
+
+  // Cache-first for hashed static assets (JS/CSS/images/fonts) — see note above
   // on why stale hashed-filename bundles are a non-issue here.
   event.respondWith(
     caches.match(request).then((cached) => {

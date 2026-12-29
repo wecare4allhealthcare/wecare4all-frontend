@@ -80,7 +80,7 @@ export default function VideoCall() {
           <TelemedicineNotice consented={teleConsent} onConsentChange={setTeleConsent} />
 
           <button onClick={join} disabled={!teleConsent} style={{
-            width:"100%",padding:"14px",borderRadius:"10px",border:"none",cursor:"pointer",
+            width:"100%",padding:"14px",borderRadius:"10px",border:"none",
             background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",color:"#fff",
             fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",
             boxShadow:"0 4px 18px rgba(91,158,50,.45)",transition:"all .25s",

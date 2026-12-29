@@ -1,4 +1,6 @@
 import axios from "axios";
+import { isRetryableMethod, isTransientStatus } from "../utils/fetchRetry";
+import { logoutIfSessionInvalid } from "../utils/sessionGuard";
 const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 // Render free-tier backend can take up to ~50s to wake from sleep after
 // 15 min idle. 15s was too short and caused every action (login, OTP,
@@ -12,13 +14,24 @@ api.interceptors.request.use(cfg => {
   if (t) cfg.headers.Authorization = `Bearer ${t}`;
   return cfg;
 });
-api.interceptors.response.use(r => r, err => {
-  // Only force-logout on explicit 401 (token invalid/expired)
-  // Do NOT logout on network errors (offline, timeout, 5xx) — user session must survive
-  if (err.response?.status === 401) {
-    localStorage.removeItem("wc4a_token");
-    localStorage.removeItem("wc4a_user");
-    if (!window.location.pathname.includes("/login")) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+api.interceptors.response.use(r => r, async err => {
+  const cfg = err.config || {};
+  const status = err.response?.status;
+  const transient = !err.response || isTransientStatus(status) || err.code === "ECONNABORTED";
+  cfg.__retryCount = cfg.__retryCount || 0;
+  if (transient && isRetryableMethod(cfg) && cfg.__retryCount < 2) {
+    cfg.__retryCount += 1;
+    await sleep(400 * 2 ** (cfg.__retryCount - 1));
+    return api(cfg);
+  }
+  // Confirm a 401 with /auth/me before clearing the session. Network
+  // errors, timeouts, and 5xx must never log the user out.
+  if (status === 401 && !window.location.pathname.includes("/login")) {
+    await logoutIfSessionInvalid(() => {
       const path = window.location.pathname;
       const portal = localStorage.getItem("wc4a_login_portal");
       const staff =
@@ -34,7 +47,7 @@ api.interceptors.response.use(r => r, err => {
       if (staff) params.set("staff", staff);
       params.set("redirect", path);
       window.location.href = `/login?${params.toString()}`;
-    }
+    });
   }
   return Promise.reject(err);
 });

@@ -1,3 +1,6 @@
+import { fetchWithRetry } from "./fetchRetry";
+import { logoutIfSessionInvalid } from "./sessionGuard";
+
 export const PHYSIO_API = `${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1"}/physiotherapy`;
 
 // Historical bookings may still be "online"; public physiotherapy is in-person only.
@@ -128,7 +131,7 @@ export async function physioRequest(path, { method = "GET", body, form } = {}) {
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res;
   try {
-    res = await fetch(`${PHYSIO_API}${path}`, {
+    res = await fetchWithRetry(`${PHYSIO_API}${path}`, {
       method, headers, cache: "no-store",
       body: form || (body !== undefined ? JSON.stringify(body) : undefined),
     });
@@ -137,14 +140,14 @@ export async function physioRequest(path, { method = "GET", body, form } = {}) {
   }
   const json = await res.json().catch(() => ({}));
   if (res.status === 401 && typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-    localStorage.removeItem("wc4a_token");
-    localStorage.removeItem("wc4a_user");
-    const staff = window.location.pathname.startsWith("/admin") ? "admin" : "physiotherapist";
-    const params = new URLSearchParams({
-      staff,
-      redirect: `${window.location.pathname}${window.location.search}`,
+    await logoutIfSessionInvalid(() => {
+      const staff = window.location.pathname.startsWith("/admin") ? "admin" : "physiotherapist";
+      const params = new URLSearchParams({
+        staff,
+        redirect: `${window.location.pathname}${window.location.search}`,
+      });
+      window.location.href = `/login?${params.toString()}`;
     });
-    window.location.href = `/login?${params.toString()}`;
   }
   if (!res.ok) {
     const detail = Array.isArray(json.detail) ? json.detail.map((d) => d.msg).join(" ") : json.detail;

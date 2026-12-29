@@ -224,7 +224,7 @@ export default function PaymentVerifications({ token }) {
 
       {/* Pending verifications */}
       <h3 style={{ fontSize: 16, color: "var(--wc-navy)", marginBottom: 12 }}>
-        Pending Verifications ({pending.length})
+        Pending Verifications ({loadingPending ? "…" : pending.length})
       </h3>
       {loadingPending ? <Spinner /> : pending.map((a) => (
         <div key={a.id} style={{ background: "#fff", border: "1.5px solid #fde68a", borderRadius: 10, padding: 14, marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>

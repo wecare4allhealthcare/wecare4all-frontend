@@ -19,6 +19,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTranslation } from "react-i18next";
+import RolePill from "./RolePill";
 
 // Client decision (Aug 2026, overriding the earlier "no dropdowns" rule
 // specifically for this): both "For Patients" and "For Hospitals" are
@@ -39,8 +40,8 @@ const TOP_LEVEL_LINKS = [
   { to:"/contact",   key:"nav.contact" },
 ];
 
-const TEAL = "#0d3b3e";
-const EMERALD = "#22c55e";
+const TEAL = "#123B4A";
+const EMERALD = "#5B9E32";
 
 // Mega menu content. Labels and descriptions live under nav.mega.* in the locales.
 const MEGA_MENUS = {
@@ -628,6 +629,7 @@ export default function Navbar() {
                   background:"rgba(255,255,255,.08)",animation:"navPulse 1.2s ease-in-out infinite"}}/>
               ) : isLoggedIn ? (
                 <>
+                  <RolePill role={role} tone={onDark ? "onDark" : "onLight"} />
                   {dashLink && (
                     <Link to={dashLink} style={{
                       padding:"8px 16px", borderRadius:"8px",

@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { reloadOnce } from "../utils/chunkReload";
 
 /**
  * ErrorBoundary — the app had NO error boundary anywhere, on any page.
@@ -28,6 +29,10 @@ export default class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     // eslint-disable-next-line no-console
     console.error("[ErrorBoundary] caught:", error, info?.componentStack);
+    const message = String(error?.message || "");
+    if (/Failed to fetch dynamically imported module|Loading chunk|Importing a module script failed/i.test(message)) {
+      reloadOnce();
+    }
   }
 
   reset = () => this.setState({ hasError: false, error: null });

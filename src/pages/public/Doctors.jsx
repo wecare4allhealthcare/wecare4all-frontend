@@ -14,6 +14,8 @@ import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import { trackAppointmentBook } from "../../utils/analytics";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import ListSkeleton from "../../components/ListSkeleton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -840,7 +842,7 @@ export default function Doctors() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${API}/specialties`);
+        const res = await fetchWithRetry(`${API}/specialties`);
         const json = await res.json();
         setSpecOptions(["All", ...((json.specialties || []).map((s) => s.name))]);
       } catch { /* keep just "All" if this fails — filter still works, just fewer options shown */ }
@@ -868,7 +870,7 @@ export default function Doctors() {
       if(t!=="all")p.set("type",t);
       if(q)p.set("search",q);
       p.set("page","1");
-      const res=await fetch(`${API}/doctors?${p}`);
+      const res=await fetchWithRetry(`${API}/doctors?${p}`);
       if(!res.ok) throw new Error(`HTTP ${res.status}`);
       const json=await res.json();
       setDoctors(json.doctors||[]);
@@ -892,7 +894,7 @@ export default function Doctors() {
       if(search)p.set("search",search);
       const nextPage=page+1;
       p.set("page",String(nextPage));
-      const res=await fetch(`${API}/doctors?${p}`);
+      const res=await fetchWithRetry(`${API}/doctors?${p}`);
       const json=await res.json();
       setDoctors(prev=>[...prev,...(json.doctors||[])]);
       setHasMore(!!json.has_more);
@@ -1109,7 +1111,11 @@ export default function Doctors() {
           <div style={{display:"flex",justifyContent:"space-between",
             alignItems:"center",marginBottom:"12px",flexWrap:"wrap",gap:"8px"}}>
             <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",color:"var(--wc-muted)"}}>
-              {loading?t("doctorsPage.loading"):t("doctorsPage.doctorsFound",{count:visibleDoctors.length,plural:visibleDoctors.length!==1?"s":""})}
+              {loading
+                ? t("doctorsPage.loading")
+                : loadError
+                  ? ""
+                  : t("doctorsPage.doctorsFound",{count:visibleDoctors.length,plural:visibleDoctors.length!==1?"s":""})}
             </p>
             {!isLoggedIn&&
               <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688"}}>
@@ -1133,9 +1139,9 @@ export default function Doctors() {
             </button>}
 
           {loading?(
-            <div style={{padding:"60px 0",textAlign:"center"}}>
-              <div className="spin"/>
-              <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",marginTop:"12px",fontSize:"14px"}}>
+            <div style={{padding:"12px 0 40px"}}>
+              <ListSkeleton count={6} height={280} />
+              <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",marginTop:"16px",fontSize:"14px",textAlign:"center"}}>
                 {t("doctorsPage.loadingDoctors")}
               </p>
             </div>

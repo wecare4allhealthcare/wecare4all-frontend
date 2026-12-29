@@ -36,6 +36,7 @@ export function AuthProvider({ children }) {
       try {
         const res = await fetch(`${API_BASE}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
         });
         if (res.status === 401) {
           const portal = localStorage.getItem("wc4a_login_portal");

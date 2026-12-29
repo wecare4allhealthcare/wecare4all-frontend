@@ -1,39 +1,40 @@
 /**
- * theme.js — SINGLE SOURCE OF TRUTH for all colors
- * Change here → updates entire website
+ * theme.js — JS mirror of src/styles/design-tokens.css
+ * Prefer CSS variables in components; this file exists for the few
+ * screens that still import COLORS.
  */
 export const COLORS = {
-  primary:       "#047857",
-  primaryDark:   "#065f46",
-  primaryLight:  "#059669",
-  primaryBg:     "#f0fdf4",
-  primaryBorder: "#86efac",
-  navy:          "#0b1f3a",
-  navyDark:      "#071524",
-  navyMid:       "#112d52",
-  teal:          "#0e7490",
+  primary:       "#5B9E32",
+  primaryDark:   "#4A7F28",
+  primaryLight:  "#7FBE3B",
+  primaryBg:     "#E5F0DE",
+  primaryBorder: "#bbf7d0",
+  navy:          "#123B4A",
+  navyDark:      "#06151A",
+  navyMid:       "#0E2E3A",
+  teal:          "#16838A",
   sky:           "#0369a1",
-  violet:        "#7c3aed",
+  violet:        "#16838A",
   amber:         "#b45309",
   rose:          "#be123c",
-  text:          "#1e293b",
-  muted:         "#64748b",
+  text:          "#263238",
+  muted:         "#5C6B70",
   light:         "#94a3b8",
   bgLight:       "#f0f6fc",
-  bgMid:         "#f8fafc",
-  border:        "#e2eaf4",
+  bgMid:         "#FAFBF8",
+  border:        "#DCE9E8",
   white:         "#ffffff",
-  onDarkAccent:  "#34d399",
+  onDarkAccent:  "#A8D989",
   onDarkSub:     "rgba(255,255,255,0.70)",
   onDarkMuted:   "rgba(255,255,255,0.45)",
-  gradPrimary:   "linear-gradient(135deg,#047857,#059669)",
-  gradNavy:      "linear-gradient(135deg,#0b1f3a,#112d52)",
-  gradHero:      "linear-gradient(-45deg,#071524,#0b1f3a,#0a2e52,#062818,#0b1f3a)",
-  gradCTA:       "linear-gradient(135deg,#065f46,#047857,#059669)",
+  gradPrimary:   "linear-gradient(135deg,#5B9E32,#4A7F28)",
+  gradNavy:      "linear-gradient(135deg,#123B4A,#0E2E3A)",
+  gradHero:      "linear-gradient(-45deg,#06151A,#123B4A,#0A2029,#0E2E3A,#123B4A)",
+  gradCTA:       "linear-gradient(135deg,#4A7F28,#5B9E32,#7FBE3B)",
 };
 export const FONTS = {
-  heading: "'Cormorant Garamond',Georgia,serif",
-  body:    "'DM Sans',system-ui,sans-serif",
+  heading: "'Manrope',sans-serif",
+  body:    "'Inter',system-ui,sans-serif",
 };
 export const CSS_VARS = `
   :root {
@@ -49,10 +50,10 @@ export const CSS_VARS = `
     --border:    ${COLORS.border};
     --bg:        ${COLORS.bgLight};
     --white:     ${COLORS.white};
-    --shadow-sm: 0 2px 8px rgba(11,31,58,.06);
-    --shadow-md: 0 4px 20px rgba(11,31,58,.09);
-    --shadow-lg: 0 12px 36px rgba(11,31,58,.13);
-    --shadow-xl: 0 20px 60px rgba(11,31,58,.16);
+    --shadow-sm: 0 2px 8px rgba(18,59,74,.06);
+    --shadow-md: 0 4px 20px rgba(18,59,74,.09);
+    --shadow-lg: 0 12px 36px rgba(18,59,74,.13);
+    --shadow-xl: 0 20px 60px rgba(18,59,74,.16);
   }
 `;
 export const ANIMATIONS = `

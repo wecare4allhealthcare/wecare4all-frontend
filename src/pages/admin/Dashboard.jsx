@@ -14,6 +14,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import NotificationBell from "../../components/NotificationBell";
+import RolePill from "../../components/RolePill";
 import { adminFetch, API } from "./dashboard/shared";
 import NotificationModal      from "./dashboard/NotificationModal";
 import Announcements          from "./dashboard/Announcements";
@@ -142,7 +143,7 @@ function AdminSecurity({ token }) {
 }
 
 const G = `
-.ad{font-family:'Inter',sans-serif;color:#1e293b;background:#f0f6fc;min-height:100vh;}
+.ad{font-family:'Inter',sans-serif;color:var(--wc-charcoal);background:var(--wc-page-bg);min-height:100vh;}
 .ad *{box-sizing:border-box;}
 .ad h1,.ad h2,.ad h3{font-family:'Manrope',sans-serif;}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -356,9 +357,12 @@ export default function AdminDashboard() {
     try{
       const res=await adminFetch(`${API}/admin/stats`,
         {headers:{Authorization:`Bearer ${token}`}});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json=await res.json();
       setStats(json);
-    }catch{}
+    }catch{
+      setTimeout(fetchStats, 1500);
+    }
   };
 
   const fetchQueueCounts=async()=>{
@@ -395,8 +399,11 @@ export default function AdminDashboard() {
             background:"rgba(255,255,255,.08)",fontSize:"16px"}}>
           🏠
         </a>
-        <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",fontWeight:"700",
-          color:"#fff",margin:0}}>{t("adminDashboard.panel")}</p>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
+          <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",fontWeight:"700",
+            color:"#fff",margin:0}}>{t("adminDashboard.panel")}</p>
+          <RolePill role="admin" />
+        </div>
         {/* Fixed (Aug 2026 — "logout icon is not visible"): this used
             to be the Unicode ⏻ (U+23FB "POWER SYMBOL") character —
             not every mobile device's font has a glyph for that
@@ -429,6 +436,7 @@ export default function AdminDashboard() {
               fontWeight:"700",color:"#fff",margin:0}}>
               We Care 4 <span style={{color:"var(--wc-green-lighter)"}}>'all'</span>
             </p>
+            <div style={{marginTop:6}}><RolePill role="admin" /></div>
             <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
               color:"rgba(255,255,255,.38)",margin:"3px 0 0"}}>{t("adminDashboard.panel")}</p>
           </Link>

@@ -20,11 +20,14 @@ import SetPasswordPopup, { consumePendingPasswordSetup } from "./SetPasswordPopu
 import WeightLossModal from "../../components/WeightLossModal";
 import PatientCareActions from "../../components/appointmentCare/PatientCareActions";
 import FollowUpNotice, { FollowUpBanner } from "../../components/appointmentCare/FollowUpNotice";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import RolePill from "../../components/RolePill";
+import { StatSkeleton } from "../../components/ListSkeleton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 const G = `
-.pd{font-family:'Inter',sans-serif;color:#1e293b;background:#f0f6fc;min-height:100vh;}
+.pd{font-family:'Inter',sans-serif;color:var(--wc-charcoal);background:var(--wc-page-bg);min-height:100vh;}
 .pd *{box-sizing:border-box;} .pd a{text-decoration:none;}
 .pd h1,.pd h2,.pd h3{font-family:'Manrope',sans-serif;}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -589,7 +592,8 @@ export default function PatientDashboard() {
   // cards need the complete set to count correctly.
   const [pastAppts, setPastAppts] = useState([]);
   const [pastTotal, setPastTotal] = useState(0);
-  const [pastLoading, setPastLoading] = useState(false);
+  const [pastLoading, setPastLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [pastPage, setPastPage] = useState(1);
   const [pastTotalPages, setPastTotalPages] = useState(1);
   const PAST_PAGE_SIZE = 10;
@@ -598,7 +602,7 @@ export default function PatientDashboard() {
     setPastLoading(true);
     try {
       const token = localStorage.getItem("wc4a_token");
-      const res = await fetch(`${API}/appointments/my/past?page=${p}&page_size=${PAST_PAGE_SIZE}`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res = await fetchWithRetry(`${API}/appointments/my/past?page=${p}&page_size=${PAST_PAGE_SIZE}`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setPastAppts(json.appointments || []);
       setPastTotal(json.total || 0);
@@ -699,13 +703,15 @@ export default function PatientDashboard() {
 
   const fetchAppointments = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const token = localStorage.getItem("wc4a_token");
-      const res   = await fetch(`${API}/appointments/my`,
+      const res   = await fetchWithRetry(`${API}/appointments/my`,
         {headers:{Authorization:`Bearer ${token}`}});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json  = await res.json();
       setAppointments(json.appointments||[]);
-    } catch { setAppointments([]); }
+    } catch { setAppointments([]); setLoadError(true); }
     finally { setLoading(false); }
   };
 
@@ -760,7 +766,7 @@ export default function PatientDashboard() {
   const STATS = [
     {label:t("patientDashboard.stats.total"),    value:appointments.length, icon:"📋",color:"var(--wc-teal)"},
     {label:t("patientDashboard.stats.upcoming"), value:upcoming.length,      icon:"📅",color:"var(--wc-green)"},
-    {label:t("patientDashboard.stats.completed"),value:appointments.filter(a=>a.status==="completed").length,icon:"✅",color:"#7c3aed"},
+    {label:t("patientDashboard.stats.completed"),value:appointments.filter(a=>a.status==="completed").length,icon:"✅",color:"var(--wc-teal)"},
     {label:t("patientDashboard.stats.cancelled"),value:appointments.filter(a=>["cancelled","rejected"].includes(a.status)).length,icon:"❌",color:"#be123c"},
   ];
 
@@ -777,11 +783,16 @@ export default function PatientDashboard() {
       {weightOpen && <WeightLossModal onClose={() => setWeightOpen(false)} />}
 
       {/* Header */}
-      <div style={{background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",padding:"20px 16px 24px"}}>
+      <div className="wc-portal-header">
         <div style={{maxWidth:"1100px",margin:"0 auto"}}>
           <div style={{display:"flex",justifyContent:"space-between",
             alignItems:"flex-start",flexWrap:"wrap",gap:"12px",marginBottom:"14px"}}>
             <div>
+              <Link to="/" style={{textDecoration:"none",display:"inline-flex",alignItems:"center",gap:8,marginBottom:8}}>
+                <img src="/assets/img/logo/final.webp" alt="" width="28" height="28" />
+                <span style={{fontFamily:"'Manrope',sans-serif",fontWeight:700,color:"#fff",fontSize:14}}>We Care 4 'all'</span>
+              </Link>
+              <div style={{marginBottom:6}}><RolePill role="patient" /></div>
               <Link to="/" style={{textDecoration:"none"}}>
                 <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
                   color:"rgba(255,255,255,.5)",marginBottom:"3px"}}>{t("patientDashboard.welcomeBack")}</p>
@@ -846,7 +857,7 @@ export default function PatientDashboard() {
               boxShadow:"0 2px 8px rgba(18,59,74,.05)"}}>
               <div style={{fontSize:"20px",marginBottom:"5px"}}>{icon}</div>
               <p style={{fontFamily:"'Manrope',sans-serif",fontSize:"26px",
-                fontWeight:"700",color,margin:"0 0 2px",lineHeight:1}}>{loading ? "…" : value}</p>
+                fontWeight:"700",color,margin:"0 0 2px",lineHeight:1}}>{loading || loadError ? <StatSkeleton /> : value}</p>
               <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",
                 color:"#6b7688",margin:0}}>{label}</p>
             </div>
@@ -942,7 +953,7 @@ export default function PatientDashboard() {
           </div>
           <div className="tab-row" style={{marginBottom:"14px"}}>
             {[["upcoming",t("patientDashboard.tabs.upcoming",{count:loading?"…":upcoming.length})],
-              ["past",t("patientDashboard.tabs.past",{count:loading?"…":pastTotal})],
+              ["past",t("patientDashboard.tabs.past",{count:pastLoading?"…":pastTotal})],
               ["cancelled",t("patientDashboard.tabs.cancelled",{count:loading?"…":cancelled.length})],
             ].map(([t2,l])=>(
               <Link key={t2} to={`?tab=${t2}`}
@@ -955,6 +966,17 @@ export default function PatientDashboard() {
               <div className="spin"/>
               <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",
                 marginTop:"12px",fontSize:"14px"}}>{t("patientDashboard.loading")}</p>
+            </div>
+          ) : loadError && tab !== "past" ? (
+            <div style={{padding:"48px 20px",textAlign:"center",background:"#fff",
+              borderRadius:"14px",border:"1px solid #fecaca"}}>
+              <h3 style={{fontSize:"18px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"7px"}}>
+                Couldn't load your appointments
+              </h3>
+              <button onClick={()=>fetchAppointments()} style={{padding:"10px 22px",borderRadius:"8px",
+                background:"var(--wc-teal)",color:"#fff",border:"none",fontWeight:600,cursor:"pointer"}}>
+                Retry
+              </button>
             </div>
           ) : displayed.length === 0 ? (
             <div style={{padding:"48px 20px",textAlign:"center",background:"#fff",

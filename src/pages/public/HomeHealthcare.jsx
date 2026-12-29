@@ -21,6 +21,8 @@ import MedicineDeliveryModal, { MedicineSuccessModal, isMedicineService } from "
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import { scrollToHashWhenReady } from "../../utils/scrollToHash";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import ListSkeleton from "../../components/ListSkeleton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -725,6 +727,7 @@ export default function HomeHealthcarePage() {
   const { t } = useTranslation();
   const [services,  setServices]  = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selected,  setSelected]  = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [result,    setResult]    = useState(null);
@@ -801,15 +804,20 @@ export default function HomeHealthcarePage() {
 
   const fetchServices = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
-      const res  = await fetch(`${API}/home-healthcare/services`);
+      const res  = await fetchWithRetry(`${API}/home-healthcare/services`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setServices((json.services || []).filter((svc) => {
         const category = String(svc.category || "").toLowerCase();
         const name = String(svc.name || "").toLowerCase();
         return category !== "physiotherapy" && !name.includes("physio");
       }));
-    } catch { setServices([]); }
+    } catch {
+      setServices([]);
+      setLoadError(true);
+    }
     finally { setLoading(false); }
   };
 
@@ -970,14 +978,21 @@ export default function HomeHealthcarePage() {
           </div>
 
           {loading ? (
-            <div style={{textAlign:"center",padding:"60px 0"}}>
+            <div style={{padding:"12px 0 40px"}}>
               <div id="nursing-care" className="hh-section" />
               <div id="diagnostics" className="hh-section" />
-              <div style={{width:"36px",height:"36px",border:"3px solid var(--wc-border)",
-                borderTop:"3px solid var(--wc-green)",borderRadius:"50%",
-                animation:"spin .8s linear infinite",margin:"0 auto 12px"}}/>
+              <ListSkeleton count={6} height={160} />
               <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",
-                fontSize:"14px"}}>{t("homeHealthcarePage.loadingServices")}</p>
+                fontSize:"14px",textAlign:"center",marginTop:16}}>{t("homeHealthcarePage.loadingServices")}</p>
+            </div>
+          ) : loadError ? (
+            <div style={{textAlign:"center",padding:"60px 20px"}}>
+              <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"8px"}}>
+                Couldn't load services
+              </h3>
+              <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"var(--wc-muted)"}}>
+                Please try again in a moment.
+              </p>
             </div>
           ) : services.length === 0 ? (
             <div style={{textAlign:"center",padding:"60px 20px"}}>

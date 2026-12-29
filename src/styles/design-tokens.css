@@ -48,6 +48,10 @@
 
   /* ── Borders / light UI ── */
   --wc-border:        #DCE9E8;  /* light border/bg, replaces old #e2eaf4 */
+  --wc-page-bg:       #f0f6fc;  /* shared shell background for every portal */
+  --wc-radius-card:   16px;
+  --wc-radius-btn:    8px;
+  --wc-header:        linear-gradient(135deg, var(--wc-navy), var(--wc-navy-mid));
 
   /* ── Shadows (rgba derived from --wc-navy: 18,59,74) ── */
   --wc-sh-sm: 0 2px 8px rgba(18,59,74,.06);
@@ -100,3 +104,9 @@
   text-decoration: none; transition: gap .2s;
 }
 .wc-btn-tertiary:hover { gap: 10px; color: var(--wc-green-dark); }
+
+.wc-portal-header {
+  background: var(--wc-header);
+  padding: 20px 16px 24px;
+}
+.wc-role-pill { vertical-align: middle; }

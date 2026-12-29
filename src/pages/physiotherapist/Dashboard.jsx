@@ -3,13 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import PhysioTherapyAreas from "../../components/PhysioTherapyAreas";
+import RolePill from "../../components/RolePill";
 import {
   canJoinVideo, checksFromMode, formatSlot, joinTherapyAreas, modeFromChecks,
   parseTherapyAreas, paymentLabel, physioRequest, rupees, sessionLabel,
 } from "../../utils/physiotherapy";
 
 const CSS = `
-.phd{min-height:100vh;background:#f0f6fc;font-family:'Inter',sans-serif;}
+.phd{min-height:100vh;background:var(--wc-page-bg);font-family:'Inter',sans-serif;}
 .phd *{box-sizing:border-box;}
 .phd-wrap{max-width:860px;margin:0 auto;padding:24px 16px 60px;}
 .phd-card{background:#fff;border:1px solid var(--wc-border);border-radius:14px;padding:18px;margin-bottom:14px;}
@@ -60,7 +61,7 @@ export default function PhysiotherapistDashboard() {
       setError("");
     } catch (err) {
       setError(err.message);
-      setSessions([]);
+      setSessions(null);
     }
   }, []);
 
@@ -170,11 +171,15 @@ export default function PhysiotherapistDashboard() {
   return (
     <div className="phd">
       <style>{CSS}</style>
-      <div style={{ background: "linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))", padding: "20px 16px 24px" }}>
+      <div className="wc-portal-header">
         <div style={{ maxWidth: 860, margin: "0 auto", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <div>
-            <p style={{ margin: "0 0 4px", fontSize: 12, color: "rgba(255,255,255,.6)" }}>Physiotherapist</p>
-            <h1 style={{ margin: 0, color: "#fff", fontSize: 24 }}>{profile.full_name || user?.name || "Dashboard"}</h1>
+            <Link to="/" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <img src="/assets/img/logo/final.webp" alt="" width="28" height="28" />
+              <span style={{ fontFamily: "'Manrope',sans-serif", fontWeight: 700, color: "#fff", fontSize: 14 }}>We Care 4 'all'</span>
+            </Link>
+            <div style={{ marginBottom: 6 }}><RolePill role="physiotherapist" /></div>
+            <h1 style={{ margin: 0, color: "#fff", fontSize: 24, fontFamily: "'Manrope',sans-serif" }}>{profile.full_name || user?.name || "Dashboard"}</h1>
           </div>
           <button type="button" onClick={logout} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,.3)", background: "transparent", color: "#fff", fontWeight: 700, cursor: "pointer" }}>
             Log out
@@ -190,7 +195,7 @@ export default function PhysiotherapistDashboard() {
         {tab === "sessions" && (
           <>
             {error && <p role="alert" style={{ color: "#dc2626" }}>{error}</p>}
-            {sessions === null && <p>Loading…</p>}
+            {sessions === null && !error && <p>Loading…</p>}
             {sessions?.length === 0 && !error && <p style={{ color: "var(--wc-muted)" }}>No sessions assigned yet.</p>}
             {sessions?.map((b) => (
               <div key={b.id} className="phd-card">

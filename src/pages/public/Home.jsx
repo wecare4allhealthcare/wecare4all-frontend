@@ -29,6 +29,7 @@ import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import IdealWeightBanner from "../../components/IdealWeightCalculator";
 import WeightLossModal from "../../components/WeightLossModal";
 import { trackPhoneClick, trackWhatsAppClick } from "../../utils/analytics";
+import { fetchWithRetry } from "../../utils/fetchRetry";
 
 const G = `
 :root{
@@ -707,7 +708,7 @@ function StatCell({ n, l, ic, c, triggered, last }) {
       <div style={{ fontSize:"22px", marginBottom:"6px" }}>{ic}</div>
       <p style={{ fontFamily:"'Manrope',sans-serif", fontSize:"28px", fontWeight:"700",
         color: c, margin:0, lineHeight:1 }}>
-        {triggered ? `${num}${suffix}` : `0${suffix}`}
+        {triggered ? `${num}${suffix}` : n}
       </p>
       <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", color:"var(--muted)",
         marginTop:"4px", fontWeight:"500" }}>{l}</p>
@@ -1346,7 +1347,7 @@ function HospitalLogoStrip() {
   useEffect(() => {
     (async () => {
       try {
-        const res  = await fetch(`${API_BASE}/empanelment/partner-hospitals`);
+        const res  = await fetchWithRetry(`${API_BASE}/empanelment/partner-hospitals`);
         const json = await res.json();
         const paid = (json.hospitals || [])
           .filter(h => h.tier === "strategic" || h.tier === "growth")

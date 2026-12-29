@@ -18,11 +18,14 @@ import SEO from "../../components/SEO";
 import TwoFactorSettings from "../../components/TwoFactorSettings";
 import ManualUpiPayment from "../../components/ManualUpiPayment";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import { logoutIfSessionInvalid } from "../../utils/sessionGuard";
+import RolePill from "../../components/RolePill";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 const G = `
-.cdb{font-family:'Inter',sans-serif;color:#1e293b;min-height:100vh;background:#f0f6fc;}
+.cdb{font-family:'Inter',sans-serif;color:var(--wc-charcoal);min-height:100vh;background:var(--wc-page-bg);}
 .cdb *{box-sizing:border-box;}
 .cdb h1,.cdb h2,.cdb h3{font-family:'Manrope',sans-serif;color:var(--wc-navy);}
 .cdb-shell{display:flex;min-height:100vh;flex-wrap:wrap;}
@@ -99,15 +102,15 @@ function authHeader() {
 
 async function companyFetch(url, options = {}) {
   const headers = { ...(options.headers || {}), ...authHeader() };
-  const res = await fetch(url, { cache: "no-store", ...options, headers });
+  const res = await fetchWithRetry(url, { cache: "no-store", ...options, headers });
   if (res.status === 401 && !window.location.pathname.includes("/login")) {
-    localStorage.removeItem("wc4a_token");
-    localStorage.removeItem("wc4a_user");
-    const params = new URLSearchParams({
-      staff: "company",
-      redirect: `${window.location.pathname}${window.location.search}`,
+    await logoutIfSessionInvalid(() => {
+      const params = new URLSearchParams({
+        staff: "company",
+        redirect: `${window.location.pathname}${window.location.search}`,
+      });
+      window.location.href = `/login?${params.toString()}`;
     });
-    window.location.href = `/login?${params.toString()}`;
   }
   return res;
 }
@@ -172,11 +175,19 @@ export default function CompanyDashboard() {
           normally shows it) is hidden below 760px in favor of the
           bottom tab bar. */}
       <div className="cdb-mobile-header">
-        <h3>{company.company_name}</h3>
+        <div>
+          <RolePill role="company" />
+          <h3>{company.company_name}</h3>
+        </div>
       </div>
 
       <div className="cdb-shell">
         <aside className="cdb-side">
+          <Link to="/" style={{display:"flex",alignItems:"center",gap:8,textDecoration:"none",padding:"0 8px 10px"}}>
+            <img src="/assets/img/logo/final.webp" alt="" width="24" height="24" />
+            <span style={{fontFamily:"'Manrope',sans-serif",fontWeight:700,color:"#fff",fontSize:13}}>We Care 4 'all'</span>
+          </Link>
+          <div style={{padding:"0 8px 10px"}}><RolePill role="company" /></div>
           <h3>{company.company_name}</h3>
           <nav className="cdb-nav">
             <Link to="?tab=overview" className={tab === "overview" ? "on" : ""}>{t("companyDashboard.nav.overview")}</Link>
@@ -532,13 +543,19 @@ function StatCard({ label, value, sub }) {
 function Analytics() {
   const { t } = useTranslation();
   const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const res = await companyFetch(`${API}/company/analytics`);
-      const json = await res.json();
-      if (res.ok) setData(json);
+      try {
+        const res = await companyFetch(`${API}/company/analytics`);
+        const json = await res.json();
+        if (res.ok) setData(json);
+        else setLoadError(true);
+      } catch {
+        setLoadError(true);
+      }
     })();
   }, []);
 
@@ -557,6 +574,7 @@ function Analytics() {
     finally { setExporting(false); }
   };
 
+  if (loadError) return <div className="cdb-card" style={{ marginTop: 14 }}><p>Couldn't load analytics. Please try again.</p></div>;
   if (!data) return <div className="cdb-card" style={{ marginTop: 14 }}><p>{t("companyDashboard.analytics.loading")}</p></div>;
 
   return (

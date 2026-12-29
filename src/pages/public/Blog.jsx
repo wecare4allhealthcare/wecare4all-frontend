@@ -7,6 +7,8 @@ import SeoGuide from "../../components/SeoGuide";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import QuickEnquiryForm from "../../components/QuickEnquiryForm";
 import { blogCoverUrl } from "../../utils/blogCover";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import ListSkeleton from "../../components/ListSkeleton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -65,14 +67,22 @@ export default function Blog(){
 
   useEffect(()=>{window.scrollTo(0,0);},[]);
 
+  const [loadError, setLoadError] = useState(false);
+
   useEffect(() => {
     (async () => {
+      setPosts(null);
+      setLoadError(false);
       try {
-        const res  = await fetch(`${API}/blog/posts?page=${page}&page_size=${PAGE_SIZE}`);
+        const res  = await fetchWithRetry(`${API}/blog/posts?page=${page}&page_size=${PAGE_SIZE}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         setPosts(json.posts || []);
         setTotal(json.total || 0);
-      } catch { setPosts([]); }
+      } catch {
+        setPosts([]);
+        setLoadError(true);
+      }
     })();
   }, [page]);
 
@@ -108,8 +118,20 @@ export default function Blog(){
       <section style={{background:"#f0f6fc",padding:"60px 0 80px"}}>
         <W>
           {posts === null ? (
-            <div style={{textAlign:"center",padding:"60px 0",color:"#6b7688",
-              fontFamily:"'Inter',sans-serif"}}>{t("blogPage.loading")}</div>
+            <div style={{padding:"12px 0 40px"}}>
+              <ListSkeleton count={6} height={240} />
+              <p style={{textAlign:"center",padding:"16px 0 0",color:"#6b7688",
+                fontFamily:"'Inter',sans-serif"}}>{t("blogPage.loading")}</p>
+            </div>
+          ) : loadError ? (
+            <div style={{textAlign:"center",padding:"60px 0"}}>
+              <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"6px"}}>
+                Couldn't load articles
+              </h3>
+              <p style={{fontFamily:"'Inter',sans-serif",fontSize:"14px",color:"var(--wc-muted)"}}>
+                Please try again in a moment.
+              </p>
+            </div>
           ) : posts.length === 0 ? (
             <div style={{textAlign:"center",padding:"60px 0"}}>
               <div style={{fontSize:"40px",marginBottom:"12px"}}>📝</div>

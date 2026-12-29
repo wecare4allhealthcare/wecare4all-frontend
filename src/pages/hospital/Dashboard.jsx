@@ -10,11 +10,12 @@ import ManualUpiPayment from "../../components/ManualUpiPayment";
 import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from "../../utils/razorpayCheckout";
 import { hospitalFetch } from "./hospitalFetch";
 import HospitalLogo from "../../components/HospitalLogo";
+import RolePill from "../../components/RolePill";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 const G = `
-.hd{font-family:'Inter',sans-serif;color:#1e293b;background:#f0f6fc;min-height:100vh;}
+.hd{font-family:'Inter',sans-serif;color:var(--wc-charcoal);background:var(--wc-page-bg);min-height:100vh;}
 .hd *{box-sizing:border-box;}
 .hd h1,.hd h2{font-family:'Manrope',sans-serif;}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -1359,12 +1360,17 @@ export default function HospitalDashboard() {
   return (
     <div className="hd">
       <style>{G}</style>
-      <div style={{background:"linear-gradient(135deg,var(--wc-navy),var(--wc-navy-mid))",padding:"24px 0"}}>
+      <div className="wc-portal-header">
         <div className="hd-head" style={{maxWidth:"880px",margin:"0 auto",padding:"0 20px",
           display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"12px"}}>
           <div style={{display:"flex",gap:"12px",alignItems:"center"}}>
             <HospitalLogo logoUrl={profile.logo_url} name={profile.hospital_name} size={48} rounded={12} />
             <div>
+            <Link to="/" style={{textDecoration:"none",display:"inline-flex",alignItems:"center",gap:8,marginBottom:6}}>
+              <img src="/assets/img/logo/final.webp" alt="" width="22" height="22" />
+              <span style={{fontFamily:"'Manrope',sans-serif",fontWeight:700,color:"#fff",fontSize:13}}>We Care 4 'all'</span>
+            </Link>
+            <div style={{marginBottom:6}}><RolePill role="hospital" /></div>
             <Link to="/" style={{textDecoration:"none"}}>
               <h1 style={{fontSize:"24px",fontWeight:"700",color:"#fff",margin:0,wordBreak:"break-word"}}>{profile.hospital_name}</h1>
             </Link>

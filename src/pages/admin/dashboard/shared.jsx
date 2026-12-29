@@ -5,6 +5,8 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { isEmojiSupported } from "../../../utils/emojiSupport";
+import { fetchWithRetry } from "../../../utils/fetchRetry";
+import { logoutIfSessionInvalid } from "../../../utils/sessionGuard";
 
 export const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -37,15 +39,15 @@ export async function adminFetch(url, options = {}) {
   if (token && !headers.Authorization && !headers.authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { cache: "no-store", ...options, headers });
+  const res = await fetchWithRetry(url, { cache: "no-store", ...options, headers });
   if (res.status === 401 && !window.location.pathname.includes("/login")) {
-    localStorage.removeItem("wc4a_token");
-    localStorage.removeItem("wc4a_user");
-    const params = new URLSearchParams({
-      staff: "admin",
-      redirect: `${window.location.pathname}${window.location.search}`,
+    await logoutIfSessionInvalid(() => {
+      const params = new URLSearchParams({
+        staff: "admin",
+        redirect: `${window.location.pathname}${window.location.search}`,
+      });
+      window.location.href = `/login?${params.toString()}`;
     });
-    window.location.href = `/login?${params.toString()}`;
   }
   return res;
 }

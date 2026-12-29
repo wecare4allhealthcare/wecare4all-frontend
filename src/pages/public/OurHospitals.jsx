@@ -10,6 +10,8 @@ import HospitalLogo from "../../components/HospitalLogo";
 import BannerSlider from "../../components/BannerSlider";
 import VideoCard from "../../components/VideoCard";
 import { safeHttpUrl } from "../../utils/safeHttpUrl";
+import { fetchWithRetry } from "../../utils/fetchRetry";
+import ListSkeleton from "../../components/ListSkeleton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -455,6 +457,7 @@ function EmptyState({ tab }) {
 export default function OurHospitals() {
   const { t } = useTranslation();
   const [hospitals, setHospitals] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   // Nov 2026: tier tabs removed (tiers are not shown to visitors) — one list,
   // ordered Strategic, then Growth, then Basic.
   const tab = "all";
@@ -463,10 +466,14 @@ export default function OurHospitals() {
     document.title = "Our Partner Hospitals — We Care 4 'all'";
     (async () => {
       try {
-        const res  = await fetch(`${API}/empanelment/partner-hospitals`, { cache: "no-store" });
+        const res  = await fetchWithRetry(`${API}/empanelment/partner-hospitals`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         setHospitals(json.hospitals || []);
-      } catch { setHospitals([]); }
+      } catch {
+        setHospitals([]);
+        setLoadError(true);
+      }
     })();
   }, []);
 
@@ -531,10 +538,13 @@ export default function OurHospitals() {
       <div className="oh-content-pad" style={{maxWidth:"1200px",margin:"0 auto",padding:"36px 24px 72px"}}>
 
         {hospitals === null ? (
-          <div style={{textAlign:"center",padding:"80px"}}>
-            <div style={{width:"36px",height:"36px",border:"3px solid var(--wc-border)",
-              borderTop:"3px solid var(--wc-green)",borderRadius:"50%",
-              animation:"spin .8s linear infinite",margin:"0 auto"}}/>
+          <div style={{padding:"12px 0 40px"}}>
+            <ListSkeleton count={4} height={220} />
+          </div>
+        ) : loadError ? (
+          <div style={{textAlign:"center",padding:"60px 20px"}}>
+            <h3 style={{color:"var(--wc-navy)"}}>Couldn't load partner hospitals</h3>
+            <p style={{color:"var(--wc-muted)",fontSize:14}}>Please try again in a moment.</p>
           </div>
         ) : (
           <>
