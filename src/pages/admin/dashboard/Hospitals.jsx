@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../../components/Toast";
-import { API, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
 import AddHospitalModal from "./AddHospitalModal";
 import EditHospitalModal from "./EditHospitalModal";
 import HospitalLogo from "../../../components/HospitalLogo";
@@ -29,11 +29,12 @@ export default function Hospitals({ token }) {
   // hospital directly instead of only via the public empanelment form.
   const [showAddModal,setShowAddModal]=useState(false);
   const [editingId,setEditingId]=useState(null);
+  const [busyId,setBusyId]=useState(null);
 
   const fetchData=async(p=page)=>{
     setLoading(true);
     try{
-      const res=await fetch(`${API}/admin/hospitals?page=${p}&page_size=${PAGE_SIZE}`,{
+      const res=await adminFetch(`${API}/admin/hospitals?page=${p}&page_size=${PAGE_SIZE}`,{
         headers:{Authorization:`Bearer ${token}`}, cache:"no-store"});
       const json=await res.json();
       setData(json.hospitals||[]);
@@ -44,31 +45,12 @@ export default function Hospitals({ token }) {
   };
   useEffect(()=>{fetchData(1);},[]);
 
-  const regenerate=async(id)=>{
-    if(!window.confirm(t("adminPages.hospitals.confirmRegenerate")))return;
-    try{
-      const res=await fetch(`${API}/admin/hospitals/${id}/regenerate-token`,
-        {method:"PUT",headers:{Authorization:`Bearer ${token}`}});
-      const json=await res.json();
-      if(json.portal_link){
-        navigator.clipboard.writeText(json.portal_link);
-        showToast(t("adminPages.hospitals.portalLinkCopied",{link:json.portal_link}), "success");
-      } else {
-        // Fixed (Aug 2026 — deep-audit follow-up): a failed request
-        // here previously showed nothing at all — admin clicked
-        // "Regenerate", saw no confirmation and no error, and had no
-        // way to tell whether it actually worked without refreshing
-        // and manually checking.
-        showToast(json.detail || t("adminPages.hospitals.failed"), "error");
-      }
-      fetchData();
-    }catch{ showToast(t("adminPages.hospitals.networkError"), "error"); }
-  };
-
   const resetPassword=async(id)=>{
     if(!window.confirm(t("adminPages.hospitals.confirmResetPassword")))return;
+    if(busyId) return;
+    setBusyId(id);
     try{
-      const res=await fetch(`${API}/admin/hospitals/${id}/reset-password`,
+      const res=await adminFetch(`${API}/admin/hospitals/${id}/reset-password`,
         {method:"PUT",headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       // Fixed (Aug 2026 — deep-audit follow-up): the previous version
@@ -92,12 +74,15 @@ export default function Hospitals({ token }) {
         showToast(json.detail || json.message || t("adminPages.hospitals.couldNotResetPassword"), "error");
       }
     }catch{ showToast(t("adminPages.hospitals.couldNotResetPassword"), "error"); }
+    finally{ setBusyId(null); }
   };
 
   const setSubscriptionPrice=async(id)=>{
     if(!subAmount||parseFloat(subAmount)<=0){showToast(t("adminPages.hospitals.enterValidAmount"), "info");return;}
+    if(busyId) return;
+    setBusyId(id);
     try{
-      const res=await fetch(`${API}/admin/hospitals/${id}/subscription`,{
+      const res=await adminFetch(`${API}/admin/hospitals/${id}/subscription`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({amount:parseFloat(subAmount),billing_cycle:subCycle}),
@@ -108,12 +93,15 @@ export default function Hospitals({ token }) {
       setSettingPrice(null);setSubAmount("");
       fetchData(); // refresh so the new amount/status shows immediately
     }catch{}
+    finally{ setBusyId(null); }
   };
 
   const markAsPaid=async(id)=>{
     if(!window.confirm(t("adminPages.hospitals.confirmMarkPaid"))) return;
+    if(busyId) return;
+    setBusyId(id);
     try{
-      const res=await fetch(`${API}/admin/hospitals/${id}/subscription/mark-paid`,{
+      const res=await adminFetch(`${API}/admin/hospitals/${id}/subscription/mark-paid`,{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
       });
@@ -121,12 +109,15 @@ export default function Hospitals({ token }) {
       if(res.ok){ showToast(t("adminPages.hospitals.subscriptionMarkedPaid"),"success"); fetchData(); }
       else { showToast(json.detail||t("adminPages.hospitals.failed"),"error"); }
     }catch{ showToast(t("adminPages.hospitals.networkError"),"error"); }
+    finally{ setBusyId(null); }
   };
 
   const addCommission=async(id)=>{
     if(!amount)return;
+    if(busyId) return;
+    setBusyId(id);
     try{
-      await fetch(`${API}/admin/hospitals/${id}/commissions`,{
+      await adminFetch(`${API}/admin/hospitals/${id}/commissions`,{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({amount_due:parseFloat(amount),commission_rate:rate?parseFloat(rate):null}),
@@ -134,11 +125,12 @@ export default function Hospitals({ token }) {
       setAdding(null);setAmount("");setRate("");
       if(expanded===id) fetchCommissions(id);
     }catch{}
+    finally{ setBusyId(null); }
   };
 
   const fetchCommissions=async(id)=>{
     try{
-      const res=await fetch(`${API}/admin/hospitals/${id}/commissions`,
+      const res=await adminFetch(`${API}/admin/hospitals/${id}/commissions`,
         {headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setCommissions(prev=>({...prev,[id]:json.commissions||[]}));
@@ -156,8 +148,10 @@ export default function Hospitals({ token }) {
   const settle=async(commId,hospId)=>{
     const recv=window.prompt("Amount actually received (₹)?");
     if(!recv)return;
+    if(busyId) return;
+    setBusyId(commId);
     try{
-      await fetch(`${API}/admin/commissions/${commId}/settle`,{
+      await adminFetch(`${API}/admin/commissions/${commId}/settle`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({amount_received:parseFloat(recv)}),
@@ -165,6 +159,7 @@ export default function Hospitals({ token }) {
       setCommissions(prev=>{const c={...prev}; delete c[hospId]; return c;});
       if(expanded===hospId) fetchCommissions(hospId);
     }catch{}
+    finally{ setBusyId(null); }
   };
 
   return(
@@ -258,10 +253,10 @@ export default function Hospitals({ token }) {
               {h.tier!=="basic"&&(() => {
                 const isPaid = h.subscription?.status === "paid";
                 return (
-                  <button className="btn-sm" disabled={isPaid}
+                  <button className="btn-sm" disabled={isPaid || busyId===h.id}
                     style={{background:isPaid?"#f1f5f9":"#dcfce7",
                       color:isPaid?"var(--wc-muted)":"#15803d",
-                      cursor:isPaid?"default":"pointer"}}
+                      cursor:isPaid||busyId===h.id?"default":"pointer"}}
                     onClick={()=>markAsPaid(h.id)}>
                     {isPaid ? "✓ Paid" : t("adminPages.hospitals.markAsPaid")}
                   </button>
@@ -271,14 +266,14 @@ export default function Hospitals({ token }) {
                 onClick={()=>setEditingId(h.id)}>
                 Edit
               </button>
-              <button className="btn-sm" style={{background:"#fffbeb",color:"#92400e"}}
+              <button className="btn-sm" disabled={busyId===h.id} style={{background:"#fffbeb",color:"#92400e"}}
                 onClick={()=>resetPassword(h.id)}>
                 {t("adminPages.hospitals.resetPassword")}
               </button>
               <DeleteButton small
                 confirmText={`Permanently delete ${h.hospital_name||"this hospital partner"}? This also removes their commissions, subscriptions, and upgrade requests. This cannot be undone.`}
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/hospital-partners/${h.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  const res=await adminFetch(`${API}/admin/hospital-partners/${h.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                   if(res.ok) fetchData(); else showToast("Couldn't delete this hospital partner.","error");
                 }}/>
             </div>
@@ -297,7 +292,7 @@ export default function Hospitals({ token }) {
                 <option value="monthly">{t("adminPages.hospitals.monthly")}</option>
                 <option value="yearly">{t("adminPages.hospitals.yearly")}</option>
               </select>
-              <button className="btn-sm btn-green" onClick={()=>setSubscriptionPrice(h.id)}>{t("adminPages.hospitals.save")}</button>
+              <button className="btn-sm btn-green" disabled={busyId===h.id} onClick={()=>setSubscriptionPrice(h.id)}>{t("adminPages.hospitals.save")}</button>
             </div>
           )}
           {adding===h.id&&(
@@ -308,7 +303,7 @@ export default function Hospitals({ token }) {
               <input value={rate} onChange={e=>setRate(e.target.value)}
                 placeholder={t("adminPages.hospitals.ratePlaceholder")} type="number" onWheel={e=>e.currentTarget.blur()} className="ad-inp"
                 style={{width:"140px",padding:"6px 10px",fontSize:"12px"}}/>
-              <button className="btn-sm btn-green" onClick={()=>addCommission(h.id)}>{t("adminPages.hospitals.save")}</button>
+              <button className="btn-sm btn-green" disabled={busyId===h.id} onClick={()=>addCommission(h.id)}>{t("adminPages.hospitals.save")}</button>
             </div>
           )}
           {expanded===h.id&&(
@@ -335,7 +330,7 @@ export default function Hospitals({ token }) {
                     </span>
                   </div>
                   {c.status!=="received"&&(
-                    <button className="btn-sm btn-green" onClick={()=>settle(c.id,h.id)}>{t("adminPages.hospitals.markReceived")}</button>
+                    <button className="btn-sm btn-green" disabled={busyId===c.id} onClick={()=>settle(c.id,h.id)}>{t("adminPages.hospitals.markReceived")}</button>
                   )}
                 </div>
               ))}

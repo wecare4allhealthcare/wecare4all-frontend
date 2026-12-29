@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../../components/Toast";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API, Spinner, MultiSpecializationSelect } from "./shared";
+import { adminFetch, API, Spinner, MultiSpecializationSelect } from "./shared";
 
 const AVAIL_DAYS = ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
 // Day labels come from t("editDoctorModal.days.*") inside the component
@@ -34,7 +34,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
   const fetchDoctor = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/doctors/${doctorId}`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res = await adminFetch(`${API}/admin/doctors/${doctorId}`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       // Fallback for a doctor record whose specializations array is
       // still empty (shouldn't normally happen after migration_019's
@@ -53,7 +53,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
   const fetchSlots = async () => {
     setSlotsLoading(true);
     try {
-      const res = await fetch(`${API}/admin/doctors/${doctorId}/availability`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res = await adminFetch(`${API}/admin/doctors/${doctorId}/availability`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setSlots(json.availability || []);
     } catch { setSlots([]); }
@@ -89,7 +89,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
         is_active: form.is_active,
         ...(newPassword ? { new_password: newPassword } : {}),
       };
-      const res = await fetch(`${API}/admin/doctors/${doctorId}`, {
+      const res = await adminFetch(`${API}/admin/doctors/${doctorId}`, {
         method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify(payload),
       });
@@ -98,7 +98,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
 
       if (photoFile) {
         const fd = new FormData(); fd.append("file", photoFile);
-        const pr = await fetch(`${API}/doctors/admin/${doctorId}/photo`, {
+        const pr = await adminFetch(`${API}/doctors/admin/${doctorId}/photo`, {
           method:"POST", headers:{ Authorization:`Bearer ${token}` }, body: fd,
         });
         if (!pr.ok) showToast(t("adminPages.editDoctorModal.photoUploadWarning"), "warning");
@@ -112,7 +112,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
   const addSlot = async () => {
     setSlotSaving(true);
     try {
-      const res = await fetch(`${API}/admin/doctors/${doctorId}/availability`, {
+      const res = await adminFetch(`${API}/admin/doctors/${doctorId}/availability`, {
         method:"POST", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify(slotForm),
       });
@@ -123,7 +123,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
   };
   const removeSlot = async (slotId) => {
     try {
-      await fetch(`${API}/admin/doctors/${doctorId}/availability/${slotId}`, {
+      await adminFetch(`${API}/admin/doctors/${doctorId}/availability/${slotId}`, {
         method:"DELETE", headers:{ Authorization:`Bearer ${token}` },
       });
       await fetchSlots();
@@ -193,7 +193,7 @@ export default function EditDoctorModal({ doctorId, onClose, onSaved }) {
                   </div>
                 </div>
 
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"11px"}}>
+                <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"11px"}}>
                   <div style={{gridColumn:"span 2"}}>
                     <label style={lbl} htmlFor="admin-dashboard-full-name-2">{t("adminPages.doctorForm.fullName")}</label>
                     <input id="admin-dashboard-full-name-2" style={inp} value={form.full_name||""} onChange={e=>set("full_name",e.target.value)}/>

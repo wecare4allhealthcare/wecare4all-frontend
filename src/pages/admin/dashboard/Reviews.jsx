@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Spinner, SectionHead } from "./shared";
+import { adminFetch, API, Spinner, SectionHead } from "./shared";
 
 
 // ── REVIEWS ──────────────────────────────────────────────────
@@ -8,11 +8,12 @@ export default function Reviews({ token }) {
   const { t } = useTranslation();
   const [data,setData]=useState([]);
   const [loading,setLoading]=useState(true);
+  const [busyId,setBusyId]=useState(null);
 
   const fetchData=async()=>{
     setLoading(true);
     try{
-      const res=await fetch(`${API}/admin/reviews`,{headers:{Authorization:`Bearer ${token}`}});
+      const res=await adminFetch(`${API}/admin/reviews`,{headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setData(json.reviews||[]);
     }catch{setData([]);}
@@ -21,11 +22,14 @@ export default function Reviews({ token }) {
   useEffect(()=>{fetchData();},[]);
 
   const toggleHidden=async(id)=>{
+    if(busyId) return;
+    setBusyId(id);
     try{
-      await fetch(`${API}/admin/reviews/${id}/toggle-hidden`,
+      await adminFetch(`${API}/admin/reviews/${id}/toggle-hidden`,
         {method:"PUT",headers:{Authorization:`Bearer ${token}`}});
       fetchData();
     }catch{}
+    finally{setBusyId(null);}
   };
 
   return(
@@ -52,7 +56,7 @@ export default function Reviews({ token }) {
               {r.review_text && <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",
                 color:"#1e293b",margin:0,fontStyle:"italic"}}>"{r.review_text}"</p>}
             </div>
-            <button className="btn-sm" style={{background:r.is_hidden?"#dcfce7":"#fef2f2",
+            <button className="btn-sm" disabled={busyId===r.id} style={{background:r.is_hidden?"#dcfce7":"#fef2f2",
               color:r.is_hidden?"#15803d":"#991b1b"}}
               onClick={()=>toggleHidden(r.id)}>
               {r.is_hidden?t("adminPages.reviews.unhide"):t("adminPages.reviews.hide")}

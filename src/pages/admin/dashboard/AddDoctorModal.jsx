@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../../components/Toast";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API, MultiSpecializationSelect } from "./shared";
+import { adminFetch, API, MultiSpecializationSelect } from "./shared";
 
 
 // ── Add Doctor Modal ─────────────────────────────────────────
@@ -36,7 +36,7 @@ export default function AddDoctorModal({ onClose, onSaved }) {
     setLoading(true);
     try{
       const token=localStorage.getItem("wc4a_token");
-      const res=await fetch(`${API}/admin/doctors`,{
+      const res=await adminFetch(`${API}/admin/doctors`,{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({...form,experience_yrs:parseInt(form.experience_yrs)||0,
@@ -48,7 +48,7 @@ export default function AddDoctorModal({ onClose, onSaved }) {
       if(photoFile && json.id){
         try{
           const fd=new FormData(); fd.append("file",photoFile);
-          const photoRes=await fetch(`${API}/doctors/admin/${json.id}/photo`,{
+          const photoRes=await adminFetch(`${API}/doctors/admin/${json.id}/photo`,{
             method:"POST",
             headers:{Authorization:`Bearer ${token}`},
             body:fd,
@@ -129,7 +129,7 @@ export default function AddDoctorModal({ onClose, onSaved }) {
               </div>
             </div>
 
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"11px"}}>
+            <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"11px"}}>
               <div style={{gridColumn:"span 2"}}>
                 <label style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
                   fontWeight:"600",color:"#374151",display:"block",marginBottom:"4px"}} htmlFor="admin-dashboard-full-name">

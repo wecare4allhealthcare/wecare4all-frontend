@@ -7,10 +7,9 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { showToast } from "../../../components/Toast";
-import { API, Spinner } from "./shared";
+import { adminFetch, API, Spinner, downloadCsv } from "./shared";
 
 export default function PaymentVerifications({ token }) {
-  const [settings, setSettings] = useState(null);
   const [form, setForm] = useState({ manual_upi_enabled: false, upi_id: "", payee_name: "", phone: "", qr_url: "",
     bank_account_name: "", bank_account_type: "", bank_account_number: "", bank_name: "", bank_ifsc: "" });
   const [saving, setSaving] = useState(false);
@@ -25,10 +24,37 @@ export default function PaymentVerifications({ token }) {
   // specifically fits a payment-settings page topically.
   const [tiles, setTiles] = useState({ waitlist_enabled: false, payments_enabled: false });
   const [savingTile, setSavingTile] = useState(null); // which key is currently saving, or null
+  const [busyId, setBusyId] = useState(null);
+  const [exporting, setExporting] = useState(false);
+
+  const exportPendingCsv = async () => {
+    setExporting(true);
+    try {
+      const queues = [
+        { url: "/admin/pending-payment-verifications", key: "appointments", type: "Appointment", name: (r) => r.patient_name, amount: (r) => r.payment_amount },
+        { url: "/admin/pharmacy-subscriptions/pending-verifications", key: "subscriptions", type: "Pharmacy subscription", name: (r) => r.pharmacies?.name, amount: (r) => r.amount },
+        { url: "/admin/lab-subscriptions/pending-verifications", key: "subscriptions", type: "Lab subscription", name: (r) => r.labs?.name, amount: (r) => r.amount },
+        { url: "/admin/lab-bookings/pending-payment-verifications", key: "bookings", type: "Lab booking", name: (r) => r.patient_name, amount: (r) => r.total_amount },
+        { url: "/admin/family-plan-subscriptions/pending-payment-verifications", key: "subscriptions", type: "Family Plan", name: (r) => r.billing_cycle, amount: (r) => r.amount },
+        { url: "/home-healthcare/admin/pending-payment-verifications", key: "bookings", type: "Home healthcare", name: (r) => r.home_healthcare_services?.name, amount: (r) => r.calculated_price },
+        { url: "/admin/pharmacy-orders/pending-payment-verifications", key: "orders", type: "Pharmacy order", name: () => "Pharmacy order", amount: (r) => r.total_amount },
+      ];
+      const rows = [["Type", "Name", "Amount", "UTR", "Created"]];
+      for (const q of queues) {
+        const res = await adminFetch(`${API}${q.url}`, { headers: { Authorization: `Bearer ${token}` } });
+        const json = await res.json();
+        for (const item of (json[q.key] || [])) {
+          rows.push([q.type, q.name(item) || "", q.amount(item) ?? "", item.payment_reference || "", item.created_at || ""]);
+        }
+      }
+      downloadCsv(`payment-verifications-${new Date().toISOString().slice(0,10)}.csv`, rows);
+    } catch { showToast("Couldn't export payment verifications.", "error"); }
+    finally { setExporting(false); }
+  };
 
   const loadTiles = async () => {
     try {
-      const res = await fetch(`${API}/patient-dashboard-settings`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/patient-dashboard-settings`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setTiles({ waitlist_enabled: !!json.waitlist_enabled, payments_enabled: !!json.payments_enabled });
     } catch {}
@@ -39,7 +65,7 @@ export default function PaymentVerifications({ token }) {
     setSavingTile(key);
     setTiles(t => ({ ...t, [key]: next })); // optimistic
     try {
-      const res = await fetch(`${API}/admin/patient-dashboard-settings`, {
+      const res = await adminFetch(`${API}/admin/patient-dashboard-settings`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ [key]: next }),
       });
@@ -50,9 +76,8 @@ export default function PaymentVerifications({ token }) {
 
   const loadSettings = async () => {
     try {
-      const res = await fetch(`${API}/payment-settings`);
+      const res = await adminFetch(`${API}/admin/payment-settings`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
-      setSettings(json);
       setForm({
         manual_upi_enabled: json.manual_upi_enabled || false,
         upi_id: json.upi_id || "",
@@ -71,7 +96,7 @@ export default function PaymentVerifications({ token }) {
   const loadPending = async () => {
     setLoadingPending(true);
     try {
-      const res = await fetch(`${API}/admin/pending-payment-verifications`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/pending-payment-verifications`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setPending(json.appointments || []);
     } catch { setPending([]); }
@@ -83,7 +108,7 @@ export default function PaymentVerifications({ token }) {
   const saveSettings = async () => {
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/payment-settings`, {
+      const res = await adminFetch(`${API}/admin/payment-settings`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(form),
       });
@@ -95,8 +120,10 @@ export default function PaymentVerifications({ token }) {
   };
 
   const verify = async (id, approve) => {
+    if (busyId) return;
+    setBusyId(id);
     try {
-      const res = await fetch(`${API}/admin/appointments/${id}/verify-payment`, {
+      const res = await adminFetch(`${API}/admin/appointments/${id}/verify-payment`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ approve }),
       });
@@ -105,15 +132,24 @@ export default function PaymentVerifications({ token }) {
       showToast(approve ? "Payment approved — appointment confirmed." : "Payment rejected.", "success");
       loadPending();
     } catch { showToast("Network error.", "error"); }
+    finally { setBusyId(null); }
   };
 
   const inp = { width: "100%", border: "1.5px solid var(--wc-border)", borderRadius: 8, padding: "9px 11px", fontFamily: "'Inter',sans-serif", fontSize: 13.5, marginBottom: 10 };
 
   return (
     <div>
-      <h1 style={{ fontFamily: "'Manrope',sans-serif", fontSize: 26, color: "var(--wc-navy)", margin: "0 0 4px" }}>
-        UPI Payment Verification
-      </h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 4 }}>
+        <h1 style={{ fontFamily: "'Manrope',sans-serif", fontSize: 26, color: "var(--wc-navy)", margin: 0 }}>
+          UPI Payment Verification
+        </h1>
+        <button onClick={exportPendingCsv} disabled={exporting}
+          style={{ padding: "7px 14px", borderRadius: 8, cursor: exporting ? "wait" : "pointer",
+            fontFamily: "'Inter',sans-serif", fontSize: 12, fontWeight: 700,
+            border: "1.5px solid var(--wc-border)", background: "#fff", color: "var(--wc-navy)" }}>
+          {exporting ? "Exporting…" : "⬇ Export CSV"}
+        </button>
+      </div>
       <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 13, color: "var(--wc-muted)", marginBottom: 20 }}>
         Temporary manual UPI payment fallback — use while Razorpay isn't available (e.g. GST registration pending).
       </p>
@@ -203,10 +239,10 @@ export default function PaymentVerifications({ token }) {
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => verify(a.id, true)} style={{ background: "var(--wc-green)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            <button onClick={() => verify(a.id, true)} disabled={busyId === a.id} style={{ background: "var(--wc-green)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: busyId === a.id ? "wait" : "pointer", opacity: busyId === a.id ? 0.6 : 1 }}>
               ✓ Approve
             </button>
-            <button onClick={() => verify(a.id, false)} style={{ background: "#fef2f2", color: "#991b1b", border: "1.5px solid #fecaca", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            <button onClick={() => verify(a.id, false)} disabled={busyId === a.id} style={{ background: "#fef2f2", color: "#991b1b", border: "1.5px solid #fecaca", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: busyId === a.id ? "wait" : "pointer", opacity: busyId === a.id ? 0.6 : 1 }}>
               ✕ Reject
             </button>
           </div>
@@ -259,11 +295,12 @@ export default function PaymentVerifications({ token }) {
 function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label, amountKey, subtitle }) {
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}${pendingUrl}`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}${pendingUrl}`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setPending(json[listKey] || []);
     } catch { setPending([]); }
@@ -272,8 +309,10 @@ function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label,
   useEffect(() => { load(); }, []);
 
   const verify = async (id, approve) => {
+    if (busyId) return;
+    setBusyId(id);
     try {
-      const res = await fetch(`${API}${verifyUrlBase}/${id}/verify-payment`, {
+      const res = await adminFetch(`${API}${verifyUrlBase}/${id}/verify-payment`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ approve }),
       });
@@ -282,6 +321,7 @@ function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label,
       showToast(approve ? "Payment approved." : "Payment rejected.", "success");
       load();
     } catch { showToast("Network error.", "error"); }
+    finally { setBusyId(null); }
   };
 
   return (
@@ -299,10 +339,10 @@ function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label,
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => verify(item.id, true)} style={{ background: "var(--wc-green)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            <button onClick={() => verify(item.id, true)} disabled={busyId === item.id} style={{ background: "var(--wc-green)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: busyId === item.id ? "wait" : "pointer", opacity: busyId === item.id ? 0.6 : 1 }}>
               ✓ Approve
             </button>
-            <button onClick={() => verify(item.id, false)} style={{ background: "#fef2f2", color: "#991b1b", border: "1.5px solid #fecaca", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            <button onClick={() => verify(item.id, false)} disabled={busyId === item.id} style={{ background: "#fef2f2", color: "#991b1b", border: "1.5px solid #fecaca", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: busyId === item.id ? "wait" : "pointer", opacity: busyId === item.id ? 0.6 : 1 }}>
               ✕ Reject
             </button>
           </div>
@@ -322,11 +362,12 @@ function PatientPaymentQueue({ token, pendingUrl, verifyUrlBase, listKey, label,
 function PartnerSubQueue({ token, type, label }) {
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/${type}-subscriptions/pending-verifications`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/${type}-subscriptions/pending-verifications`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setPending(json.subscriptions || []);
     } catch { setPending([]); }
@@ -335,8 +376,10 @@ function PartnerSubQueue({ token, type, label }) {
   useEffect(() => { load(); }, []);
 
   const verify = async (id, approve) => {
+    if (busyId) return;
+    setBusyId(id);
     try {
-      const res = await fetch(`${API}/admin/${type}-subscriptions/${id}/verify-payment`, {
+      const res = await adminFetch(`${API}/admin/${type}-subscriptions/${id}/verify-payment`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ approve }),
       });
@@ -345,6 +388,7 @@ function PartnerSubQueue({ token, type, label }) {
       showToast(approve ? "Payment approved — subscription active." : "Payment rejected.", "success");
       load();
     } catch { showToast("Network error.", "error"); }
+    finally { setBusyId(null); }
   };
 
   const planKey = type === "pharmacy" ? "pharmacy_plans" : "lab_plans";
@@ -369,10 +413,10 @@ function PartnerSubQueue({ token, type, label }) {
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => verify(s.id, true)} style={{ background: "var(--wc-green)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            <button onClick={() => verify(s.id, true)} disabled={busyId === s.id} style={{ background: "var(--wc-green)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: busyId === s.id ? "wait" : "pointer", opacity: busyId === s.id ? 0.6 : 1 }}>
               ✓ Approve
             </button>
-            <button onClick={() => verify(s.id, false)} style={{ background: "#fef2f2", color: "#991b1b", border: "1.5px solid #fecaca", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            <button onClick={() => verify(s.id, false)} disabled={busyId === s.id} style={{ background: "#fef2f2", color: "#991b1b", border: "1.5px solid #fecaca", borderRadius: 7, padding: "8px 14px", fontWeight: 700, fontSize: 12.5, cursor: busyId === s.id ? "wait" : "pointer", opacity: busyId === s.id ? 0.6 : 1 }}>
               ✕ Reject
             </button>
           </div>

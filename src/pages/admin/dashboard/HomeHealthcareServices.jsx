@@ -14,7 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { API, SectionHead } from "./shared";
+import { adminFetch, API, SectionHead } from "./shared";
 import { showToast } from "../../../components/Toast";
 import MedicineDeliveryAreas, { PrescriptionButton } from "./MedicineDeliveryAreas";
 
@@ -62,7 +62,7 @@ export default function HomeHealthcareServices({ token }) {
   const fetchList = async () => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/home-healthcare/admin/services`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/home-healthcare/admin/services`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setList(json.services || []);
     } catch { setErr(t("adminPages.homeHealthcareServices.loadFailed")); }
@@ -99,7 +99,7 @@ export default function HomeHealthcareServices({ token }) {
       category:           form.category.trim() || null,
     };
     try {
-      const res  = await fetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
+      const res  = await adminFetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || t("adminPages.homeHealthcareServices.saveFailed")); return; }
       setShowForm(false);
@@ -109,7 +109,7 @@ export default function HomeHealthcareServices({ token }) {
   };
 
   const toggle = async (s) => {
-    await fetch(`${API}/home-healthcare/admin/services/${s.id}`, {
+    await adminFetch(`${API}/home-healthcare/admin/services/${s.id}`, {
       method:"PUT",
       headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
       body: JSON.stringify({ ...s, is_active: !s.is_active }),
@@ -119,7 +119,7 @@ export default function HomeHealthcareServices({ token }) {
 
   const del = async (id) => {
     if (!window.confirm(t("adminPages.homeHealthcareServices.confirmDelete"))) return;
-    await fetch(`${API}/home-healthcare/admin/services/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/home-healthcare/admin/services/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
     fetchList();
   };
 
@@ -233,7 +233,7 @@ export default function HomeHealthcareServices({ token }) {
               onChange={e=>setForm(f=>({...f,description:e.target.value}))}
               placeholder={t("adminPages.homeHealthcareServices.descriptionPlaceholder")}/>
 
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
+            <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
               <div>
                 <label style={lbl} htmlFor="hhs-price">{t("adminPages.homeHealthcareServices.basePrice")}</label>
                 <input id="hhs-price" type="number" onWheel={e=>e.currentTarget.blur()} style={inp}
@@ -260,7 +260,7 @@ export default function HomeHealthcareServices({ token }) {
               </div>
             )}
 
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
+            <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
               <div>
                 <label style={lbl} htmlFor="hhs-weekend">{t("adminPages.homeHealthcareServices.weekendMultiplier")}</label>
                 <input id="hhs-weekend" type="number" onWheel={e=>e.currentTarget.blur()} style={inp}
@@ -404,7 +404,7 @@ function BookingsTab({ token }) {
   const fetchBookings = async (f = filter) => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/home-healthcare/admin/bookings?status=${f}&page_size=100`,
+      const res  = await adminFetch(`${API}/home-healthcare/admin/bookings?status=${f}&page_size=100`,
         { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setBookings(json.bookings || []);
@@ -417,7 +417,7 @@ function BookingsTab({ token }) {
   const updateBooking = async (id, patch) => {
     setSavingId(id);
     try {
-      const res = await fetch(`${API}/home-healthcare/admin/bookings/${id}`, {
+      const res = await adminFetch(`${API}/home-healthcare/admin/bookings/${id}`, {
         method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify(patch),
       });

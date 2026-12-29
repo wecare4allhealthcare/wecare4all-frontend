@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Spinner, SectionHead } from "./shared";
+import { adminFetch, API, Spinner, SectionHead } from "./shared";
 
 // Accidentally left behind in the pre-split admin/Dashboard.jsx during
 // the Phase 14 file split — same class of bug as SPECS/INFRA/ACCREDS
@@ -23,7 +23,7 @@ export default function Announcements({ token }) {
 
   const fetchList = async () => {
     try {
-      const res  = await fetch(`${API}/admin/announcements`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/admin/announcements`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setList(json.announcements || []);
     } catch { setList([]); }
@@ -35,7 +35,7 @@ export default function Announcements({ token }) {
     if (!message.trim()) { setErr(t("adminPages.announcements.messageRequired")); return; }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/announcements`, {
+      const res = await adminFetch(`${API}/admin/announcements`, {
         method: "POST",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({
@@ -52,12 +52,12 @@ export default function Announcements({ token }) {
   };
 
   const toggle = async (id) => {
-    await fetch(`${API}/admin/announcements/${id}/toggle`, { method:"PUT", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/admin/announcements/${id}/toggle`, { method:"PUT", headers:{ Authorization:`Bearer ${token}` }});
     fetchList();
   };
   const remove = async (id) => {
     if (!window.confirm(t("adminPages.announcements.confirmDelete"))) return;
-    await fetch(`${API}/admin/announcements/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/admin/announcements/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
     fetchList();
   };
 

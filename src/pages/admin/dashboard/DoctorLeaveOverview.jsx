@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Spinner, SectionHead } from "./shared";
+import { adminFetch, API, Spinner, SectionHead } from "./shared";
 
 
 // ── DOCTOR LEAVE ──────────────────────────────────────────────
@@ -16,7 +16,7 @@ export default function DoctorLeaveOverview({ token }) {
     (async()=>{
       setLoading(true);
       try {
-        const res  = await fetch(`${API}/admin/doctors-on-leave`, {
+        const res  = await adminFetch(`${API}/admin/doctors-on-leave`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         const json = await res.json();

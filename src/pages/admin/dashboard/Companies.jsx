@@ -8,7 +8,7 @@
 import { useState, useEffect, Fragment } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { showToast } from "../../../components/Toast";
-import { API, Spinner, SectionHead, Badge, DeleteButton, PaginationBar } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, Badge, DeleteButton, PaginationBar } from "./shared";
 
 const STATUS_OPTIONS = ["pending", "active", "suspended", "expired"];
 const COMPANIES_PAGE_SIZE = 10;
@@ -39,7 +39,7 @@ export default function Companies({ token }) {
       if (search) params.set("search", search);
       params.set("page", String(p));
       params.set("page_size", String(COMPANIES_PAGE_SIZE));
-      const res = await fetch(`${API}/admin/companies?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/companies?${params}`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setCompanies(json.companies || []);
       setTotalCount(json.total || 0);
@@ -50,7 +50,7 @@ export default function Companies({ token }) {
 
   const fetchPlans = async () => {
     try {
-      const res = await fetch(`${API}/company/plans`);
+      const res = await adminFetch(`${API}/company/plans`);
       const json = await res.json();
       setPlans(json.plans || []);
     } catch { setPlans([]); }
@@ -72,7 +72,7 @@ export default function Companies({ token }) {
       const params = new URLSearchParams();
       if (statusFilter) params.set("status", statusFilter);
       if (search) params.set("search", search);
-      const res = await fetch(`${API}/admin/companies?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/companies?${params}`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       const all = json.companies || [];
       const rows = [
@@ -99,7 +99,7 @@ export default function Companies({ token }) {
   const activate = async (id) => {
     if (!selectedPlan) { showToast("Choose a plan first.", "info"); return; }
     try {
-      const res = await fetch(`${API}/admin/companies/${id}/activate`, {
+      const res = await adminFetch(`${API}/admin/companies/${id}/activate`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ plan_id: selectedPlan, note }),
@@ -115,7 +115,7 @@ export default function Companies({ token }) {
   const changeStatus = async (id, status) => {
     if (!window.confirm(`Set this company's status to "${status}"?`)) return;
     try {
-      const res = await fetch(`${API}/admin/companies/${id}/status`, {
+      const res = await adminFetch(`${API}/admin/companies/${id}/status`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status }),
@@ -138,7 +138,7 @@ export default function Companies({ token }) {
     }
     setAddSaving(true);
     try {
-      const res = await fetch(`${API}/admin/companies`, {
+      const res = await adminFetch(`${API}/admin/companies`, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           ...addForm,
@@ -214,13 +214,13 @@ export default function Companies({ token }) {
           <input placeholder="Password (leave blank to auto-generate)" value={addForm.password}
             onChange={e => setAddForm(f => ({ ...f, password: e.target.value }))}
             style={{ ...addInp, marginBottom: 10 }} />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+          <div className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
             <input placeholder="Contact Person" value={addForm.contact_person}
               onChange={e => setAddForm(f => ({ ...f, contact_person: e.target.value }))} style={addInp} />
             <input placeholder="Contact Mobile" value={addForm.contact_mobile}
               onChange={e => setAddForm(f => ({ ...f, contact_mobile: e.target.value }))} style={addInp} />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+          <div className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
             <input placeholder="Industry" value={addForm.industry}
               onChange={e => setAddForm(f => ({ ...f, industry: e.target.value }))} style={addInp} />
             <input type="number" placeholder="Approx. Employee Count" value={addForm.declared_employee_count}
@@ -314,7 +314,7 @@ export default function Companies({ token }) {
                         // function further down in this file). Every successful
                         // company deletion threw a ReferenceError right after
                         // the DELETE request succeeded.
-                        const res = await fetch(`${API}/admin/companies/${c.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                        const res = await adminFetch(`${API}/admin/companies/${c.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                         if(res.ok) fetchCompanies(page); else showToast("Couldn't delete this company.","error");
                       }}/>
                   </td>
@@ -379,7 +379,7 @@ function PlansTab({ token, onPlansChanged }) {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/company-plans`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/company-plans`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setPlans(json.plans || []);
     } catch { setPlans([]); }
@@ -410,7 +410,7 @@ function PlansTab({ token, onPlansChanged }) {
         is_active: form.is_active,
       };
       const url = editing ? `${API}/admin/company-plans/${editing.id}` : `${API}/admin/company-plans`;
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
@@ -425,7 +425,7 @@ function PlansTab({ token, onPlansChanged }) {
 
   const toggle = async (p) => {
     try {
-      await fetch(`${API}/admin/company-plans/${p.id}/toggle`, { method: "PUT", headers: { Authorization: `Bearer ${token}` } });
+      await adminFetch(`${API}/admin/company-plans/${p.id}/toggle`, { method: "PUT", headers: { Authorization: `Bearer ${token}` } });
       fetchAll(); onPlansChanged?.();
     } catch { showToast("Network error.", "error"); }
   };
@@ -537,7 +537,7 @@ function CompanyLinksPanel({ company, token, onUpdated }) {
     const next = !enabled;
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/companies/${company.id}/booking-mode`, {
+      const res = await adminFetch(`${API}/admin/companies/${company.id}/booking-mode`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ employee_self_booking_enabled: next }),
@@ -557,7 +557,7 @@ function CompanyLinksPanel({ company, token, onUpdated }) {
   const generateInviteCode = async () => {
     setGenLoading(true);
     try {
-      const res = await fetch(`${API}/admin/companies/${company.id}/generate-invite-code`, {
+      const res = await adminFetch(`${API}/admin/companies/${company.id}/generate-invite-code`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -641,7 +641,7 @@ function QuoteRequestsTab({ token }) {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/company-quote-requests`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/company-quote-requests`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setRequests(json.requests || []);
     } catch { setRequests([]); }
@@ -653,7 +653,7 @@ function QuoteRequestsTab({ token }) {
     if (status === "quoted" && (!amount || Number(amount) <= 0)) { showToast("Enter a quoted amount.", "info"); return; }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/company-quote-requests/${id}`, {
+      const res = await adminFetch(`${API}/admin/company-quote-requests/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status, quoted_amount: status === "quoted" ? Number(amount) : null, admin_notes: notes || null }),
@@ -736,7 +736,7 @@ function EnquiriesTab({ token }) {
   const fetchAll = async (f = filter, p = enqPage) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/company-enquiries?status=${f}&page=${p}&page_size=10`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/company-enquiries?status=${f}&page=${p}&page_size=10`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setEnquiries(json.enquiries || []);
       if (json.status_counts) setStatusCounts(json.status_counts);
@@ -754,7 +754,7 @@ function EnquiriesTab({ token }) {
     }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/company-enquiries/${id}/approve`, {
+      const res = await adminFetch(`${API}/admin/company-enquiries/${id}/approve`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ employee_id_prefix: cleanPrefix, admin_notes: notes || null }),
@@ -772,7 +772,7 @@ function EnquiriesTab({ token }) {
   const reject = async (id) => {
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/company-enquiries/${id}/reject`, {
+      const res = await adminFetch(`${API}/admin/company-enquiries/${id}/reject`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ admin_notes: notes || null }),

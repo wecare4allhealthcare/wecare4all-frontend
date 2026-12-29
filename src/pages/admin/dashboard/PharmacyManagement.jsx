@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isPriceLocked, pharmacyPaymentInfo } from "../../../utils/pharmacyPayment";
-import { API, SectionHead, DeleteButton, PartnerApplicationsQueue, PartnerPlansTab } from "./shared";
+import { adminFetch, API, SectionHead, DeleteButton, PartnerApplicationsQueue, PartnerPlansTab } from "./shared";
 
 const STATUS_META = {
   pending:          { label:"Pending",          bg:"#fef9c3", color:"#854d0e" },
@@ -72,11 +72,11 @@ export default function PharmacyManagement({ token }) {
     // doesn't take the other two down with it, and the error message
     // reflects only what actually failed.
     const [pRes, sRes, oRes] = await Promise.allSettled([
-      fetch(`${API}/admin/pharmacies`,      { headers:{ Authorization:`Bearer ${token}` }}).then(r=>r.json()),
-      fetch(`${API}/admin/pharmacy-staff`,  { headers:{ Authorization:`Bearer ${token}` }}).then(r=>r.json()),
-      fetch(`${API}/admin/pharmacy-orders`, { headers:{ Authorization:`Bearer ${token}` }}).then(r=>r.json()),
+      adminFetch(`${API}/admin/pharmacies`,      { headers:{ Authorization:`Bearer ${token}` }}).then(r=>r.json()),
+      adminFetch(`${API}/admin/pharmacy-staff`,  { headers:{ Authorization:`Bearer ${token}` }}).then(r=>r.json()),
+      adminFetch(`${API}/admin/pharmacy-orders`, { headers:{ Authorization:`Bearer ${token}` }}).then(r=>r.json()),
     ]);
-    fetch(`${API}/pharmacy-settings`, { headers:{ Authorization:`Bearer ${token}` }})
+    adminFetch(`${API}/pharmacy-settings`, { headers:{ Authorization:`Bearer ${token}` }})
       .then(r=>r.json()).then(j=>{
         setDoctorCanSend(!!j.doctor_can_send);
         setPatientOrderingEnabled(!!j.patient_ordering_enabled);
@@ -102,7 +102,7 @@ export default function PharmacyManagement({ token }) {
       // and URL depending on whether editingPharmId is set.
       const url    = editingPharmId ? `${API}/admin/pharmacies/${editingPharmId}` : `${API}/admin/pharmacies`;
       const method = editingPharmId ? "PUT" : "POST";
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ ...pharmForm, specialisations: parseSpecs(pharmForm.specialisations) }),
       });
@@ -122,7 +122,7 @@ export default function PharmacyManagement({ token }) {
   };
 
   const togglePharmacy = async (p) => {
-    await fetch(`${API}/admin/pharmacies/${p.id}`, {
+    await adminFetch(`${API}/admin/pharmacies/${p.id}`, {
       method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
       body: JSON.stringify({ ...p, is_active: !p.is_active }),
     });
@@ -136,7 +136,7 @@ export default function PharmacyManagement({ token }) {
     }
     setSaving(true); setErr(null);
     try {
-      const res = await fetch(`${API}/admin/pharmacy-staff`, {
+      const res = await adminFetch(`${API}/admin/pharmacy-staff`, {
         method:"POST", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify(staffForm),
       });
@@ -151,7 +151,7 @@ export default function PharmacyManagement({ token }) {
   };
 
   const toggleStaff = async (s) => {
-    await fetch(`${API}/admin/pharmacy-staff/${s.id}/toggle`, { method:"PUT", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/admin/pharmacy-staff/${s.id}/toggle`, { method:"PUT", headers:{ Authorization:`Bearer ${token}` }});
     fetchAll();
   };
 
@@ -160,7 +160,7 @@ export default function PharmacyManagement({ token }) {
     setTogglingSetting(true);
     setDoctorCanSend(next); // optimistic
     try {
-      const res = await fetch(`${API}/admin/pharmacy-settings`, {
+      const res = await adminFetch(`${API}/admin/pharmacy-settings`, {
         method:"PUT",
         headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ doctor_can_send: next }),
@@ -175,7 +175,7 @@ export default function PharmacyManagement({ token }) {
     setTogglingPatientSetting(true);
     setPatientOrderingEnabled(next); // optimistic
     try {
-      const res = await fetch(`${API}/admin/pharmacy-settings`, {
+      const res = await adminFetch(`${API}/admin/pharmacy-settings`, {
         method:"PUT",
         headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ patient_ordering_enabled: next }),
@@ -194,7 +194,7 @@ export default function PharmacyManagement({ token }) {
     setEligibleLoading(true);
     try {
       const q   = search ? `?search=${encodeURIComponent(search)}` : "";
-      const res = await fetch(`${API}/admin/pharmacy-eligible-appointments${q}`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res = await adminFetch(`${API}/admin/pharmacy-eligible-appointments${q}`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setEligibleAppts(json.appointments || []);
     } catch { setEligibleAppts([]); }
@@ -204,7 +204,7 @@ export default function PharmacyManagement({ token }) {
   const sendForAppt = async (apptId) => {
     setSendingApptId(apptId);
     try {
-      const res  = await fetch(`${API}/pharmacy/orders`, {
+      const res  = await adminFetch(`${API}/pharmacy/orders`, {
         method:"POST",
         headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ appointment_id: apptId }),
@@ -343,13 +343,13 @@ export default function PharmacyManagement({ token }) {
               <label style={lbl} htmlFor="ph-address">Address</label>
               <input id="ph-address" style={{...inp,marginBottom:"10px"}} value={pharmForm.address}
                 onChange={e=>setPharmForm(f=>({...f,address:e.target.value}))}/>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"10px"}}>
+              <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"10px"}}>
                 <input style={inp} placeholder="City" value={pharmForm.city}
                   onChange={e=>setPharmForm(f=>({...f,city:e.target.value}))}/>
                 <input style={inp} placeholder="Phone" value={pharmForm.phone}
                   onChange={e=>setPharmForm(f=>({...f,phone:e.target.value}))}/>
               </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 2fr",gap:"10px",marginBottom:"10px"}}>
+              <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 2fr",gap:"10px",marginBottom:"10px"}}>
                 <input aria-label="Pincode" style={inp} placeholder="Pincode" inputMode="numeric" maxLength={10} value={pharmForm.pincode}
                   onChange={e=>setPharmForm(f=>({...f,pincode:e.target.value.replace(/[^0-9 ]/g,"")}))}/>
                 <input aria-label="Specialisations" style={inp} placeholder="Specialisations, comma separated (e.g. Generic medicines, Diabetic care)" value={pharmForm.specialisations}
@@ -407,7 +407,7 @@ export default function PharmacyManagement({ token }) {
               <DeleteButton small
                 confirmText={`Permanently delete "${p.name}"? This also removes its staff logins and all pharmacy orders tied to it. This cannot be undone.`}
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/pharmacies/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  const res=await adminFetch(`${API}/admin/pharmacies/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                   if(res.ok) fetchAll(); else alert("Couldn't delete this pharmacy.");
                 }}/>
             </div>
@@ -475,7 +475,7 @@ export default function PharmacyManagement({ token }) {
               <DeleteButton small
                 confirmText={`Permanently delete ${s.full_name}'s staff login? This cannot be undone.`}
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/pharmacy-staff/${s.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  const res=await adminFetch(`${API}/admin/pharmacy-staff/${s.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                   if(res.ok) fetchAll(); else alert("Couldn't delete this staff account.");
                 }}/>
             </div>
@@ -544,7 +544,7 @@ export default function PharmacyManagement({ token }) {
                   {!["cancelled","delivered"].includes(o.status) && (
                     <button onClick={async()=>{
                         if(!window.confirm(`Cancel order #${o.id.slice(-8).toUpperCase()}? This keeps the record but marks it cancelled.`)) return;
-                        const res=await fetch(`${API}/admin/pharmacy-orders/${o.id}/cancel`,{method:"PUT",headers:{Authorization:`Bearer ${token}`}});
+                        const res=await adminFetch(`${API}/admin/pharmacy-orders/${o.id}/cancel`,{method:"PUT",headers:{Authorization:`Bearer ${token}`}});
                         if(res.ok) fetchAll(); else alert("Couldn't cancel this order.");
                       }}
                       style={{padding:"5px 12px",borderRadius:"7px",border:"1.5px solid #fecaca",
@@ -556,7 +556,7 @@ export default function PharmacyManagement({ token }) {
                   <DeleteButton small
                     confirmText={`Permanently delete order #${o.id.slice(-8).toUpperCase()}? This cannot be undone.`}
                     onDelete={async()=>{
-                      const res=await fetch(`${API}/admin/pharmacy-orders/${o.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                      const res=await adminFetch(`${API}/admin/pharmacy-orders/${o.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                       if(res.ok) fetchAll(); else alert("Couldn't delete this order.");
                     }}/>
                 </div>

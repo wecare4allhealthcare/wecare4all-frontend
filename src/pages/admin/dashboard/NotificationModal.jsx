@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { API } from "./shared";
+import { adminFetch, API } from "./shared";
 import { useModalA11y } from "../../../hooks/useModalA11y";
 
 
@@ -18,7 +18,7 @@ export default function NotificationModal({ token, onClose }) {
     if(!form.subject.trim()||!form.message.trim()){setErr(t("adminPages.notificationModal.requiredFields"));return;}
     setSending(true);
     try{
-      const res=await fetch(`${API}/admin/notify`,{
+      const res=await adminFetch(`${API}/admin/notify`,{
         method:"POST",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify(form),

@@ -14,7 +14,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import NotificationBell from "../../components/NotificationBell";
-import { API } from "./dashboard/shared";
+import { adminFetch, API } from "./dashboard/shared";
 import NotificationModal      from "./dashboard/NotificationModal";
 import Announcements          from "./dashboard/Announcements";
 import LiveFeed                from "./dashboard/LiveFeed";
@@ -63,7 +63,7 @@ function AdminChangePassword({ token }) {
 
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/change-password`, {
+      const res = await adminFetch(`${API}/admin/change-password`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ current_password: current, new_password: next }),
@@ -124,7 +124,7 @@ function AdminSecurity({ token }) {
 
   const load = async () => {
     try {
-      const res = await fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       if (res.ok) setEnabled(!!json.totp_enabled);
     } catch {}
@@ -168,17 +168,28 @@ const G = `
 /* Card action rows: wrap on every viewport so buttons stay visible.
    Horizontal touch-scroll is the fallback if a row is still wider than
    the card (mobile admin screenshots, Dec 2026). */
-.ad-card-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+.ad-card-actions,.admin-row-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
   width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;
   padding-bottom:2px;}
 @media(min-width:700px){
-  .ad-card-actions{width:auto;max-width:none;overflow-x:visible;}
+  .ad-card-actions,.admin-row-actions{width:auto;max-width:none;overflow-x:visible;}
+}
+@media(max-width:699px){
+  .ad-modal-grid{grid-template-columns:1fr!important;}
+  .ad-emp-row{flex-direction:column!important;gap:2px;}
+  .ad-emp-row > div:first-child{width:auto!important;}
 }
 .nav-item{display:flex;align-items:center;gap:10px;padding:12px 20px;
   font-family:'Inter',sans-serif;font-size:13px;font-weight:500;
   color:rgba(255,255,255,.58);cursor:pointer;transition:all .2s;
   border-left:3px solid transparent;text-decoration:none;border:none;
   background:transparent;width:100%;text-align:left;}
+.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+  background:#dc2626;color:#fff;font-size:10px;font-weight:700;display:inline-flex;
+  align-items:center;justify-content:center;line-height:1;}
+.tab-badge{position:absolute;top:2px;right:8px;min-width:14px;height:14px;padding:0 3px;
+  border-radius:999px;background:#dc2626;color:#fff;font-size:9px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;line-height:1;}
 .nav-item:hover{color:#fff;background:rgba(255,255,255,.07);}
 .nav-item.active{color:var(--wc-green-pale);border-left:3px solid var(--wc-green);background:rgba(91,158,50,.12);}
 /* Mobile bottom bar */
@@ -221,7 +232,7 @@ const G = `
     border-bottom:1px solid rgba(255,255,255,.12);}
   .ad-content{padding-top:62px!important;}
 }
-.tab-btn-bar{flex:0 0 auto;min-width:64px;display:flex;flex-direction:column;align-items:center;
+.tab-btn-bar{position:relative;flex:0 0 auto;min-width:64px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;border:none;background:transparent;text-decoration:none;
   cursor:pointer;font-family:'Inter',sans-serif;font-size:9px;font-weight:600;
   color:rgba(255,255,255,.5);transition:all .2s;padding:4px 6px;white-space:nowrap;}
@@ -320,29 +331,53 @@ export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const token = localStorage.getItem("wc4a_token");
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   // Older notifications and emails used these link names.
   const requestedTab = searchParams.get("tab") || searchParams.get("section") || "overview";
   const section = {
     lab_bookings: "lab_family", lab_applications: "lab_family", pharmacy_applications: "pharmacy",
     pharmacy_subscription_verifications: "payment_verifications", lab_subscription_verifications: "payment_verifications",
   }[requestedTab] || requestedTab;
-  const setSection = (id) => setSearchParams({ tab: id });
   const [stats,    setStats]    = useState(null);
   const [showNotify, setShowNotify] = useState(false);
+  const [queueCounts, setQueueCounts] = useState({
+    payment_verifications: 0, refunds: 0, contacts: 0, upgrade_requests: 0,
+  });
 
   useEffect(()=>{
     document.title="Admin Dashboard — We Care 4 'all'";
     fetchStats();
+    fetchQueueCounts();
+    const id = setInterval(fetchQueueCounts, 30000);
+    return () => clearInterval(id);
   },[]);
 
   const fetchStats=async()=>{
     try{
-      const res=await fetch(`${API}/admin/stats`,
+      const res=await adminFetch(`${API}/admin/stats`,
         {headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setStats(json);
     }catch{}
+  };
+
+  const fetchQueueCounts=async()=>{
+    try{
+      const res=await adminFetch(`${API}/admin/queue-counts`,
+        {headers:{Authorization:`Bearer ${token}`}});
+      const json=await res.json();
+      if(res.ok) setQueueCounts({
+        payment_verifications: json.payment_verifications || 0,
+        refunds: json.refunds || 0,
+        contacts: json.contacts || 0,
+        upgrade_requests: json.upgrade_requests || 0,
+      });
+    }catch{}
+  };
+
+  const badgeFor = (id) => {
+    const n = queueCounts[id] || 0;
+    return n > 0 ? n : 0;
   };
 
   return(
@@ -413,6 +448,7 @@ export default function AdminDashboard() {
               className={`nav-item${section===id?" active":""}`}>
               <span style={{fontSize:"16px",flexShrink:0}}>{icon}</span>
               <span className="nav-label">{t(`adminDashboard.nav.${id}`, label)}</span>
+              {badgeFor(id) > 0 && <span className="nav-badge">{badgeFor(id) > 99 ? "99+" : badgeFor(id)}</span>}
             </Link>
           ))}
         </nav>
@@ -482,6 +518,7 @@ export default function AdminDashboard() {
           <Link key={id} to={`/admin/dashboard?tab=${id}`}
             className={`tab-btn-bar${section===id?" active":""}`}>
             <span className="ti">{icon}</span>
+            {badgeFor(id) > 0 && <span className="tab-badge">{badgeFor(id) > 99 ? "99+" : badgeFor(id)}</span>}
             {/* Full label, ellipsis-truncated by CSS (max-width on .tl) instead
                 of .slice(0,5) — slicing a Tamil string by character count can
                 cut a combining vowel sign off from its base consonant,

@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { API } from "./shared";
+import { adminFetch, API } from "./shared";
 import { useModalA11y } from "../../../hooks/useModalA11y";
 
 
@@ -21,7 +21,7 @@ export default function SendMessageModal({ patient, token, onClose }) {
     if (!message.trim()) { setResult({ ok:false, text:t("adminPages.sendMessageModal.messageRequired") }); return; }
     setSending(true); setResult(null);
     try {
-      const res  = await fetch(`${API}/admin/notify-patient`, {
+      const res  = await adminFetch(`${API}/admin/notify-patient`, {
         method: "POST",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
         body: JSON.stringify({ patient_id:patient.id, subject:subject.trim(), message:message.trim(), type }),

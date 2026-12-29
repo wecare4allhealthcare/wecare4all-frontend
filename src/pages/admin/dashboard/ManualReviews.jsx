@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton } from "./shared";
 
 const emptyForm = { screenshot_url: "", reviewer_name: "", rating: "", caption: "", is_active: true, sort_order: 999 };
 
@@ -32,7 +32,7 @@ export default function ManualReviews({ token }) {
   const fetchList = async () => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/reviews/admin/manual`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/reviews/admin/manual`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setList(json.reviews || []);
     } catch { setErr(t("adminPages.manualReviews.loadFailed")); }
@@ -57,7 +57,7 @@ export default function ManualReviews({ token }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res  = await fetch(`${API}/reviews/admin/manual/upload`, {
+      const res  = await adminFetch(`${API}/reviews/admin/manual/upload`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` }, // no Content-Type — browser sets multipart boundary
         body: fd,
@@ -82,7 +82,7 @@ export default function ManualReviews({ token }) {
       sort_order:    parseInt(form.sort_order) || 999,
     };
     try {
-      const res  = await fetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
+      const res  = await adminFetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || t("adminPages.manualReviews.saveFailed")); return; }
       setShowForm(false);
@@ -92,7 +92,7 @@ export default function ManualReviews({ token }) {
   };
 
   const toggleActive = async (r) => {
-    await fetch(`${API}/reviews/admin/manual/${r.id}`, {
+    await adminFetch(`${API}/reviews/admin/manual/${r.id}`, {
       method: "PUT",
       headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
       body: JSON.stringify({
@@ -105,7 +105,7 @@ export default function ManualReviews({ token }) {
   };
 
   const del = async (id) => {
-    await fetch(`${API}/reviews/admin/manual/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/reviews/admin/manual/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
     fetchList();
   };
 

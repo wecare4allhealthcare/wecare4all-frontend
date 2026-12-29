@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { API } from "./shared";
+import { adminFetch, API } from "./shared";
 import { showToast } from "../../../components/Toast";
 
 const font = "'Inter',sans-serif";
@@ -48,7 +48,7 @@ export default function MedicineDeliveryAreas({ token }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/home-healthcare/admin/medicine-areas`, { headers });
+      const res = await adminFetch(`${API}/home-healthcare/admin/medicine-areas`, { headers });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.detail || "Could not load the areas");
       setAreas(json.areas || []);
@@ -61,7 +61,7 @@ export default function MedicineDeliveryAreas({ token }) {
   useEffect(() => { load(); }, [load]);
 
   const call = async (path, method, body) => {
-    const res = await fetch(`${API}/home-healthcare/admin/medicine-areas${path}`, {
+    const res = await adminFetch(`${API}/home-healthcare/admin/medicine-areas${path}`, {
       method, headers, body: body ? JSON.stringify(body) : undefined,
     });
     const json = await res.json().catch(() => ({}));
@@ -178,7 +178,7 @@ export function PrescriptionButton({ token, bookingId }) {
   const open = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/home-healthcare/admin/bookings/${bookingId}/prescription`, {
+      const res = await adminFetch(`${API}/home-healthcare/admin/bookings/${bookingId}/prescription`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json().catch(() => ({}));

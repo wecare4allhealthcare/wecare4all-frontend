@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../../components/Toast";
-import { API, Spinner, BarChart } from "./shared";
+import { adminFetch, API, Spinner, BarChart } from "./shared";
 
 
 export default function Analytics({ token }) {
@@ -14,12 +14,12 @@ export default function Analytics({ token }) {
     (async()=>{
       setLoading(true);
       try{
-        const res  = await fetch(`${API}/admin/analytics`,
+        const res  = await adminFetch(`${API}/admin/analytics`,
           {headers:{Authorization:`Bearer ${token}`}});
         const json = await res.json();
         setData(json);
         try {
-          const cRes = await fetch(`${API}/admin/analytics/conversions`, {headers:{Authorization:`Bearer ${token}`}});
+          const cRes = await adminFetch(`${API}/admin/analytics/conversions`, {headers:{Authorization:`Bearer ${token}`}});
           if (cRes.ok) setConversions(await cRes.json());
         } catch { setConversions(null); }
       }catch{setData(null);}
@@ -29,7 +29,7 @@ export default function Analytics({ token }) {
 
   const exportCSV = async () => {
     try{
-      const res  = await fetch(`${API}/admin/export/appointments`,
+      const res  = await adminFetch(`${API}/admin/export/appointments`,
         {headers:{Authorization:`Bearer ${token}`}});
       const blob = await res.blob();
       const url  = URL.createObjectURL(blob);

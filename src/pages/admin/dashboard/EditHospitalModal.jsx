@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API } from "./shared";
+import { adminFetch, API } from "./shared";
 import { showToast } from "../../../components/Toast";
 
 /**
@@ -40,7 +40,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${API}/admin/hospitals/${hospitalId}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+        const res = await adminFetch(`${API}/admin/hospitals/${hospitalId}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
         const h = await res.json();
         if (!res.ok) { setErr(h.detail || "Couldn't load this hospital."); return; }
         setForm({
@@ -70,7 +70,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch(`${API}/admin/hospitals/upload-logo`, {
+      const res = await adminFetch(`${API}/admin/hospitals/upload-logo`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
@@ -105,7 +105,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const upRes = await fetch(`${API}/admin/hospitals/${cfg.uploadPath}`, {
+      const upRes = await adminFetch(`${API}/admin/hospitals/${cfg.uploadPath}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
@@ -116,7 +116,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
       const attachBody = cfg.isVideo
         ? { url: upJson.url, title: upJson.title || file.name }
         : { url: upJson.url };
-      const attRes = await fetch(`${API}/admin/hospitals/${hospitalId}/${cfg.listPath}`, {
+      const attRes = await adminFetch(`${API}/admin/hospitals/${hospitalId}/${cfg.listPath}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(attachBody),
@@ -132,7 +132,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
     const cfg = MEDIA[kind];
     setErr("");
     try {
-      const res = await fetch(`${API}/admin/hospitals/${hospitalId}/${cfg.listPath}`, {
+      const res = await adminFetch(`${API}/admin/hospitals/${hospitalId}/${cfg.listPath}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ url }),
@@ -149,7 +149,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
     if (saving) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API}/admin/hospitals/${hospitalId}`, {
+      const res = await adminFetch(`${API}/admin/hospitals/${hospitalId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -294,7 +294,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
             {renderMediaSection("interviews", "Doctor Interviews", "interview")}
           </div>
 
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="eh-contact">Contact Person</label>
               <input id="eh-contact" style={inp} value={form.contact_person} onChange={e => set("contact_person", e.target.value)} />
@@ -305,7 +305,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
             </div>
           </div>
 
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="eh-email">Email</label>
               <input id="eh-email" type="email" style={inp} value={form.email} onChange={e => set("email", e.target.value)} />
@@ -319,7 +319,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
           <label style={lbl} htmlFor="eh-address">Address</label>
           <input id="eh-address" style={{ ...inp, marginBottom: "12px" }} value={form.address} onChange={e => set("address", e.target.value)} />
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", marginBottom: "12px" }}>
+          <div className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", marginBottom: "12px" }}>
             <div>
               <label style={lbl} htmlFor="eh-city">City</label>
               <input id="eh-city" style={inp} value={form.city} onChange={e => set("city", e.target.value)} />
@@ -334,7 +334,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
             </div>
           </div>
 
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="eh-website">Website</label>
               <input id="eh-website" style={inp} value={form.website} onChange={e => set("website", e.target.value)} />
@@ -345,7 +345,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
             </div>
           </div>
 
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="eh-tier">Partnership Tier</label>
               <select id="eh-tier" style={inp} value={form.tier} onChange={e => set("tier", e.target.value)}>

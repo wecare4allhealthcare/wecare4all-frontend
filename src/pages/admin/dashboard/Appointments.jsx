@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Badge, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
+import { adminFetch, API, Badge, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
 import CancelAppointmentModal from "./CancelAppointmentModal";
 
 const PAGE_SIZE = 10;
@@ -18,6 +18,7 @@ export default function Appointments({ token }) {
   const [search,setSearch]=useState("");
   const [expanded,setExpanded]=useState({}); // {appointmentId: bool}
   const [cancelTarget,setCancelTarget]=useState(null); // appointment object being cancelled
+  const [busyId,setBusyId]=useState(null);
   const [page,setPage]=useState(1);
   const [totalPages,setTotalPages]=useState(1);
   const [statusCounts,setStatusCounts]=useState({pending:0,approved:0,completed:0,cancelled:0,all:0});
@@ -38,7 +39,7 @@ export default function Appointments({ token }) {
       if(s.trim())params.set("search",s.trim());
       params.set("page",String(p));
       params.set("page_size",String(PAGE_SIZE));
-      const res=await fetch(`${API}/admin/appointments?${params}`,
+      const res=await adminFetch(`${API}/admin/appointments?${params}`,
         {headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setData(json.appointments||[]);
@@ -49,23 +50,31 @@ export default function Appointments({ token }) {
   },[token,filter,companyFilter,search,page]);
   useEffect(()=>{
     fetch2();
-    fetch(`${API}/admin/doctors`,{headers:{Authorization:`Bearer ${token}`}})
+    adminFetch(`${API}/admin/doctors`,{headers:{Authorization:`Bearer ${token}`}})
       .then(r=>r.json()).then(j=>setDoctorsList(j.doctors||[])).catch(()=>{});
-    fetch(`${API}/admin/companies?limit=200`,{headers:{Authorization:`Bearer ${token}`}})
+    adminFetch(`${API}/admin/companies?limit=200`,{headers:{Authorization:`Bearer ${token}`}})
       .then(r=>r.json()).then(j=>setCompaniesList(j.companies||[])).catch(()=>{});
   },[]);
   const update=async(id,status,doctor_id,reason)=>{
+    if(busyId) return;
+    setBusyId(id);
     try{
       const body={status};
       if(doctor_id) body.doctor_id=doctor_id;
       if(reason) body.reason=reason;
-      await fetch(`${API}/admin/appointments/${id}`,{
+      const res=await adminFetch(`${API}/admin/appointments/${id}`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify(body),
       });
+      if(!res.ok){
+        const json=await res.json().catch(()=>({}));
+        alert(json.detail||"Couldn't update this appointment.");
+        return;
+      }
       fetch2();
     }catch{}
+    finally{setBusyId(null);}
   };
   const toggleExpand=id=>setExpanded(p=>({...p,[id]:!p[id]}));
   // Search is now server-side (see fetch2) — `data` IS the filtered set.
@@ -213,20 +222,20 @@ export default function Appointments({ token }) {
               <div className="admin-row-actions">
                 {a.status==="pending"&&<>
                   <button className="btn-sm btn-green"
-                    disabled={!selectedDoctor}
+                    disabled={!selectedDoctor || busyId===a.id}
                     onClick={()=>update(a.id,"approved",selectedDoctor)}>
                     {isAssigned ? t("adminPages.appointments.reassignNotify") : t("adminPages.appointments.assignNotify")}
                   </button>
-                  <button className="btn-sm btn-red"
+                  <button className="btn-sm btn-red" disabled={busyId===a.id}
                     onClick={()=>setCancelTarget(a)}>{t("adminPages.appointments.cancel")}</button>
                 </>}
                 {a.status==="approved"&&
-                  <button className="btn-sm btn-navy"
+                  <button className="btn-sm btn-navy" disabled={busyId===a.id}
                     onClick={()=>update(a.id,"completed")}>{t("adminPages.appointments.complete")}</button>}
                 <DeleteButton small
                   confirmText={`Permanently delete this appointment for ${a.patient_name||"this patient"}? This also removes any related payment, prescription, and pharmacy order records. This cannot be undone.`}
                   onDelete={async()=>{
-                    const res=await fetch(`${API}/admin/appointments/${a.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                    const res=await adminFetch(`${API}/admin/appointments/${a.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                     if(res.ok) fetch2(); else alert("Couldn't delete this appointment.");
                   }}/>
               </div>
@@ -237,7 +246,8 @@ export default function Appointments({ token }) {
       {cancelTarget && (
         <CancelAppointmentModal
           appt={cancelTarget}
-          onConfirm={(reason)=>{ update(cancelTarget.id,"cancelled",null,reason); setCancelTarget(null); }}
+          busy={busyId===cancelTarget.id}
+          onConfirm={async (reason)=>{ await update(cancelTarget.id,"cancelled",null,reason); setCancelTarget(null); }}
           onClose={()=>setCancelTarget(null)}
         />
       )}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton } from "./shared";
 
 // ── CONSENT RECORDS ──────────────────────────────────────────
 // Phase 12 started recording consent_accepted_at when a patient ticks
@@ -23,7 +23,7 @@ export default function ConsentRecords({ token }) {
       const params = new URLSearchParams({ page: String(p), page_size: "25" });
       if (s) params.set("search", s);
       if (st !== "all") params.set("status", st);
-      const res = await fetch(`${API}/admin/consent-records?${params}`,
+      const res = await adminFetch(`${API}/admin/consent-records?${params}`,
         { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setRecords(json.records || []);
@@ -142,7 +142,7 @@ export default function ConsentRecords({ token }) {
                       <DeleteButton small
                         confirmText={`Permanently delete ${r.full_name||"this patient"}'s record? This also removes their appointments, documents, and health profile. This cannot be undone.`}
                         onDelete={async()=>{
-                          const res=await fetch(`${API}/admin/patients/${r.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                          const res=await adminFetch(`${API}/admin/patients/${r.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                           if(res.ok) load(page,search,status); else alert("Couldn't delete this record.");
                         }}/>
                     </td>

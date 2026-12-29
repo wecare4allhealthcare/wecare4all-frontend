@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API } from "./shared";
+import { adminFetch, API } from "./shared";
 import { showToast } from "../../../components/Toast";
 
 /**
@@ -63,7 +63,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch(`${API}/admin/hospitals/upload-logo`, {
+      const res = await adminFetch(`${API}/admin/hospitals/upload-logo`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
@@ -100,7 +100,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch(`${API}/admin/hospitals/${cfg.uploadPath}`, {
+      const res = await adminFetch(`${API}/admin/hospitals/${cfg.uploadPath}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
@@ -129,7 +129,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
     if (!form.declaration_name.trim()) { setErr("Declaration name is required."); return; }
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/hospitals`, {
+      const res = await adminFetch(`${API}/admin/hospitals`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -275,7 +275,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           <label style={lbl} htmlFor="ah-name">Hospital Name *</label>
           <input id="ah-name" style={{ ...inp, marginBottom: "12px" }} value={form.hospital_name}
             onChange={e => set("hospital_name", e.target.value)} placeholder="e.g. Apollo Speciality Hospital" />
-          <div style={row3}>
+          <div className="ad-modal-grid" style={row3}>
             <div>
               <label style={lbl} htmlFor="ah-reg">Registration Number</label>
               <input id="ah-reg" style={inp} value={form.reg_number} onChange={e => set("reg_number", e.target.value)} />
@@ -289,7 +289,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
               <input id="ah-website" style={inp} value={form.website} onChange={e => set("website", e.target.value)} />
             </div>
           </div>
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="ah-type">Hospital Type</label>
               <select id="ah-type" style={inp} value={form.hospital_type} onChange={e => set("hospital_type", e.target.value)}>
@@ -345,7 +345,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           </div>
 
           <p style={section}>Contact</p>
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="ah-contact">Contact Person *</label>
               <input id="ah-contact" style={inp} value={form.contact_person} onChange={e => set("contact_person", e.target.value)} />
@@ -356,7 +356,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
                 placeholder="e.g. Administrator" />
             </div>
           </div>
-          <div style={row3}>
+          <div className="ad-modal-grid" style={row3}>
             <div>
               <label style={lbl} htmlFor="ah-email">Email *</label>
               <input id="ah-email" type="email" style={inp} value={form.email} onChange={e => set("email", e.target.value)} />
@@ -374,7 +374,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           <p style={section}>Location</p>
           <label style={lbl} htmlFor="ah-address">Address</label>
           <input id="ah-address" style={{ ...inp, marginBottom: "12px" }} value={form.address} onChange={e => set("address", e.target.value)} />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "10px", marginBottom: "12px" }}>
+          <div className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "10px", marginBottom: "12px" }}>
             <div>
               <label style={lbl} htmlFor="ah-city">City *</label>
               <input id="ah-city" style={inp} value={form.city} onChange={e => set("city", e.target.value)} />
@@ -398,7 +398,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           </div>
 
           <p style={section}>Capacity</p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr 1fr", gap: "10px", marginBottom: "12px" }}>
+          <div className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr 1fr", gap: "10px", marginBottom: "12px" }}>
             <div>
               <label style={lbl} htmlFor="ah-beds">Beds</label>
               <input id="ah-beds" type="number" onWheel={e=>e.currentTarget.blur()} style={inp} value={form.beds} onChange={e => set("beds", e.target.value)} />
@@ -437,7 +437,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
             onChange={e => set("accreditations", e.target.value)} placeholder="NABH, NABL" />
 
           <p style={section}>Insurance</p>
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="ah-ins-status">Insurance Empanelled?</label>
               <select id="ah-ins-status" style={inp} value={form.ins_status} onChange={e => set("ins_status", e.target.value)}>
@@ -466,7 +466,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
 
           <p style={section}>Key Specialists <span style={{ fontWeight: 400, color: "var(--wc-muted)" }}>(optional)</span></p>
           {form.key_specialists.map((sp, idx) => (
-            <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr auto", gap: "8px", marginBottom: "8px" }}>
+            <div key={idx} className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr auto", gap: "8px", marginBottom: "8px" }}>
               <input style={inp} placeholder="Name" value={sp.name}
                 onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], name: e.target.value }; set("key_specialists", l); }} />
               <input style={inp} placeholder="Qualification" value={sp.qualification}
@@ -507,7 +507,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           )}
 
           <p style={section}>Declaration</p>
-          <div style={row2}>
+          <div className="ad-modal-grid" style={row2}>
             <div>
               <label style={lbl} htmlFor="ah-decl-name">Declarant Name *</label>
               <input id="ah-decl-name" style={inp} value={form.declaration_name} onChange={e => set("declaration_name", e.target.value)} />

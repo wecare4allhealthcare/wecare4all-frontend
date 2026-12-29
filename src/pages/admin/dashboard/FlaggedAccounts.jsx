@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { API, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
 
 /**
  * admin/dashboard/FlaggedAccounts.jsx — accounts an admin has flagged
@@ -10,39 +10,48 @@ import { API, Spinner, SectionHead, DeleteButton } from "./shared";
  * at the 'healthcare' default, so there's no automatic way to tell
  * these apart from a genuine patient — hence the manual flag.
  *
- * Reuses GET /admin/patients (same data Patients.jsx already fetches)
- * rather than adding a second list endpoint, and just filters to
- * is_flagged_business === true. Fine at this dataset size (limit 200
- * on the shared endpoint).
+ * Reuses GET /admin/patients with flagged=true so this tab stays in
+ * sync with the paginated Patients list and is not limited to 200 rows.
  */
+const PAGE_SIZE = 20;
+
 export default function FlaggedAccounts({ token }) {
   const [data,    setData]    = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyId,  setBusyId]  = useState(null);
+  const [page,    setPage]    = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const load = async () => {
+  const load = async (p = page) => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/admin/patients`, { headers: { Authorization: `Bearer ${token}` } });
+      const res  = await adminFetch(`${API}/admin/patients?flagged=true&page=${p}&page_size=${PAGE_SIZE}`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
-      setData((json.patients || []).filter(p => p.is_flagged_business));
+      setData(json.patients || []);
+      setTotalCount(json.total || 0);
+      setTotalPages(Math.max(1, Math.ceil((json.total || 0) / PAGE_SIZE)));
     } catch { setData([]); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(1); }, []);
 
   const unflag = async (p) => {
+    if (busyId) return;
+    setBusyId(p.id);
     try {
-      const res = await fetch(`${API}/admin/patients/${p.id}/flag-business`, {
+      const res = await adminFetch(`${API}/admin/patients/${p.id}/flag-business`, {
         method: "PUT", headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) setData(d => d.filter(x => x.id !== p.id));
+      if (res.ok) load(page);
       else alert("Couldn't unflag this account.");
     } catch { alert("Couldn't unflag this account."); }
+    finally { setBusyId(null); }
   };
 
   return (
     <div>
-      <SectionHead title="Flagged Accounts" count={data.length} />
+      <SectionHead title="Flagged Accounts" count={totalCount} />
       <div style={{background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:"10px",
         padding:"10px 14px",marginBottom:"16px"}}>
         <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"#92400e",margin:0}}>
@@ -73,23 +82,27 @@ export default function FlaggedAccounts({ token }) {
               </div>
             </div>
             <div style={{display:"flex",alignItems:"center",gap:"8px",flexShrink:0,flexWrap:"wrap"}}>
-              <button onClick={()=>unflag(p)}
+              <button onClick={()=>unflag(p)} disabled={busyId===p.id}
                 style={{padding:"6px 14px",borderRadius:"8px",
                   background:"var(--wc-sage)",border:"1.5px solid #86efac",
                   color:"var(--wc-green)",fontFamily:"'Inter',sans-serif",
-                  fontSize:"12px",fontWeight:"600",cursor:"pointer",whiteSpace:"nowrap"}}>
+                  fontSize:"12px",fontWeight:"600",cursor:busyId===p.id?"wait":"pointer",whiteSpace:"nowrap",
+                  opacity:busyId===p.id?0.6:1}}>
                 ↩️ Unflag — send back to Patients
               </button>
               <DeleteButton small
                 confirmText={`Permanently delete "${p.full_name||"this account"}"? This cannot be undone.`}
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/patients/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
-                  if(res.ok) setData(d=>d.filter(x=>x.id!==p.id)); else alert("Couldn't delete this account.");
+                  const res=await adminFetch(`${API}/admin/patients/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  if(res.ok) load(page); else alert("Couldn't delete this account.");
                 }}/>
             </div>
           </div>
         </div>
       ))}
+      <PaginationBar page={page} totalPages={totalPages} loading={loading}
+        onPrev={()=>{ const p=page-1; setPage(p); load(p); }}
+        onNext={()=>{ const p=page+1; setPage(p); load(p); }} />
     </div>
   );
 }

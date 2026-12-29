@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton, downloadCsv } from "./shared";
 
 
 // ── DOCTOR PAYOUTS ───────────────────────────────────────────
@@ -11,11 +11,12 @@ export default function Payouts({ token }) {
   const [filter,setFilter]=useState("pending");
   const [settling,setSettling]=useState(null);
   const [ref,setRef]=useState("");
+  const [saving,setSaving]=useState(false);
 
   const fetchData=async(f=filter)=>{
     setLoading(true);
     try{
-      const res=await fetch(`${API}/admin/payouts?status=${f}`,
+      const res=await adminFetch(`${API}/admin/payouts?status=${f}`,
         {headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setData(json.payouts||[]);
@@ -25,15 +26,23 @@ export default function Payouts({ token }) {
   useEffect(()=>{fetchData();},[]);
 
   const settle=async(id)=>{
+    if(saving) return;
+    setSaving(true);
     try{
-      await fetch(`${API}/admin/payouts/${id}/settle`,{
+      const res=await adminFetch(`${API}/admin/payouts/${id}/settle`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({payout_reference:ref,payout_method:"bank_transfer"}),
       });
+      if(!res.ok){
+        const json=await res.json().catch(()=>({}));
+        alert(json.detail||"Couldn't mark this payout as paid.");
+        return;
+      }
       setSettling(null); setRef("");
       fetchData();
     }catch{}
+    finally{setSaving(false);}
   };
 
   const totalPending = data.filter(p=>p.status==="pending")
@@ -41,7 +50,20 @@ export default function Payouts({ token }) {
 
   return(
     <div>
-      <SectionHead title={t("adminPages.payouts.heading")} count={data.length}/>
+      <SectionHead title={t("adminPages.payouts.heading")} count={data.length}
+        action={<button onClick={()=>downloadCsv(`payouts-${filter}-${new Date().toISOString().slice(0,10)}.csv`, [
+          ["Doctor", "Doctor Email", "Patient", "Appointment Date", "Gross", "Platform Fee", "Payout", "Status", "Reference"],
+          ...data.map(p => [
+            p.doctors?.full_name || "", p.doctors?.email || "", p.appointments?.patient_name || "",
+            p.appointments?.appointment_date || "", p.gross_amount ?? "", p.platform_fee ?? "",
+            p.payout_amount ?? "", p.status || "", p.payout_reference || "",
+          ]),
+        ])} disabled={data.length===0}
+          style={{padding:"7px 14px",borderRadius:"8px",cursor:data.length===0?"not-allowed":"pointer",
+            fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",
+            border:"1.5px solid var(--wc-border)",background:"#fff",color:"var(--wc-navy)"}}>
+          ⬇ Export CSV
+        </button>}/>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",
         color:"var(--wc-muted)",marginBottom:"14px",lineHeight:"1.6"}}>
         {t("adminPages.payouts.note")}
@@ -99,7 +121,7 @@ export default function Payouts({ token }) {
                     <input value={ref} onChange={e=>setRef(e.target.value)}
                       placeholder={t("adminPages.payouts.utrPlaceholder")} className="ad-inp"
                       style={{width:"140px",padding:"6px 10px",fontSize:"12px"}}/>
-                    <button className="btn-sm btn-green" onClick={()=>settle(p.id)}>{t("adminPages.payouts.confirm")}</button>
+                    <button className="btn-sm btn-green" disabled={saving} onClick={()=>settle(p.id)}>{saving?"Saving…":t("adminPages.payouts.confirm")}</button>
                     <button className="btn-sm" onClick={()=>setSettling(null)}
                       style={{background:"#f1f5f9",color:"var(--wc-muted)"}}>{t("adminPages.payouts.cancel")}</button>
                   </div>
@@ -115,7 +137,7 @@ export default function Payouts({ token }) {
                 <DeleteButton small
                   confirmText={`Permanently delete this payout record for ${p.doctors?.full_name||"this doctor"}? This cannot be undone.`}
                   onDelete={async()=>{
-                    const res=await fetch(`${API}/admin/doctor-payouts/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                    const res=await adminFetch(`${API}/admin/doctor-payouts/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                     if(res.ok) fetchData(); else alert("Couldn't delete this payout record.");
                   }}/>
               </div>

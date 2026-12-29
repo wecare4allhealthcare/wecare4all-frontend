@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton, PaginationBar, downloadCsv } from "./shared";
 import SendMessageModal from "./SendMessageModal";
 // Reused as-is from the doctor dashboard — same "History / Health
 // Profile / Documents" brief, just opened for admin instead of a
@@ -12,6 +12,8 @@ import SendMessageModal from "./SendMessageModal";
 // from the patient_id it's given.
 import PatientBriefModal from "../../doctor/dashboard/PatientBriefModal";
 
+const PAGE_SIZE = 20;
+
 const calcAge = dob => {
   if (!dob) return null;
   const b = new Date(dob), n = new Date();
@@ -20,33 +22,26 @@ const calcAge = dob => {
   return age >= 0 ? age : null;
 };
 
-// New (Aug 2026) — CSV export for the admin patient list. Small,
-// hand-written, no dependency — same csvEscapeField/download pattern
-// already used for the company bulk-employee-import feature
-// (company/Dashboard.jsx), duplicated here rather than shared across
-// files, matching this codebase's existing per-file _get_setting/
-// _set_setting convention for small helpers.
-function csvEscapeField(value) {
-  const s = String(value ?? "");
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+function patientQuery({ page, search, filter, exportAll = false }) {
+  const params = new URLSearchParams();
+  if (!exportAll) {
+    params.set("page", String(page));
+    params.set("page_size", String(PAGE_SIZE));
+  }
+  if (search.trim()) params.set("search", search.trim());
+  if (filter === "healthcare" || filter === "hospital") params.set("portal_type", filter);
+  return params.toString();
 }
 
 function exportPatientsCsv(patients) {
-  const rows = [
+  downloadCsv(`patients-${new Date().toISOString().slice(0,10)}.csv`, [
     ["Full Name", "Email", "Mobile", "Gender", "City", "State", "Portal Type", "Joined"],
     ...patients.map(p => [
       p.full_name || "", p.email || "", p.mobile || "", p.gender || "",
       p.city || "", p.state || "", p.portal_type || "healthcare",
       p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN") : "",
     ]),
-  ];
-  const csv = rows.map(r => r.map(csvEscapeField).join(",")).join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = `patients-${new Date().toISOString().slice(0,10)}.csv`;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  ]);
 }
 
 
@@ -55,65 +50,79 @@ export default function Patients({ token }) {
   const [data,       setData]       = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [search,     setSearch]     = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [filter,     setFilter]     = useState("all"); // all | healthcare | hospital
   const [msgPatient, setMsgPatient] = useState(null);
   const [briefPatient, setBriefPatient] = useState(null); // patient row currently shown in the history modal
   const [expanded,   setExpanded]   = useState({}); // {patientId: bool}
+  const [busyId,     setBusyId]     = useState(null);
+  const [page,       setPage]       = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [counts,     setCounts]     = useState({ all: 0, healthcare: 0, hospital: 0 });
+  const [exporting,  setExporting]  = useState(false);
 
-  useEffect(()=>{
-    (async()=>{
-      setLoading(true);
-      try{
-        const res=await fetch(`${API}/admin/patients`,
-          {headers:{Authorization:`Bearer ${token}`}, cache:"no-store"});
-        const json=await res.json();
-        setData(json.patients||[]);
-      }catch{setData([]);}
-      finally{setLoading(false);}
-    })();
-  },[]);
+  const fetchData = async (p = page, q = search, f = filter) => {
+    setLoading(true);
+    try{
+      const res=await adminFetch(`${API}/admin/patients?${patientQuery({ page: p, search: q, filter: f })}`,
+        {headers:{Authorization:`Bearer ${token}`}, cache:"no-store"});
+      const json=await res.json();
+      setData(json.patients||[]);
+      setTotalCount(json.total||0);
+      setTotalPages(Math.max(1, Math.ceil((json.total||0)/PAGE_SIZE)));
+      if (json.counts) setCounts(json.counts);
+    }catch{setData([]);}
+    finally{setLoading(false);}
+  };
 
-  // Rows flagged by an admin as "not actually a patient" — mostly
-  // legacy hospital/nursing-home signups from before commit d8bbae4,
-  // when the old Hospital OTP portal silently created a real Patient
-  // ID for them (portal_type stayed 'healthcare', so there was no
-  // reliable field to tell them apart automatically). Those live under
-  // the separate "Flagged Accounts" tab now, not here.
-  const unflagged = data.filter(p => !p.is_flagged_business);
+  useEffect(()=>{ fetchData(1, search, filter); }, [search, filter]);
 
-  const bySearch=search?unflagged.filter(p=>
-    (p.full_name||"").toLowerCase().includes(search.toLowerCase())||
-    (p.email||"").toLowerCase().includes(search.toLowerCase())||
-    (p.mobile||"").includes(search)):unflagged;
-
-  const filtered = filter==="all" ? bySearch
-    : bySearch.filter(p => (p.portal_type||"healthcare") === filter);
-
-  const hospitalCount = unflagged.filter(p => p.portal_type === "hospital").length;
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setPage(1);
+      setSearch(searchInput);
+    }, 300);
+    return () => clearTimeout(id);
+  }, [searchInput]);
 
   const flagAsBusiness = async (p) => {
     if (!window.confirm(`Flag "${p.full_name||"this account"}" as a hospital/nursing home/business, not a real patient? It will move to the Flagged Accounts tab.`)) return;
+    if (busyId) return;
+    setBusyId(p.id);
     try {
-      const res = await fetch(`${API}/admin/patients/${p.id}/flag-business`, {
+      const res = await adminFetch(`${API}/admin/patients/${p.id}/flag-business`, {
         method: "PUT", headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) setData(d => d.map(x => x.id===p.id ? {...x, is_flagged_business:true} : x));
+      if (res.ok) fetchData(page, search, filter);
       else alert("Couldn't flag this account.");
     } catch { alert("Couldn't flag this account."); }
+    finally { setBusyId(null); }
   };
   const toggleExpand = id => setExpanded(p => ({...p, [id]: !p[id]}));
 
+  const exportCurrent = async () => {
+    setExporting(true);
+    try {
+      const res = await adminFetch(`${API}/admin/patients?${patientQuery({ page: 1, search, filter, exportAll: true })}`,
+        { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const json = await res.json();
+      exportPatientsCsv(json.patients || []);
+    } catch { alert("Couldn't export patients."); }
+    finally { setExporting(false); }
+  };
+
   return(
     <div>
-      <SectionHead title={t("adminPages.patients.heading")} count={filtered.length}/>
+      <SectionHead title={t("adminPages.patients.heading")} count={totalCount}/>
       <div style={{display:"flex",gap:"10px",flexWrap:"wrap",marginBottom:"16px",alignItems:"center"}}>
-        <input value={search} onChange={e=>setSearch(e.target.value)}
+        <input value={searchInput} onChange={e=>setSearchInput(e.target.value)}
           className="ad-inp"
           style={{width:"260px",maxWidth:"100%"}}
           placeholder={t("adminPages.patients.searchPlaceholder")}/>
         <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
-          {[["all",t("adminPages.patients.filterAll",{count:unflagged.length})],["healthcare",t("adminPages.patients.filterHealthcare",{count:unflagged.length-hospitalCount})],["hospital",t("adminPages.patients.filterHospital",{count:hospitalCount})]].map(([id,label])=>(
-            <button key={id} onClick={()=>setFilter(id)}
+          {[["all",t("adminPages.patients.filterAll",{count:counts.all})],["healthcare",t("adminPages.patients.filterHealthcare",{count:counts.healthcare})],["hospital",t("adminPages.patients.filterHospital",{count:counts.hospital})]].map(([id,label])=>(
+            <button key={id} onClick={()=>{ setFilter(id); setPage(1); }}
               style={{padding:"6px 12px",borderRadius:"8px",cursor:"pointer",
                 fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"600",
                 border:filter===id?"1.5px solid var(--wc-green)":"1.5px solid var(--wc-border)",
@@ -123,15 +132,13 @@ export default function Patients({ token }) {
             </button>
           ))}
         </div>
-        {/* New (Aug 2026) — exports exactly what's currently filtered/
-            searched on screen, not the full unfiltered list, so admin
-            can narrow down first (e.g. filter=hospital) then export
-            just that subset. */}
-        <button onClick={()=>exportPatientsCsv(filtered)} disabled={filtered.length===0}
-          style={{padding:"7px 14px",borderRadius:"8px",cursor:filtered.length===0?"not-allowed":"pointer",
+        {/* Exports every matching patient for the current search/filter,
+            not just the current page, so CSV still covers rows past 200. */}
+        <button onClick={exportCurrent} disabled={exporting || totalCount===0}
+          style={{padding:"7px 14px",borderRadius:"8px",cursor:exporting||totalCount===0?"not-allowed":"pointer",
             fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",
             border:"1.5px solid var(--wc-border)",background:"#fff",color:"var(--wc-navy)"}}>
-          ⬇ Export CSV
+          {exporting ? "Exporting…" : "⬇ Export CSV"}
         </button>
       </div>
       {filter==="hospital" && (
@@ -142,7 +149,7 @@ export default function Patients({ token }) {
           </p>
         </div>
       )}
-      {loading?<Spinner/>:filtered.map(p=>{
+      {loading?<Spinner/>:data.map(p=>{
         const isHospitalIntent = p.portal_type === "hospital";
         const isOpen = !!expanded[p.id];
         return (
@@ -198,19 +205,20 @@ export default function Patients({ token }) {
                   fontSize:"12px",fontWeight:"600",cursor:"pointer",whiteSpace:"nowrap"}}>
                 {t("adminPages.patients.message")}
               </button>
-              <button onClick={()=>flagAsBusiness(p)}
+              <button onClick={()=>flagAsBusiness(p)} disabled={busyId===p.id}
                 title="This is actually a hospital, nursing home, or other business — not a patient"
                 style={{padding:"6px 14px",borderRadius:"8px",
                   background:"#fffbeb",border:"1.5px solid #fcd34d",
                   color:"#92400e",fontFamily:"'Inter',sans-serif",
-                  fontSize:"12px",fontWeight:"600",cursor:"pointer",whiteSpace:"nowrap"}}>
+                  fontSize:"12px",fontWeight:"600",cursor:busyId===p.id?"wait":"pointer",whiteSpace:"nowrap",
+                  opacity:busyId===p.id?0.6:1}}>
                 🚩 Flag as Hospital/Business
               </button>
               <DeleteButton small
                 confirmText={`Permanently delete ${p.full_name||"this patient"}? This also removes their appointments, documents, health profile, and pharmacy orders. This cannot be undone.`}
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/patients/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
-                  if(res.ok){ setData(d=>d.filter(x=>x.id!==p.id)); return; }
+                  const res=await adminFetch(`${API}/admin/patients/${p.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  if(res.ok){ fetchData(page, search, filter); return; }
                   let msg="Couldn't delete this patient.";
                   try{ const j=await res.json(); if(j?.detail) msg=j.detail; }catch{}
                   alert(msg);
@@ -253,6 +261,9 @@ export default function Patients({ token }) {
         </div>
         );
       })}
+      <PaginationBar page={page} totalPages={totalPages} loading={loading}
+        onPrev={()=>{ const p=page-1; setPage(p); fetchData(p, search, filter); }}
+        onNext={()=>{ const p=page+1; setPage(p); fetchData(p, search, filter); }} />
       {msgPatient&&(
         <SendMessageModal
           patient={msgPatient}

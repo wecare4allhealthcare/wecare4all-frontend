@@ -78,13 +78,23 @@ export async function physioRequest(path, { method = "GET", body, form } = {}) {
   let res;
   try {
     res = await fetch(`${PHYSIO_API}${path}`, {
-      method, headers,
+      method, headers, cache: "no-store",
       body: form || (body !== undefined ? JSON.stringify(body) : undefined),
     });
   } catch {
     throw new Error("Could not reach the server. Please try again.");
   }
   const json = await res.json().catch(() => ({}));
+  if (res.status === 401 && typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+    localStorage.removeItem("wc4a_token");
+    localStorage.removeItem("wc4a_user");
+    const staff = window.location.pathname.startsWith("/admin") ? "admin" : "physiotherapist";
+    const params = new URLSearchParams({
+      staff,
+      redirect: `${window.location.pathname}${window.location.search}`,
+    });
+    window.location.href = `/login?${params.toString()}`;
+  }
   if (!res.ok) {
     const detail = Array.isArray(json.detail) ? json.detail.map((d) => d.msg).join(" ") : json.detail;
     throw new Error(detail || "Something went wrong. Please try again.");

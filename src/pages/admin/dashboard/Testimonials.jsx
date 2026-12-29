@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton } from "./shared";
 
 const emptyForm = { reviewer_name: "", designation: "", quote: "", photo_url: "", is_active: true, sort_order: 999 };
 
@@ -31,7 +31,7 @@ export default function Testimonials({ token }) {
   const fetchList = async () => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/testimonials/admin`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/testimonials/admin`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setList(json.testimonials || []);
     } catch { setErr("Couldn't load testimonials — please try again."); }
@@ -56,7 +56,7 @@ export default function Testimonials({ token }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res  = await fetch(`${API}/testimonials/admin/upload`, {
+      const res  = await adminFetch(`${API}/testimonials/admin/upload`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` }, // no Content-Type — browser sets multipart boundary
         body: fd,
@@ -83,7 +83,7 @@ export default function Testimonials({ token }) {
       sort_order:    parseInt(form.sort_order) || 999,
     };
     try {
-      const res  = await fetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
+      const res  = await adminFetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "Couldn't save — please try again."); return; }
       setShowForm(false);
@@ -93,7 +93,7 @@ export default function Testimonials({ token }) {
   };
 
   const toggleActive = async (r) => {
-    await fetch(`${API}/testimonials/admin/${r.id}`, {
+    await adminFetch(`${API}/testimonials/admin/${r.id}`, {
       method: "PUT",
       headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
       body: JSON.stringify({
@@ -106,7 +106,7 @@ export default function Testimonials({ token }) {
   };
 
   const del = async (id) => {
-    await fetch(`${API}/testimonials/admin/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/testimonials/admin/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
     fetchList();
   };
 

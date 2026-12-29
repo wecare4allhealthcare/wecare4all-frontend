@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../../components/Toast";
-import { API, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
 import AddDoctorModal from "./AddDoctorModal";
 import EditDoctorModal from "./EditDoctorModal";
 
@@ -17,6 +17,7 @@ export default function Doctors({ token }) {
   const [page,setPage]=useState(1);
   const [totalPages,setTotalPages]=useState(1);
   const [totalCount,setTotalCount]=useState(0);
+  const [togglingId,setTogglingId]=useState(null);
   // Previously fetched every doctor in a single request — loading time
   // grew directly with the total doctor count. Now a real server-side
   // page (see get_doctors in routes/admin.py, which stays backward
@@ -27,7 +28,7 @@ export default function Doctors({ token }) {
     try{
       const ctrl=new AbortController();
       const t2=setTimeout(()=>ctrl.abort(),15000);
-      const res=await fetch(`${API}/admin/doctors?page=${p}&page_size=${PAGE_SIZE}`,
+      const res=await adminFetch(`${API}/admin/doctors?page=${p}&page_size=${PAGE_SIZE}`,
         {headers:{Authorization:`Bearer ${token}`},signal:ctrl.signal});
       clearTimeout(t2);
       const json=await res.json();
@@ -42,19 +43,22 @@ export default function Doctors({ token }) {
   };
   useEffect(()=>{fetchData(1);},[]);
   const toggle=async(id,is_active)=>{
+    if(togglingId) return;
+    setTogglingId(id);
     try{
-      await fetch(`${API}/admin/doctors/${id}`,{
+      await adminFetch(`${API}/admin/doctors/${id}`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({is_active:!is_active}),
       });
       fetchData(page);
     }catch{}
+    finally{setTogglingId(null);}
   };
   const uploadPhoto=async(doctorId, file)=>{
     const fd=new FormData(); fd.append("file",file);
     try{
-      const res=await fetch(`${API}/doctors/admin/${doctorId}/photo`,{
+      const res=await adminFetch(`${API}/doctors/admin/${doctorId}/photo`,{
         method:"POST", headers:{Authorization:`Bearer ${token}`}, body:fd,
       });
       const json=await res.json();
@@ -120,19 +124,20 @@ export default function Doctors({ token }) {
               </div>
             </div>
             </div>
-            <div style={{display:"flex",gap:"8px"}}>
+            <div className="ad-card-actions">
               <button className="btn-sm btn-navy"
                 onClick={()=>setEditingId(d.id)}>
                 {t("adminPages.doctors.edit")}
               </button>
               <button className={`btn-sm ${d.is_active?"btn-red":"btn-green"}`}
+                disabled={togglingId===d.id}
                 onClick={()=>toggle(d.id,d.is_active)}>
                 {d.is_active?t("adminPages.doctors.deactivate"):t("adminPages.doctors.activate")}
               </button>
               <DeleteButton small
                 confirmText={`Permanently delete ${d.full_name}? This also removes all their appointments, availability, leave records, payouts, and reviews. This cannot be undone.`}
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/doctors/${d.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  const res=await adminFetch(`${API}/admin/doctors/${d.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                   if(res.ok) fetchData(page); else showToast("Couldn't delete this doctor.","error");
                 }}/>
             </div>

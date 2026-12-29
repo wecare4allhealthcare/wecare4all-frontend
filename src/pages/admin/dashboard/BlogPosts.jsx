@@ -1,18 +1,13 @@
 /**
  * admin/dashboard/BlogPosts.jsx — Admin creates/edits/publishes blog
- * posts directly (client requirement), and can one-time/repeatably
- * import existing posts from the Blogger account as drafts to review.
+ * posts directly on this site's own domain.
  * See migration_009_add_blog_posts.sql for the full architecture
  * rationale (self-hosted CMS instead of continuing to rely on Blogger
  * or a third-party embed widget).
  */
 import { useEffect, useRef, useState } from "react";
-import { API, SectionHead } from "./shared";
+import { adminFetch, API, SectionHead } from "./shared";
 import { blogCoverUrl, uploadedBlogImageUrl } from "../../../utils/blogCover";
-
-// Backend needs GOOGLE_BLOGGER_API_KEY + BLOGGER_BLOG_ID in .env before
-// this works — flip to true once that's configured.
-const SHOW_BLOGGER_IMPORT = false;
 
 // Today's date as YYYY-MM-DD, for the date input's default value —
 // matches what a fresh post would otherwise get auto-stamped with.
@@ -33,8 +28,6 @@ export default function BlogPosts({ token }) {
   const [form,      setForm]      = useState(emptyForm);
   const [saving,    setSaving]    = useState(false);
   const [err,       setErr]       = useState(null);
-  const [importing, setImporting] = useState(false);
-  const [importMsg, setImportMsg] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const contentRef = useRef(null);
@@ -70,7 +63,7 @@ export default function BlogPosts({ token }) {
   const uploadBlogImage = async (file) => {
     const fd = new FormData();
     fd.append("file", file);
-    const res = await fetch(`${API}/admin/blog/upload-image`, {
+    const res = await adminFetch(`${API}/admin/blog/upload-image`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: fd,
@@ -130,7 +123,7 @@ export default function BlogPosts({ token }) {
   const fetchList = async () => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/admin/blog/posts`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/admin/blog/posts`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setList(json.posts || []);
     } catch { setErr("Failed to load posts"); }
@@ -168,7 +161,7 @@ export default function BlogPosts({ token }) {
       published_at: form.published_at || undefined, // shown on the site as the post's date
     };
     try {
-      const res  = await fetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
+      const res  = await adminFetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body: JSON.stringify(payload) });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "Save failed"); return; }
       setShowForm(false);
@@ -181,7 +174,7 @@ export default function BlogPosts({ token }) {
     if (busyId) return;
     setBusyId(p.id);
     try {
-    await fetch(`${API}/admin/blog/posts/${p.id}`, {
+    await adminFetch(`${API}/admin/blog/posts/${p.id}`, {
       method:"PUT",
       headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
       body: JSON.stringify({
@@ -204,21 +197,9 @@ export default function BlogPosts({ token }) {
     if (!window.confirm("Delete this post permanently? This can't be undone.")) return;
     setBusyId(id);
     try {
-      await fetch(`${API}/admin/blog/posts/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+      await adminFetch(`${API}/admin/blog/posts/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
       fetchList();
     } finally { setBusyId(null); }
-  };
-
-  const importFromBlogger = async () => {
-    setImporting(true); setImportMsg(null);
-    try {
-      const res  = await fetch(`${API}/admin/blog/import-from-blogger`, { method:"POST", headers:{ Authorization:`Bearer ${token}` }});
-      const json = await res.json();
-      if (!res.ok) { setImportMsg({ ok:false, text: json.detail || "Import failed" }); return; }
-      setImportMsg({ ok:true, text: json.message });
-      fetchList();
-    } catch { setImportMsg({ ok:false, text:"Network error" }); }
-    finally { setImporting(false); }
   };
 
   const inp = { width:"100%", border:"1.5px solid var(--wc-border)", borderRadius:"9px", padding:"9px 12px",
@@ -233,7 +214,6 @@ export default function BlogPosts({ token }) {
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",color:"var(--wc-muted)",marginBottom:"16px"}}>
         Posts written here publish directly on wecare4allhealthcare's own domain — better for this
         site's own SEO than continuing to rely on Blogger or a third-party widget.
-        {SHOW_BLOGGER_IMPORT && " Use \"Import from Blogger\" once to bring in existing posts as drafts to review before publishing."}
       </p>
 
       <div style={{display:"flex",gap:"10px",flexWrap:"wrap",marginBottom:"22px",alignItems:"center"}}>
@@ -243,20 +223,6 @@ export default function BlogPosts({ token }) {
             fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px"}}>
           + New Post
         </button>
-        {/* Import from Blogger requires GOOGLE_BLOGGER_API_KEY and
-            BLOGGER_BLOG_ID to be set in the backend's .env, which isn't
-            configured yet — the button just errors right now (see the
-            red banner it used to trigger). Hidden until that's set up;
-            flip SHOW_BLOGGER_IMPORT back to true to bring it back, the
-            import logic itself is untouched. */}
-        {SHOW_BLOGGER_IMPORT && (
-          <button onClick={importFromBlogger} disabled={importing}
-            style={{padding:"10px 18px",borderRadius:"9px",border:"1.5px solid var(--wc-border)",
-              cursor:importing?"wait":"pointer", background:"#fff",color:"#374151",
-              fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px"}}>
-            {importing ? "Importing…" : "📥 Import from Blogger"}
-          </button>
-        )}
         <div style={{display:"flex",gap:"6px",marginLeft:"auto"}}>
           {["all","published","draft"].map(f => (
             <button key={f} onClick={()=>setFilter(f)}
@@ -270,15 +236,6 @@ export default function BlogPosts({ token }) {
           ))}
         </div>
       </div>
-
-      {importMsg && (
-        <div style={{background:importMsg.ok?"var(--wc-sage)":"#fef2f2",
-          border:`1px solid ${importMsg.ok?"#86efac":"#fecaca"}`,borderRadius:"9px",
-          padding:"10px 14px",marginBottom:"14px",fontFamily:"'Inter',sans-serif",
-          fontSize:"12.5px",color:importMsg.ok?"#15803d":"#dc2626"}}>
-          {importMsg.text}
-        </div>
-      )}
 
       {err && !showForm && <p style={{color:"#dc2626",fontSize:"13px",marginBottom:"12px"}}>❌ {err}</p>}
 
@@ -356,7 +313,7 @@ export default function BlogPosts({ token }) {
               </div>
             )}
 
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
+            <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"12px"}}>
               <div>
                 <label style={lbl} htmlFor="bp-author">Author Name</label>
                 <input id="bp-author" style={inp} value={form.author_name}

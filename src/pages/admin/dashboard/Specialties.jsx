@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useModalA11y } from "../../../hooks/useModalA11y";
-import { API, SpecialtyIcon, SectionHead } from "./shared";
+import { adminFetch, API, SpecialtyIcon, SectionHead } from "./shared";
 import { resolveSpecialtyIcon } from "../../../utils/specialtyIcon";
 
 export default function Specialties({ token }) {
@@ -23,7 +23,7 @@ export default function Specialties({ token }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res  = await fetch(`${API}/admin/specialties/icon-upload`, {
+      const res  = await adminFetch(`${API}/admin/specialties/icon-upload`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` }, // no Content-Type — browser sets multipart boundary
         body: fd,
@@ -38,7 +38,7 @@ export default function Specialties({ token }) {
   const fetch_ = async () => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/admin/specialties`, { headers:{ Authorization:`Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/admin/specialties`, { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       setList(json.specialties || []);
     } catch { setErr(t("adminPages.specialties.loadFailed")); }
@@ -60,7 +60,7 @@ export default function Specialties({ token }) {
     const url    = editing ? `${API}/admin/specialties/${editing.id}` : `${API}/admin/specialties`;
     const method = editing ? "PUT" : "POST";
     try {
-      const res  = await fetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body:JSON.stringify(form) });
+      const res  = await adminFetch(url, { method, headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` }, body:JSON.stringify(form) });
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || t("adminPages.specialties.saveFailed")); return; }
       setShowForm(false);
@@ -70,7 +70,7 @@ export default function Specialties({ token }) {
   };
 
   const toggle = async (s) => {
-    await fetch(`${API}/admin/specialties/${s.id}`, {
+    await adminFetch(`${API}/admin/specialties/${s.id}`, {
       method:"PUT",
       headers:{ "Content-Type":"application/json", Authorization:`Bearer ${token}` },
       body: JSON.stringify({ ...s, is_active: !s.is_active }),
@@ -80,7 +80,7 @@ export default function Specialties({ token }) {
 
   const del = async (id) => {
     if (!window.confirm(t("adminPages.specialties.confirmDelete"))) return;
-    await fetch(`${API}/admin/specialties/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
+    await adminFetch(`${API}/admin/specialties/${id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` }});
     fetch_();
   };
 

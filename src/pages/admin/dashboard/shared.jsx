@@ -8,6 +8,48 @@ import { isEmojiSupported } from "../../../utils/emojiSupport";
 
 export const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
+export function csvEscapeField(value) {
+  const s = String(value ?? "");
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function downloadCsv(filename, rows) {
+  const csv = rows.map((r) => r.map(csvEscapeField).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// Admin screens still use raw fetch() rather than the axios client, so a
+// 401 (expired/revoked token) used to fail silently and leave the panel
+// looking empty. This helper matches api.js: clear the session and send
+// the admin back to staff login. cache: "no-store" keeps mobile Safari
+// from showing a stale hospital/patient/payment list after an update.
+export async function adminFetch(url, options = {}) {
+  const token = localStorage.getItem("wc4a_token");
+  const headers = { ...(options.headers || {}) };
+  if (token && !headers.Authorization && !headers.authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(url, { cache: "no-store", ...options, headers });
+  if (res.status === 401 && !window.location.pathname.includes("/login")) {
+    localStorage.removeItem("wc4a_token");
+    localStorage.removeItem("wc4a_user");
+    const params = new URLSearchParams({
+      staff: "admin",
+      redirect: `${window.location.pathname}${window.location.search}`,
+    });
+    window.location.href = `/login?${params.toString()}`;
+  }
+  return res;
+}
+
 // Reusable pagination control — "Prev / Page X of Y / Next" bar, plus
 // the useServerPage hook below that pairs with it. Built for admin
 // list pages that were previously fetching everything in one request
@@ -145,7 +187,7 @@ export function PartnerApplicationsQueue({ token, type }) {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/${type}-applications?status_filter=${statusFilter}`,
+      const res = await adminFetch(`${API}/admin/${type}-applications?status_filter=${statusFilter}`,
         { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setApplications(json.applications || []);
@@ -158,7 +200,7 @@ export function PartnerApplicationsQueue({ token, type }) {
   const approve = async (app) => {
     setBusyId(app.id);
     try {
-      const res = await fetch(`${API}/admin/${type}-applications/${app.id}/approve`,
+      const res = await adminFetch(`${API}/admin/${type}-applications/${app.id}/approve`,
         { method: "PUT", headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) { const j = await res.json(); alert(j.detail || "Couldn't approve."); return; }
       fetchAll();
@@ -170,7 +212,7 @@ export function PartnerApplicationsQueue({ token, type }) {
     if (reason === null) return;
     setBusyId(app.id);
     try {
-      const res = await fetch(`${API}/admin/${type}-applications/${app.id}/reject`, {
+      const res = await adminFetch(`${API}/admin/${type}-applications/${app.id}/reject`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ reason: reason || undefined }),
       });
@@ -267,7 +309,7 @@ export function PartnerPlansTab({ token, type }) {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/${type}-plans`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/${type}-plans`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setPlans(json.plans || []);
     } catch { setPlans([]); }
@@ -295,7 +337,7 @@ export function PartnerPlansTab({ token, type }) {
         features: form.features.split("\n").map(f => f.trim()).filter(Boolean),
       };
       const url = editing ? `${API}/admin/${type}-plans/${editing.id}` : `${API}/admin/${type}-plans`;
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
@@ -325,7 +367,7 @@ export function PartnerPlansTab({ token, type }) {
           <input id="pp-name" style={inp} value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/>
           <label style={lbl} htmlFor="pp-desc">Description</label>
           <input id="pp-desc" style={inp} value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))}/>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
+          <div className="ad-modal-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
             <div>
               <label style={lbl} htmlFor="pp-monthly">Monthly Amount (₹) *</label>
               <input id="pp-monthly" type="number" style={inp} value={form.monthly_amount}
@@ -388,7 +430,7 @@ export function PartnerPlansTab({ token, type }) {
             </button>
             <button onClick={()=>{
                 if (!window.confirm(`Deactivate the "${p.name}" plan? It will no longer be offered to new sign-ups (existing subscribers are unaffected).`)) return;
-                fetch(`${API}/admin/${type}-plans/${p.id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` } })
+                adminFetch(`${API}/admin/${type}-plans/${p.id}`, { method:"DELETE", headers:{ Authorization:`Bearer ${token}` } })
                   .then(res => { if (!res.ok) throw new Error(); fetchAll(); })
                   .catch(() => alert("Couldn't delete this plan."));
               }} style={{padding:"6px 12px",borderRadius:"7px",
@@ -442,7 +484,7 @@ export function SpecializationSelect({ value, onChange, id, style, className }) 
 
   const load = async () => {
     try {
-      const res  = await fetch(`${API}/admin/specialties`, { headers: { Authorization: `Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/admin/specialties`, { headers: { Authorization: `Bearer ${token}` }});
       const json = await res.json();
       setSpecialties(json.specialties || []);
     } catch { setSpecialties([]); }
@@ -455,7 +497,7 @@ export function SpecializationSelect({ value, onChange, id, style, className }) 
     const name = window.prompt("New specialization name (e.g. Cardiology):");
     if (!name || !name.trim()) return;
     try {
-      const res  = await fetch(`${API}/admin/specialties`, {
+      const res  = await adminFetch(`${API}/admin/specialties`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -506,7 +548,7 @@ export function MultiSpecializationSelect({ value, onChange, id }) {
 
   const load = async () => {
     try {
-      const res  = await fetch(`${API}/admin/specialties`, { headers: { Authorization: `Bearer ${token}` }});
+      const res  = await adminFetch(`${API}/admin/specialties`, { headers: { Authorization: `Bearer ${token}` }});
       const json = await res.json();
       setSpecialties(json.specialties || []);
     } catch { setSpecialties([]); }
@@ -523,7 +565,7 @@ export function MultiSpecializationSelect({ value, onChange, id }) {
     const name = window.prompt("New specialization name (e.g. Cardiology):");
     if (!name || !name.trim()) return;
     try {
-      const res  = await fetch(`${API}/admin/specialties`, {
+      const res  = await adminFetch(`${API}/admin/specialties`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({

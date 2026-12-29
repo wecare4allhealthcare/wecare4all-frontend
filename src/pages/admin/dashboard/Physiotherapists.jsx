@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { API, DeleteButton, SectionHead, Spinner } from "./shared";
+import { adminFetch, API, DeleteButton, SectionHead, Spinner } from "./shared";
 import { showToast } from "../../../components/Toast";
 import PhysioBadge from "../../../components/PhysioBadge";
 import { PHYSIO_SPECIALIZATIONS, physioRequest, rupees, SESSION_TYPES } from "../../../utils/physiotherapy";
@@ -84,7 +84,7 @@ function PhysioForm({ initial, onClose, onSaved }) {
             <button type="button" className="btn-sm btn-navy" onClick={onClose}>Close</button>
           </div>
         ) : (
-        <form onSubmit={save} style={{ padding: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 11, fontFamily: "'Inter',sans-serif" }}>
+        <form onSubmit={save} className="ad-modal-grid" style={{ padding: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 11, fontFamily: "'Inter',sans-serif" }}>
           <div style={{ gridColumn: "span 2" }}><Field label="Full Name *"><input style={inp} value={form.full_name} onChange={(e) => set("full_name", e.target.value)} required /></Field></div>
           <Field label="Email"><input style={inp} type="email" value={form.email || ""} onChange={(e) => set("email", e.target.value)} /></Field>
           <Field label="Phone"><input style={inp} value={form.phone || ""} onChange={(e) => set("phone", e.target.value)} /></Field>
@@ -156,7 +156,7 @@ export default function Physiotherapists({ token }) {
     const fd = new FormData();
     fd.append("file", file);
     try {
-      const res = await fetch(`${API}/physiotherapy/admin/${id}/photo`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
+      const res = await adminFetch(`${API}/physiotherapy/admin/${id}/photo`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || "Upload failed");
       showToast("Photo uploaded", "success");
@@ -193,7 +193,7 @@ export default function Physiotherapists({ token }) {
                 </p>
               </div>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="ad-card-actions">
               <button className="btn-sm btn-navy" onClick={() => setEditing(p)}>✏️ Edit</button>
               <DeleteButton small label="Delete" confirmText={`Delete ${p.full_name}? This is only allowed when they have no bookings.`}
                 onDelete={async () => {

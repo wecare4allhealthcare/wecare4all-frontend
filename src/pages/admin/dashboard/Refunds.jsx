@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "../../../components/Toast";
-import { API, Spinner, SectionHead } from "./shared";
+import { adminFetch, API, Spinner, SectionHead, downloadCsv } from "./shared";
 
 
 // ── REFUNDS ──────────────────────────────────────────────────
@@ -14,7 +14,7 @@ export default function Refunds({ token }) {
   const fetchData=async()=>{
     setLoading(true);
     try{
-      const res=await fetch(`${API}/payments/admin/refund-queue`,{headers:{Authorization:`Bearer ${token}`}});
+      const res=await adminFetch(`${API}/payments/admin/refund-queue`,{headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setData(json.appointments||[]);
     }catch{setData([]);}
@@ -28,7 +28,7 @@ export default function Refunds({ token }) {
       : t("adminPages.refunds.confirmProcess")))return;
     setProcessing(id);
     try{
-      const res=await fetch(`${API}/payments/admin/${id}/refund`,
+      const res=await adminFetch(`${API}/payments/admin/${id}/refund`,
         {method:"POST",headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       if(!res.ok){ showToast(json.detail||t("adminPages.refunds.refundFailed"), "error"); return; }
@@ -39,7 +39,20 @@ export default function Refunds({ token }) {
 
   return(
     <div>
-      <SectionHead title={t("adminPages.refunds.heading")} count={data.length}/>
+      <SectionHead title={t("adminPages.refunds.heading")} count={data.length}
+        action={<button onClick={()=>downloadCsv(`refunds-${new Date().toISOString().slice(0,10)}.csv`, [
+          ["Patient", "Doctor", "Date", "Time", "Amount", "Status", "Refund Type"],
+          ...data.map(a => [
+            a.patient_name || "", a.doctors?.full_name || "", a.appointment_date || "",
+            a.appointment_time || "", a.payment_amount ?? "", a.status || "",
+            a.refund_type === "plan_credit" ? "Family Plan credit" : "Gateway refund",
+          ]),
+        ])} disabled={data.length===0}
+          style={{padding:"7px 14px",borderRadius:"8px",cursor:data.length===0?"not-allowed":"pointer",
+            fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",
+            border:"1.5px solid var(--wc-border)",background:"#fff",color:"var(--wc-navy)"}}>
+          ⬇ Export CSV
+        </button>}/>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12.5px",color:"var(--wc-muted)",marginBottom:"14px"}}>
         {t("adminPages.refunds.note")}
       </p>

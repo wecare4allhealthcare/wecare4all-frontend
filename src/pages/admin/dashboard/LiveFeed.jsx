@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { API } from "./shared";
+import { adminFetch, API } from "./shared";
 
 
 // ── Live Activity Feed ────────────────────────────────────────
@@ -18,7 +18,7 @@ export default function LiveFeed({ token }) {
 
   const poll = async () => {
     try {
-      const res  = await fetch(`${API}/admin/live`,
+      const res  = await adminFetch(`${API}/admin/live`,
         { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       if (res.ok) {

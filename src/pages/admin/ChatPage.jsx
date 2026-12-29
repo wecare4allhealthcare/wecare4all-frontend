@@ -10,7 +10,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Chat from "../Chat";
-import { DeleteButton } from "./dashboard/shared";
+import { adminFetch, DeleteButton } from "./dashboard/shared";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -63,7 +63,7 @@ function NewChatModal({ onClose, onStarted }) {
   useEffect(() => {
     (async () => {
       try {
-        const res  = await fetch(`${API}/chat/doctors`,
+        const res  = await adminFetch(`${API}/chat/doctors`,
           { headers:{ Authorization:`Bearer ${token}` }});
         const json = await res.json();
         setDoctors(json.doctors || []);
@@ -78,7 +78,7 @@ function NewChatModal({ onClose, onStarted }) {
     if (!message.trim()) { setErr("Please enter a message"); return; }
     setSending(true);
     try {
-      const res  = await fetch(`${API}/chat/conversations`, {
+      const res  = await adminFetch(`${API}/chat/conversations`, {
         method:"POST",
         headers:{"Content-Type":"application/json",
           Authorization:`Bearer ${token}`},
@@ -223,7 +223,7 @@ export default function AdminChatPage() {
   const fetchConvs = useCallback(async () => {
     const scrollTop = listRef.current?.scrollTop;
     try {
-      const res  = await fetch(`${API}/chat/admin/all`,
+      const res  = await adminFetch(`${API}/chat/admin/all`,
         { headers:{ Authorization:`Bearer ${token}` }});
       const json = await res.json();
       const list = json.conversations || [];
@@ -434,7 +434,7 @@ export default function AdminChatPage() {
               <DeleteButton small
                 confirmText="Permanently delete this conversation and all its messages? This cannot be undone."
                 onDelete={async()=>{
-                  const res=await fetch(`${API}/admin/chat/conversations/${c.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                  const res=await adminFetch(`${API}/admin/chat/conversations/${c.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                   if(res.ok){ if(String(activeId)===String(c.id)) setActiveId(null); fetchConvs(); }
                   else alert("Couldn't delete this conversation.");
                 }}/>

@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { showToast } from "../../../components/Toast";
 import LabReportUpload from "../../../components/LabReportUpload";
-import { API, Spinner, ToggleSwitch, PartnerApplicationsQueue, PartnerPlansTab, DeleteButton } from "./shared";
+import { adminFetch, API, Spinner, ToggleSwitch, PartnerApplicationsQueue, PartnerPlansTab, DeleteButton } from "./shared";
 
 // payment_status was rendered as raw DB text inline in the booking row
 // (e.g. "· paid ·" / "· pending_verification ·") — cosmetic-only fix:
@@ -83,7 +83,7 @@ function LabCatalogTab({ token }) {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/lab-tests`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/lab-tests`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setTests(json.tests || []);
     } catch { setTests([]); }
@@ -100,7 +100,7 @@ function LabCatalogTab({ token }) {
     try {
       const body = { ...form, price: Number(form.price), sort_order: Number(form.sort_order) || 999 };
       const url = editing ? `${API}/admin/lab-tests/${editing.id}` : `${API}/admin/lab-tests`;
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
@@ -137,7 +137,7 @@ function LabCatalogTab({ token }) {
                   <DeleteButton small
                     confirmText={`Delete "${t.name}" from the lab test catalog? This cannot be undone.`}
                     onDelete={async () => {
-                      const res = await fetch(`${API}/admin/lab-tests/${t.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+                      const res = await adminFetch(`${API}/admin/lab-tests/${t.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
                       if (res.ok) { showToast("Test deleted.", "success"); fetchAll(); }
                       else showToast("Couldn't delete this test.", "error");
                     }} />
@@ -186,7 +186,7 @@ function LabBookingsTab({ token }) {
   const fetchAll = async (f = filter) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/lab-bookings?status=${f}`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/lab-bookings?status=${f}`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setBookings(json.bookings || []);
       if (json.status_counts) setStatusCounts(json.status_counts);
@@ -197,7 +197,7 @@ function LabBookingsTab({ token }) {
 
   const updateStatus = async (id, status) => {
     try {
-      const res = await fetch(`${API}/admin/lab-bookings/${id}/status`, {
+      const res = await adminFetch(`${API}/admin/lab-bookings/${id}/status`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status }),
       });
@@ -294,12 +294,12 @@ function LabCentersTab({ token }) {
   const fetchAll = async () => {
     setLoading(true);
     const [lRes, sRes] = await Promise.allSettled([
-      fetch(`${API}/admin/labs`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
-      fetch(`${API}/admin/lab-staff`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      adminFetch(`${API}/admin/labs`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      adminFetch(`${API}/admin/lab-staff`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
     ]);
-    fetch(`${API}/lab-settings`, { headers: { Authorization: `Bearer ${token}` } })
+    adminFetch(`${API}/lab-settings`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(j => setPatientOrderingEnabled(!!j.patient_ordering_enabled)).catch(() => {});
-    fetch(`${API}/patient-dashboard-settings`, { headers: { Authorization: `Bearer ${token}` } })
+    adminFetch(`${API}/patient-dashboard-settings`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json()).then(j => setFamilyPlanTileEnabled(!!j.family_plan_enabled)).catch(() => {});
     const failed = [];
     if (lRes.status === "fulfilled") setLabs(lRes.value.labs || []); else failed.push("lab centers");
@@ -314,7 +314,7 @@ function LabCentersTab({ token }) {
     setTogglingPatientSetting(true);
     setPatientOrderingEnabled(next); // optimistic
     try {
-      const res = await fetch(`${API}/admin/lab-settings`, {
+      const res = await adminFetch(`${API}/admin/lab-settings`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ patient_ordering_enabled: next }),
       });
@@ -328,7 +328,7 @@ function LabCentersTab({ token }) {
     setTogglingFamilyPlanSetting(true);
     setFamilyPlanTileEnabled(next); // optimistic
     try {
-      const res = await fetch(`${API}/admin/patient-dashboard-settings`, {
+      const res = await adminFetch(`${API}/admin/patient-dashboard-settings`, {
         method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ family_plan_enabled: next }),
       });
@@ -343,7 +343,7 @@ function LabCentersTab({ token }) {
     try {
       const url    = editingLabId ? `${API}/admin/labs/${editingLabId}` : `${API}/admin/labs`;
       const method = editingLabId ? "PUT" : "POST";
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(labForm),
       });
@@ -363,7 +363,7 @@ function LabCentersTab({ token }) {
   };
 
   const toggleLab = async (l) => {
-    await fetch(`${API}/admin/labs/${l.id}`, {
+    await adminFetch(`${API}/admin/labs/${l.id}`, {
       method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ ...l, is_active: !l.is_active }),
     });
@@ -377,7 +377,7 @@ function LabCentersTab({ token }) {
     }
     setSaving(true); setErr(null);
     try {
-      const res = await fetch(`${API}/admin/lab-staff`, {
+      const res = await adminFetch(`${API}/admin/lab-staff`, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(staffForm),
       });
@@ -391,7 +391,7 @@ function LabCentersTab({ token }) {
   };
 
   const toggleStaff = async (s) => {
-    await fetch(`${API}/admin/lab-staff/${s.id}/toggle`, { method: "PUT", headers: { Authorization: `Bearer ${token}` } });
+    await adminFetch(`${API}/admin/lab-staff/${s.id}/toggle`, { method: "PUT", headers: { Authorization: `Bearer ${token}` } });
     fetchAll();
   };
 
@@ -480,7 +480,7 @@ function LabCentersTab({ token }) {
               <label style={lbl} htmlFor="lc-address">Address</label>
               <input id="lc-address" style={{ ...inp, marginBottom: "10px" }} value={labForm.address}
                 onChange={e => setLabForm(f => ({ ...f, address: e.target.value }))} />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
+              <div className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
                 <input style={inp} placeholder="City" value={labForm.city}
                   onChange={e => setLabForm(f => ({ ...f, city: e.target.value }))} />
                 <input style={inp} placeholder="Phone" value={labForm.phone}
@@ -549,7 +549,7 @@ function LabCentersTab({ token }) {
               <DeleteButton small
                 confirmText={`Permanently delete "${l.name}"? This also removes its staff logins and detaches any lab bookings tied to it. This cannot be undone.`}
                 onDelete={async () => {
-                  const res = await fetch(`${API}/admin/labs/${l.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+                  const res = await adminFetch(`${API}/admin/labs/${l.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
                   if (res.ok) fetchAll(); else alert("Couldn't delete this lab center.");
                 }} />
             </div>
@@ -637,7 +637,7 @@ function FamilyPlansTab({ token }) {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/admin/individual-plans`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await adminFetch(`${API}/admin/individual-plans`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       setPlans(json.plans || []);
     } catch { setPlans([]); }
@@ -665,7 +665,7 @@ function FamilyPlansTab({ token }) {
         sort_order: Number(form.sort_order) || 999,
       };
       const url = editing ? `${API}/admin/individual-plans/${editing.id}` : `${API}/admin/individual-plans`;
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),

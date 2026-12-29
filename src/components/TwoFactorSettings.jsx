@@ -18,10 +18,24 @@ export default function TwoFactorSettings({ apiBase, token, enabled, onChanged }
 
   const authHeaders = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
 
+  const expireIfUnauthorized = (res) => {
+    if (res.status !== 401 || window.location.pathname.includes("/login")) return false;
+    localStorage.removeItem("wc4a_token");
+    localStorage.removeItem("wc4a_user");
+    const path = window.location.pathname;
+    const staff = path.startsWith("/admin") ? "admin" : path.startsWith("/company") ? "company" : null;
+    const params = new URLSearchParams();
+    if (staff) params.set("staff", staff);
+    params.set("redirect", `${path}${window.location.search}`);
+    window.location.href = `/login?${params.toString()}`;
+    return true;
+  };
+
   const startSetup = async () => {
     setErr(""); setLoading(true);
     try {
-      const res = await fetch(`${API}${apiBase}/setup`, { method: "POST", headers: authHeaders });
+      const res = await fetch(`${API}${apiBase}/setup`, { method: "POST", headers: authHeaders, cache: "no-store" });
+      if (expireIfUnauthorized(res)) return;
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "Couldn't start 2FA setup."); return; }
       setSecret(json.secret);
@@ -36,8 +50,9 @@ export default function TwoFactorSettings({ apiBase, token, enabled, onChanged }
     setErr(""); setLoading(true);
     try {
       const res = await fetch(`${API}${apiBase}/enable`, {
-        method: "POST", headers: authHeaders, body: JSON.stringify({ code: code.trim() }),
+        method: "POST", headers: authHeaders, body: JSON.stringify({ code: code.trim() }), cache: "no-store",
       });
+      if (expireIfUnauthorized(res)) return;
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "That code didn't work."); return; }
       setStep("idle"); setCode(""); setSecret(""); setQrUri("");
@@ -51,8 +66,9 @@ export default function TwoFactorSettings({ apiBase, token, enabled, onChanged }
     setErr(""); setLoading(true);
     try {
       const res = await fetch(`${API}${apiBase}/disable`, {
-        method: "POST", headers: authHeaders, body: JSON.stringify({ code: code.trim() }),
+        method: "POST", headers: authHeaders, body: JSON.stringify({ code: code.trim() }), cache: "no-store",
       });
+      if (expireIfUnauthorized(res)) return;
       const json = await res.json();
       if (!res.ok) { setErr(json.detail || "That code didn't work."); return; }
       setStep("idle"); setCode("");

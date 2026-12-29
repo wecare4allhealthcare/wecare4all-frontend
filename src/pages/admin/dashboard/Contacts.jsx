@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { API, Badge, Spinner, SectionHead, DeleteButton } from "./shared";
+import { adminFetch, API, Badge, Spinner, SectionHead, DeleteButton, downloadCsv } from "./shared";
 
 // These two subjects come in as an exact, fixed string from their
 // dedicated pages (ResidentialHealthCare.jsx = Community Health Centre, CorporateWellness.jsx).
@@ -23,7 +23,7 @@ export default function Contacts({ token }) {
     (async()=>{
       setLoading(true);
       try{
-        const res=await fetch(`${API}/admin/contacts`,
+        const res=await adminFetch(`${API}/admin/contacts`,
           {headers:{Authorization:`Bearer ${token}`}});
         const json=await res.json();
         setData((json.contacts||[]).map(renameSubject));
@@ -31,12 +31,16 @@ export default function Contacts({ token }) {
       finally{setLoading(false);}
     })();
   },[]);
+  const [busyId,setBusyId]=useState(null);
   const markRead=async(id)=>{
+    if(busyId) return;
+    setBusyId(id);
     try{
-      await fetch(`${API}/admin/contacts/${id}/read`,
+      await adminFetch(`${API}/admin/contacts/${id}/read`,
         {method:"PUT",headers:{Authorization:`Bearer ${token}`}});
       setData(p=>p.map(c=>c.id===id?{...c,status:"read"}:c));
     }catch{}
+    finally{setBusyId(null);}
   };
   const filtered = data.filter(c => {
     if (tab === "all") return true;
@@ -51,7 +55,20 @@ export default function Contacts({ token }) {
   ];
   return(
     <div>
-      <SectionHead title={t("adminPages.contacts.heading")} count={data.length}/>
+      <SectionHead title={t("adminPages.contacts.heading")} count={data.length}
+        action={<button onClick={()=>downloadCsv(`contacts-${tab}-${new Date().toISOString().slice(0,10)}.csv`, [
+          ["Name", "Email", "Mobile", "Subject", "Status", "Message", "Received"],
+          ...filtered.map(c => [
+            c.full_name || "", c.email || "", c.mobile || "", c.subject || "",
+            c.status || "", c.message || "",
+            c.created_at ? new Date(c.created_at).toLocaleString("en-IN") : "",
+          ]),
+        ])} disabled={filtered.length===0}
+          style={{padding:"7px 14px",borderRadius:"8px",cursor:filtered.length===0?"not-allowed":"pointer",
+            fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",
+            border:"1.5px solid var(--wc-border)",background:"#fff",color:"var(--wc-navy)"}}>
+          ⬇ Export CSV
+        </button>}/>
       <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"16px"}}>
         {TABS.map(tb=>(
           <button key={tb.id} onClick={()=>setTab(tb.id)}
@@ -93,7 +110,7 @@ export default function Contacts({ token }) {
                 color:"#374151",margin:0,lineHeight:"1.6"}}>{c.message}</p>
             </div>
             {c.status==="new"&&(
-              <button className="btn-sm btn-outline"
+              <button className="btn-sm btn-outline" disabled={busyId===c.id}
                 onClick={()=>markRead(c.id)} style={{flexShrink:0}}>
                 {t("adminPages.contacts.markRead")}
               </button>
@@ -101,7 +118,7 @@ export default function Contacts({ token }) {
             <DeleteButton small
               confirmText={`Permanently delete this contact submission from ${c.full_name}? This cannot be undone.`}
               onDelete={async()=>{
-                const res=await fetch(`${API}/admin/contacts/${c.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                const res=await adminFetch(`${API}/admin/contacts/${c.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                 if(res.ok) setData(p=>p.filter(x=>x.id!==c.id)); else alert("Couldn't delete this submission.");
               }}/>
           </div>

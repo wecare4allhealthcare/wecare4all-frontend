@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useModalA11y } from "../../../hooks/useModalA11y";
 
-export default function CancelAppointmentModal({ appt, onConfirm, onClose }) {
+export default function CancelAppointmentModal({ appt, onConfirm, onClose, busy = false }) {
   const { t } = useTranslation();
   const [reason,setReason]=useState("");
   const boxRef = useRef(null);
@@ -53,11 +53,12 @@ export default function CancelAppointmentModal({ appt, onConfirm, onClose }) {
         </div>
 
         <div style={{display:"flex",gap:"10px"}}>
-          <button onClick={()=>onConfirm(reason.trim())}
+          <button onClick={()=>onConfirm(reason.trim())} disabled={busy}
             style={{flex:1,padding:"13px",borderRadius:"9px",border:"none",
               background:"linear-gradient(135deg,#dc2626,#b91c1c)",
               color:"#fff",fontFamily:"'Inter',sans-serif",
-              fontWeight:"700",fontSize:"14px",cursor:"pointer"}}>
+              fontWeight:"700",fontSize:"14px",cursor:busy?"wait":"pointer",
+              opacity:busy?0.6:1}}>
             {t("adminPages.cancelAppointmentModal.confirmBtn")}
           </button>
           <button onClick={onClose}

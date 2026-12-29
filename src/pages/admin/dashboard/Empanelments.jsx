@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { confirmAction } from "../../../components/ConfirmDialog";
-import { API, Badge, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
+import { adminFetch, API, Badge, Spinner, SectionHead, DeleteButton, PaginationBar } from "./shared";
 import EmpanelmentFullDetails from "./EmpanelmentFullDetails";
 
 const PAGE_SIZE = 10;
@@ -17,10 +17,11 @@ export default function Empanelments({ token }) {
   const [expanded,setExpanded]=useState(null);
   const [page,setPage]=useState(1);
   const [totalPages,setTotalPages]=useState(1);
+  const [busyId,setBusyId]=useState(null);
   const fetchData=async(f=filter,p=page)=>{
     setLoading(true);
     try{
-      const res=await fetch(`${API}/admin/empanelments?status=${f}&page=${p}&page_size=${PAGE_SIZE}`,
+      const res=await adminFetch(`${API}/admin/empanelments?status=${f}&page=${p}&page_size=${PAGE_SIZE}`,
         {headers:{Authorization:`Bearer ${token}`}});
       const json=await res.json();
       setData(json.empanelments||[]);
@@ -32,9 +33,11 @@ export default function Empanelments({ token }) {
   useEffect(()=>{fetchData();},[]);
   const [updateErr,setUpdateErr]=useState(null);
   const update=async(id,status)=>{
+    if(busyId) return;
+    setBusyId(id);
     setUpdateErr(null);
     try{
-      const res = await fetch(`${API}/admin/empanelments/${id}`,{
+      const res = await adminFetch(`${API}/admin/empanelments/${id}`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
         body:JSON.stringify({status}),
@@ -50,6 +53,8 @@ export default function Empanelments({ token }) {
       fetchData();
     }catch(e){
       setUpdateErr(t("adminPages.empanelments.networkError"));
+    } finally {
+      setBusyId(null);
     }
   };
   return(
@@ -119,9 +124,9 @@ export default function Empanelments({ token }) {
                   onClick={()=>setExpanded(expanded===e.id?null:e.id)}>
                   {expanded===e.id?t("adminPages.empanelments.hideDetails"):t("adminPages.empanelments.viewFullDetails")}
                 </button>
-                <button className="btn-sm btn-green"
+                <button className="btn-sm btn-green" disabled={busyId===e.id}
                   onClick={()=>update(e.id,"approved")}>{t("adminPages.empanelments.approve")}</button>
-                <button className="btn-sm btn-red"
+                <button className="btn-sm btn-red" disabled={busyId===e.id}
                   onClick={async()=>{
                     const ok = await confirmAction({
                       title: t("adminPages.empanelments.rejectConfirmTitle",{name:e.hospital_name}),
@@ -133,7 +138,7 @@ export default function Empanelments({ token }) {
                 <DeleteButton small
                   confirmText={`Permanently delete ${e.hospital_name}'s empanelment application? This cannot be undone.`}
                   onDelete={async()=>{
-                    const res=await fetch(`${API}/admin/empanelments/${e.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                    const res=await adminFetch(`${API}/admin/empanelments/${e.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                     const json=await res.json().catch(()=>({}));
                     if(res.ok) fetchData(); else alert(json.detail||"Couldn't delete this application.");
                   }}/>
@@ -149,7 +154,7 @@ export default function Empanelments({ token }) {
                 <DeleteButton small
                   confirmText={`Permanently delete ${e.hospital_name}'s empanelment application? This cannot be undone.`}
                   onDelete={async()=>{
-                    const res=await fetch(`${API}/admin/empanelments/${e.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+                    const res=await adminFetch(`${API}/admin/empanelments/${e.id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
                     const json=await res.json().catch(()=>({}));
                     if(res.ok) fetchData(); else alert(json.detail||"Couldn't delete this application.");
                   }}/>
