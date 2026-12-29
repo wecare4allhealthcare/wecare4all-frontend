@@ -101,9 +101,7 @@ export default function CallFloatButton() {
         title={ambulanceLabel}
       >
         <span className="ambulance-float-icon" aria-hidden="true">🚑</span>
-        <span className="ambulance-float-label">
-          {t("emergencyCall.label", "Ambulance {{number}}", { number: AMBULANCE_TEL })}
-        </span>
+        <span className="ambulance-float-label">{AMBULANCE_TEL}</span>
       </a>
     </>
   );

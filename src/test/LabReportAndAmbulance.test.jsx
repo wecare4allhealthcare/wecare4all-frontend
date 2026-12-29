@@ -98,7 +98,8 @@ describe("CallFloatButton", () => {
     expect(screen.getByRole("link", { name: /Call us/ })).toBeInTheDocument();
     const ambulance = screen.getByRole("link", { name: "Call emergency ambulance 108" });
     expect(ambulance).toHaveAttribute("href", "tel:108");
-    expect(ambulance).toHaveTextContent("Ambulance 108");
+    expect(ambulance).toHaveTextContent("108");
+    expect(ambulance).not.toHaveTextContent("Ambulance");
   });
 
   it("gets the cookie banner height only while the banner is open", () => {

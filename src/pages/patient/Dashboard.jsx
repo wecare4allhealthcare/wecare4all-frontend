@@ -851,7 +851,7 @@ export default function PatientDashboard() {
                 style={{padding:"8px 14px",borderRadius:"8px",background:"#b91c1c",
                 color:"#fff",fontFamily:"'Inter',sans-serif",fontWeight:"600",fontSize:"13px",
                 textDecoration:"none",whiteSpace:"nowrap"}}>
-                <span aria-hidden="true">🚑 </span>{t("emergencyCall.label", "Ambulance {{number}}", { number: "108" })}
+                <span aria-hidden="true">🚑 </span>108
               </a>
               <button onClick={()=>{logout();navigate("/");}} style={{
                 padding:"8px 13px",borderRadius:"8px",background:"transparent",
