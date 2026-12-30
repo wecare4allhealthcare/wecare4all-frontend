@@ -64,30 +64,33 @@ const MEGA_MENUS = {
       ]},
       { id:"programs", icon:"heart", links:[
         { id:"communityHealth",   to:"/healthcare-consultancy#community-health",   icon:"heart" },
-        { id:"corporate",         to:"/corporate-wellness",                        icon:"briefcase" },
+        { id:"corpEmpanel",       to:"/corporate-wellness",                        icon:"handshake" },
+        { id:"companyPortal",     to:"/company/login",                             icon:"login" },
+        { id:"ohc",               to:"/corporate-wellness#ohc",                    icon:"building" },
       ]},
     ],
   },
   provider: {
     label: "nav.forHospitals",
     help: "nav.mega.partnerHelp", cta: "nav.mega.partnerCta", ctaTo: "/partner-with-us",
-    activePaths: ["/hospital-consultancy", "/partner-with-us", "/about"],
+    activePaths: ["/hospital-consultancy", "/partner-with-us", "/hospital/signup", "/hospital/login", "/hospital-login"],
     categories: [
       { id:"hospitals", icon:"building", links:[
         { id:"hospitalConsultancy", to:"/hospital-consultancy", icon:"compass" },
-        { id:"hospitalEmpanel",     to:"/partner-with-us",      icon:"handshake" },
-        { id:"hospitalLogin",       to:"/login?staff=hospital", icon:"login" },
-        { id:"about",               to:"/about",                icon:"info" },
+        { id:"hospitalSignup",      to:"/hospital/signup",      icon:"handshake" },
+        { id:"hospitalLogin",       to:"/hospital/login",       icon:"login" },
       ]},
-      { id:"clinicians", icon:"stethoscope", links:[
-        { id:"joinDoctor",  to:"/contact?join=doctor",          icon:"user" },
-        { id:"doctorLogin", to:"/login?staff=doctor",           icon:"login" },
-        { id:"joinPhysio",  to:"/contact?join=physiotherapist", icon:"activity" },
+      { id:"clinicians", icon:"stethoscope", hideCta: true, links:[
+        { id:"joinDoctor",  to:"/contact?join=doctor",            icon:"user" },
+        { id:"joinPhysio",  to:"/contact?join=physiotherapist",   icon:"activity" },
+        { id:"doctorLogin", to:"/login?staff=doctor",             icon:"login" },
+        { id:"physioLogin", to:"/login?staff=physiotherapist",    icon:"login" },
       ]},
-      { id:"corporate", icon:"briefcase", links:[
-        { id:"corpEmpanel",    to:"/corporate-wellness",     icon:"handshake" },
-        { id:"companyPortal",  to:"/company/login",          icon:"login" },
-        { id:"ohc",            to:"/corporate-wellness#ohc", icon:"building" },
+      { id:"labs", icon:"flask", links:[
+        { id:"labPartner", to:"/contact?subject=Lab%20%26%20Diagnostic%20Partnership", icon:"flask" },
+      ]},
+      { id:"pharmacies", icon:"pill", links:[
+        { id:"pharmacyPartner", to:"/contact?subject=Pharmacy%20Partnership", icon:"pill" },
       ]},
     ],
   },
@@ -257,10 +260,12 @@ function MegaPanel({ id, menu, open, pathname, hash, onNavigate, onEnter, onLeav
               <MegaLink key={l.id} link={l} pathname={pathname} hash={hash} onNavigate={onNavigate} t={t} />
             ))}
           </div>
-          <div className="mm-foot">
-            <span>{t(menu.help)}</span>
-            <Link to={menu.ctaTo} className="mm-cta" onClick={onNavigate}>{t(menu.cta)} →</Link>
-          </div>
+          {!category.hideCta && (
+            <div className="mm-foot">
+              <span>{t(menu.help)}</span>
+              <Link to={menu.ctaTo} className="mm-cta" onClick={onNavigate}>{t(menu.cta)} →</Link>
+            </div>
+          )}
         </div>
       </div>
     </div>

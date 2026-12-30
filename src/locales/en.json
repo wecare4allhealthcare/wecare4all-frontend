@@ -62,6 +62,14 @@
         "corporate": {
           "title": "Corporate Partnerships",
           "desc": "Healthcare for your workforce"
+        },
+        "labs": {
+          "title": "Labs & Diagnostic Centres",
+          "desc": "Partner with our diagnostic network"
+        },
+        "pharmacies": {
+          "title": "Pharmacies",
+          "desc": "Partner with our pharmacy network"
         }
       },
       "links": {
@@ -125,6 +133,10 @@
           "title": "Hospital Empanelment",
           "desc": "Apply to become a partner hospital"
         },
+        "hospitalSignup": {
+          "title": "Hospital Sign Up",
+          "desc": "Apply to become a partner hospital"
+        },
         "hospitalLogin": {
           "title": "Hospital Login",
           "desc": "Access your hospital dashboard"
@@ -144,6 +156,18 @@
         "joinPhysio": {
           "title": "Join as a Physiotherapist",
           "desc": "Apply to offer physiotherapy sessions"
+        },
+        "physioLogin": {
+          "title": "Physiotherapist Login",
+          "desc": "Manage physiotherapy sessions and visits"
+        },
+        "labPartner": {
+          "title": "Diagnostics & Lab Sign Up / Login",
+          "desc": "Enquire about joining our diagnostic network"
+        },
+        "pharmacyPartner": {
+          "title": "Pharmacies Sign Up / Login",
+          "desc": "Enquire about joining our pharmacy network"
         },
         "corpEmpanel": {
           "title": "Corporate Empanelment",
@@ -1952,11 +1976,11 @@
     "sending": "Sending…",
     "send": "Send",
     "heading": "💬 Messages",
-    "subheading": "Support & your doctors",
+    "subheading": "Support",
     "contactSupport": "+ Contact Support",
     "backToDashboard": "← Dashboard",
     "conversations": "Conversations ({{count}})",
-    "noneTitle": "No messages yet. Need help, or want to ask your doctor something?",
+    "noneTitle": "No messages yet. Need help?",
     "contactSupportBtn": "Contact Support →",
     "supportName": "We Care 4 'all' Support",
     "noMessagesYet": "No messages yet",
@@ -2281,7 +2305,9 @@
         "Feedback",
         "Other",
         "Join as a Doctor",
-        "Join as a Physiotherapist"
+        "Join as a Physiotherapist",
+        "Lab & Diagnostic Partnership",
+        "Pharmacy Partnership"
       ],
       "message": "Message *",
       "messagePh": "Tell us how we can help you...",

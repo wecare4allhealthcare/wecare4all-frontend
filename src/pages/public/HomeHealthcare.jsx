@@ -151,11 +151,76 @@ function serviceBucket(svc) {
       || /(lab|diagnos|ecg|x-?ray|sample|audiometr|blood|urine|health check)/.test(blob)) {
     return "diagnostics";
   }
-  if (["nursing", "post-surgery-care", "attendant", "geriatric"].includes(cat)
-      || /(nurs|attendant|geriatric|post-?surg|elder)/.test(blob)) {
+  // Production names include "Attendar Care" and "Companion"; match those
+  // spellings so #nursing-care shows attendant and companion services too.
+  if (["nursing", "post-surgery-care", "attendant", "geriatric", "companion"].includes(cat)
+      || /(nurs|attend(?:a|e)r|companion|geriatric|palliative|post-?surg|elder)/.test(blob)) {
     return "nursing-care";
   }
   return "other";
+}
+
+function serviceDisplayName(name) {
+  const raw = String(name || "");
+  if (/^companion$/i.test(raw.trim())) return "Companion Care";
+  return raw.replace(/^Attendar\b/i, "Attendant");
+}
+
+const NURSING_FALLBACKS = [
+  {
+    id: "fallback-nursing-care",
+    name: "Nursing Care 8 hrs shift",
+    description: "Professional nursing care at home, including post-operative recovery support, medication administration and management as prescribed, wound care, vitals monitoring, and specialised nursing support for patients requiring critical care, based on their clinical needs and the level of care that can be safely provided at home.",
+    base_price: 2500,
+    price_unit: "per_shift",
+    weekend_multiplier: 1,
+    night_extra: 0,
+    category: "nursing",
+    fallback: true,
+    match: /nurs/,
+  },
+  {
+    id: "fallback-geriatric-care",
+    name: "Geriatric or Palliative Care",
+    description: "24-hour care provided by experienced and empathetic nursing staff, supported by periodic doctor consultations and physiotherapy visits, CCTV-enabled activity monitoring, and regular health assessments in association with diagnostic laboratories.",
+    base_price: 3000,
+    price_unit: "per_shift",
+    weekend_multiplier: 1,
+    night_extra: 0,
+    category: "geriatric",
+    fallback: true,
+    match: /geriatric|palliative/,
+  },
+  {
+    id: "fallback-attendant-care",
+    name: "Attendant Care",
+    description: "Assistance with activities of daily living, including toileting and restroom support, bed bathing, mobility and walking assistance, dressing, and diaper changing, while maintaining the patient's comfort, dignity, and personal hygiene.",
+    base_price: 1500,
+    price_unit: "per_shift",
+    weekend_multiplier: 1,
+    night_extra: 0,
+    category: "attendant",
+    fallback: true,
+    match: /attend(?:a|e)r/,
+  },
+  {
+    id: "fallback-companion-care",
+    name: "Companion Care",
+    description: "Companionship shifts offering meaningful interaction, emotional support and a friendly presence to help reduce loneliness and support the emotional well-being of ageing parents.",
+    base_price: 1000,
+    price_unit: "per_shift",
+    weekend_multiplier: 1,
+    night_extra: 0,
+    category: "companion",
+    fallback: true,
+    match: /companion/,
+  },
+];
+
+function withNursingFallbacks(list) {
+  const blob = list.map((svc) => String(svc.name || "").toLowerCase()).join(" | ");
+  const extras = NURSING_FALLBACKS.filter((svc) => !svc.match.test(blob)).map(({ match, ...svc }) => svc);
+  return extras.length ? [...list, ...extras] : list;
 }
 
 function ServiceCard({ svc, selected, onSelect }) {
@@ -168,7 +233,7 @@ function ServiceCard({ svc, selected, onSelect }) {
     <div className={`svc-card${selected?" selected":""}`} onClick={()=>onSelect(svc)}>
       <div style={{display:"flex",justifyContent:"space-between",
         alignItems:"flex-start",marginBottom:"10px"}}>
-        <span style={{fontSize:"28px"}}>{getIcon(svc.name)}</span>
+        <span style={{fontSize:"28px"}}>{getIcon(serviceDisplayName(svc.name))}</span>
         {selected && (
           <span style={{background:"var(--wc-green)",color:"#fff",fontSize:"11px",
             fontWeight:"700",padding:"3px 10px",borderRadius:"50px",
@@ -176,7 +241,7 @@ function ServiceCard({ svc, selected, onSelect }) {
         )}
       </div>
       <h3 style={{fontSize:"15px",fontWeight:"700",color:"var(--wc-navy)",
-        margin:"0 0 6px",lineHeight:"1.3"}}>{svc.name}</h3>
+        margin:"0 0 6px",lineHeight:"1.3"}}>{serviceDisplayName(svc.name)}</h3>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",
         color:"var(--wc-muted)",margin:"0 0 12px",lineHeight:"1.6"}}>
         {svc.description}
@@ -307,7 +372,7 @@ function BookingModal({ svc, onClose, onBooked }) {
               {t("homeHealthcarePage.modal.title")}
             </h3>
             <p style={{fontFamily:"'Inter',sans-serif",color:"rgba(255,255,255,.78)",
-              fontSize:"12px",margin:0}}>{svc.name}</p>
+              fontSize:"12px",margin:0}}>{serviceDisplayName(svc.name)}</p>
           </div>
           <button onClick={onClose} style={{background:"rgba(255,255,255,.15)",
             border:"none",color:"#fff",width:"34px",height:"34px",
@@ -707,9 +772,9 @@ const HOME_HEALTHCARE_JSONLD = [
 
 const HOME_HEALTHCARE_GUIDE = [
   {
-    title: "Nursing and attendant care",
-    text: "Choose nursing care for clinical needs such as medication and monitoring, or attendant care for help with daily activities. Our team can advise if you are unsure.",
-    link: { to: "/contact", label: "Talk to our care team" },
+    title: "Diagnostics at home",
+    text: "Home blood sample collection, ECG, X-ray and other diagnostic tests can be arranged at your doorstep, so routine checks can be completed without travelling to a lab.",
+    link: { to: "/home-healthcare#diagnostics", label: "View home diagnostics" },
   },
   {
     title: "Recovery after surgery",
@@ -809,13 +874,13 @@ export default function HomeHealthcarePage() {
       const res  = await fetchWithRetry(`${API}/home-healthcare/services`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      setServices((json.services || []).filter((svc) => {
+      setServices(withNursingFallbacks((json.services || []).filter((svc) => {
         const category = String(svc.category || "").toLowerCase();
         const name = String(svc.name || "").toLowerCase();
         return category !== "physiotherapy" && !name.includes("physio");
-      }));
+      })));
     } catch {
-      setServices([]);
+      setServices(withNursingFallbacks([]));
       setLoadError(true);
     }
     finally { setLoading(false); }
@@ -824,6 +889,7 @@ export default function HomeHealthcarePage() {
   const handleSelect = (svc) => {
     if (isBlocked) { setShowRoleBlock(true); return; }
     if (isHospitalIntent) { navigate("/partner-with-us"); return; }
+    if (svc.fallback) { navigate("/contact"); return; }
     setSelected(svc);
     setShowModal(true);
   };
@@ -985,7 +1051,7 @@ export default function HomeHealthcarePage() {
               <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",
                 fontSize:"14px",textAlign:"center",marginTop:16}}>{t("homeHealthcarePage.loadingServices")}</p>
             </div>
-          ) : loadError ? (
+          ) : loadError && services.length === 0 ? (
             <div style={{textAlign:"center",padding:"60px 20px"}}>
               <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"8px"}}>
                 Couldn't load services

@@ -385,7 +385,7 @@ export default function CorporateWellness() {
         </W>
       </section>
 
-      {/* OHC — hash target for Healthcare Provider → Corporate Partnerships */}
+      {/* OHC — hash target for Healthcare Seeker → Community & Corporate Health */}
       <section id="ohc" style={{ padding: "72px 0", background: "var(--wc-sage)", borderTop: "1px solid #bbf7d0", borderBottom: "1px solid #bbf7d0" }}>
         <W>
           <div ref={ohcRef} className={`reveal${ohcVis ? " in" : ""}`}>

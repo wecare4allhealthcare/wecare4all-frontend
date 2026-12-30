@@ -45,15 +45,27 @@ function ContactForm(){
   const [form,setForm]=useState({full_name:"",email:"",mobile:"",subject:"",message:""});
   const [params]=useSearchParams();
   const join=params.get("join");
+  const subjectParam=params.get("subject");
   // Navbar provider links preselect the matching enquiry subject.
   const joinSubject=SUBJECTS[{doctor:8,physiotherapist:9}[join]];
+  const querySubject = (() => {
+    if (!subjectParam) return null;
+    const aliasIndex = {
+      "Lab & Diagnostic Partnership": 10,
+      "Pharmacy Partnership": 11,
+    }[subjectParam];
+    if (aliasIndex != null && SUBJECTS[aliasIndex]) return SUBJECTS[aliasIndex];
+    if (Array.isArray(SUBJECTS) && SUBJECTS.includes(subjectParam)) return subjectParam;
+    return subjectParam;
+  })();
+  const presetSubject = joinSubject || querySubject;
   const { ask, policyModal } = usePolicyConsent();
   const [errors,setErrors]=useState({});
   const [loading,setLoading]=useState(false);
   const [done,setDone]=useState(false);
   useEffect(()=>{
-    if(joinSubject){setDone(false);setForm(f=>({...f,subject:joinSubject}));}
-  },[joinSubject]);
+    if(presetSubject){setDone(false);setForm(f=>({...f,subject:presetSubject}));}
+  },[presetSubject]);
   const validate=()=>{const e={};if(!form.full_name.trim())e.full_name=t("contactPage.form.errors.name");if(!/\S+@\S+\.\S+/.test(form.email))e.email=t("contactPage.form.errors.email");if(!form.mobile.trim())e.mobile=t("contactPage.form.errors.mobile");if(!form.subject)e.subject=t("contactPage.form.errors.subject");if(form.message.trim().length<10)e.message=t("contactPage.form.errors.message");return e;};
   const handleChange=e=>{const{name,value}=e.target;setForm(p=>({...p,[name]:value}));if(errors[name])setErrors(p=>({...p,[name]:""}));};
   const handleSubmit=async e=>{e.preventDefault();const errs=validate();if(Object.keys(errs).length){setErrors(errs);return;}ask(send);};
@@ -103,6 +115,9 @@ function ContactForm(){
           <select id="public-contact-subject" name="subject" value={form.subject} onChange={handleChange} className={`ct-inp${errors.subject?" err":""}`}>
             <option value="">{t("contactPage.form.subjectPlaceholder")}</option>
             {SUBJECTS.map(s=><option key={s} value={s}>{s}</option>)}
+            {form.subject && Array.isArray(SUBJECTS) && !SUBJECTS.includes(form.subject) && (
+              <option value={form.subject}>{form.subject}</option>
+            )}
           </select>
           {errors.subject&&<p style={{color:"#ef4444",fontSize:"11px",marginTop:"3px",fontFamily:"'Inter',sans-serif"}}>⚠ {errors.subject}</p>}
         </div>

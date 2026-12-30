@@ -327,6 +327,7 @@ function AppRoutes() {
             were being signed up as patients (with a Patient ID) just
             to reach this form. */}
         <Route path="/partner-with-us" element={<PartnerWithUs />} />
+        <Route path="/hospital/signup" element={<PartnerWithUs />} />
 
         {/* Public — B2B enquiry page, no login needed to submit an
             enquiry (same reasoning as /partner-with-us above). */}
@@ -365,6 +366,7 @@ function AppRoutes() {
       {/* ── Auth — NO Navbar (full screen login) ── */}
       <Route path="/login" element={<Login />} />
       <Route path="/hospital-login" element={<Navigate to="/login?staff=hospital" replace />} />
+      <Route path="/hospital/login" element={<Navigate to="/login?staff=hospital" replace />} />
       <Route path="/hospital-portal" element={<Navigate to="/login?staff=hospital" replace />} />
       <Route path="/hospital-portal/:token" element={<Navigate to="/login?staff=hospital" replace />} />
       <Route

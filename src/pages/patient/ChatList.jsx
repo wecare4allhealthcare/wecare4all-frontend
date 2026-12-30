@@ -1,6 +1,5 @@
 /**
- * patient/ChatList.jsx — Patient Messages: chat with Support (always
- * available) and with doctors who've confirmed an appointment with you.
+ * patient/ChatList.jsx — Patient Messages: chat with Support.
  *
  * Rewritten to match the real backend (routes/chat.py — conversation-based,
  * not appointment-based) and the fixed Chat.jsx prop contract
