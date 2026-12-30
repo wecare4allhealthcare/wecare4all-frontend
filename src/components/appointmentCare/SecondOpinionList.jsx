@@ -110,11 +110,11 @@ export default function SecondOpinionList({ role, onTotal }) {
 
   return (
     <div style={{ fontFamily: "'Inter',sans-serif" }}>
-      <p style={ui.text}>
-        {isAdmin
-          ? t("appointmentCare.secondOpinion.adminHint", "Doctors only see requests linked to a paid, active or completed appointment.")
-          : t("appointmentCare.secondOpinion.doctorHint", "Paid second opinion consultations assigned to you.")}
-      </p>
+      {isAdmin && (
+        <p style={ui.text}>
+          {t("appointmentCare.secondOpinion.adminHint", "Doctors only see requests linked to a paid, active or completed appointment.")}
+        </p>
+      )}
       {loading ? (
         <p role="status" style={{ ...ui.text, textAlign: "center", padding: "40px 0" }}>{t("appointmentCare.loading", "Loading…")}</p>
       ) : error ? (

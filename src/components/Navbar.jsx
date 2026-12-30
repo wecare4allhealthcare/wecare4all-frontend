@@ -64,9 +64,9 @@ const MEGA_MENUS = {
       ]},
       { id:"programs", icon:"heart", links:[
         { id:"communityHealth",   to:"/healthcare-consultancy#community-health",   icon:"heart" },
-        { id:"corpEmpanel",       to:"/corporate-wellness",                        icon:"handshake" },
-        { id:"companyPortal",     to:"/company/login",                             icon:"login" },
+        { id:"corporate",         to:"/corporate-wellness",                        icon:"briefcase" },
         { id:"ohc",               to:"/corporate-wellness#ohc",                    icon:"building" },
+        { id:"companyPortal",     to:"/company/login",                             icon:"login" },
       ]},
     ],
   },

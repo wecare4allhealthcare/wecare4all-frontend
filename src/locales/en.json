@@ -159,7 +159,7 @@
         },
         "physioLogin": {
           "title": "Physiotherapist Login",
-          "desc": "Manage physiotherapy sessions and visits"
+          "desc": "Manage therapy sessions and schedule"
         },
         "labPartner": {
           "title": "Diagnostics & Lab Sign Up / Login",
