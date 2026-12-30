@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useModalA11y } from "../../../hooks/useModalA11y";
 import { adminFetch, API } from "./shared";
 import { showToast } from "../../../components/Toast";
+import HospitalDoctorsRoster from "../../../components/HospitalDoctorsRoster";
+import { normalizeHospitalDoctors } from "../../../utils/hospitalDoctors";
 
 /**
  * EditHospitalModal.jsx — Aug 2026, client request (companion to
@@ -52,6 +54,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
           specialties: (h.specialties || []).join(", "),
           accreditations: (h.accreditations || []).join(", "),
           infrastructure: (h.infrastructure || []).join(", "),
+          key_specialists: normalizeHospitalDoctors(h.key_specialists),
           // Media — same fields hospital.py's own dashboard reads/writes;
           // edited immediately below (not deferred to "Save Changes"),
           // matching how the hospital's own upload buttons behave.
@@ -171,6 +174,7 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
           specialties: toArr(form.specialties),
           accreditations: toArr(form.accreditations),
           infrastructure: toArr(form.infrastructure),
+          key_specialists: normalizeHospitalDoctors(form.key_specialists).filter((d) => d.name),
         }),
       });
       const json = await res.json();
@@ -362,6 +366,12 @@ export default function EditHospitalModal({ token, hospitalId, onClose, onSaved 
               </label>
             </div>
           </div>
+
+          <p style={section}>Doctors Roster</p>
+          <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "12px", color: "var(--wc-muted)", margin: "0 0 8px" }}>
+            Shown on the public hospital profile for Growth and Strategic partners. Capture name, qualification, registration number, specialization, years of experience, and OPD timings.
+          </p>
+          <HospitalDoctorsRoster value={form.key_specialists} onChange={(v) => set("key_specialists", v)} />
 
           <label style={lbl} htmlFor="eh-specialties">Specialties (comma-separated)</label>
           <input id="eh-specialties" style={{ ...inp, marginBottom: "12px" }} value={form.specialties}

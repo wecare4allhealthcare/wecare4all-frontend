@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import PhysioBadge from "../../components/PhysioBadge";
 import PhysiotherapyBookingModal from "../../components/PhysiotherapyBookingModal";
-import { availableSessions, parseTherapyAreas, physioRequest, rupees, sessionFee } from "../../utils/physiotherapy";
+import { availableSessions, parseTherapyAreas, physioRequest, sessionFeeLabel } from "../../utils/physiotherapy";
 
 export default function PhysiotherapistProfile() {
   const { id } = useParams();
@@ -80,7 +80,7 @@ export default function PhysiotherapistProfile() {
         <aside style={{ flex: "1 1 260px", background: "#fff", border: "1px solid var(--wc-border)", borderRadius: 16, padding: 22 }}>
           {availableSessions(physio).map((s) => (
             <div key={s.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 10, color: "var(--wc-navy)" }}>
-              <span>{s.icon} {s.label}</span><strong>{rupees(sessionFee(physio, s.id))}</strong>
+              <span>{s.icon} {s.label}</span><strong>{sessionFeeLabel(physio, s.id)}</strong>
             </div>
           ))}
           <button onClick={() => setBooking(true)} style={{ width: "100%", marginTop: 8, padding: 13, border: "none", borderRadius: 9, cursor: "pointer",

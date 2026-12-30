@@ -3,12 +3,12 @@ import { adminFetch, API, DeleteButton, SectionHead, Spinner } from "./shared";
 import { showToast } from "../../../components/Toast";
 import PhysioBadge from "../../../components/PhysioBadge";
 import PhysioTherapyAreas from "../../../components/PhysioTherapyAreas";
-import { joinTherapyAreas, parseTherapyAreas, physioRequest, PUBLIC_SESSION_TYPES, rupees } from "../../../utils/physiotherapy";
+import { formatFeeRange, joinTherapyAreas, parseTherapyAreas, physioRequest, PUBLIC_SESSION_TYPES } from "../../../utils/physiotherapy";
 
 const inp = { width: "100%", border: "1.5px solid var(--wc-border)", borderRadius: 9, padding: "9px 12px", fontFamily: "inherit", fontSize: 13.5 };
 const lbl = { display: "block", fontSize: 11.5, fontWeight: 700, color: "#374151", marginBottom: 4, fontFamily: "'Inter',sans-serif" };
 const empty = { full_name: "", email: "", phone: "", qualification: "", specialization: "", experience_years: "",
-  consultation_fee: "", home_visit_fee: "", mode: "all", city: "", area: "", bio: "", registration_number: "",
+  consultation_fee: "", consultation_fee_to: "", home_visit_fee: "", home_visit_fee_to: "", mode: "all", city: "", area: "", bio: "", registration_number: "",
   is_verified: true, is_active: true, commission_rate: 20, login_email: "", password: "" };
 
 function Field({ label, children }) {
@@ -48,6 +48,9 @@ function PhysioForm({ initial, onClose, onSaved }) {
       const payload = { ...form, therapy_areas: parseTherapyAreas(form.specialization), specialization: joinTherapyAreas(form.specialization) };
       ["experience_years", "consultation_fee", "home_visit_fee", "commission_rate"].forEach((k) => {
         payload[k] = payload[k] === "" ? (k === "commission_rate" ? 20 : 0) : Number(payload[k]);
+      });
+      ["consultation_fee_to", "home_visit_fee_to"].forEach((k) => {
+        payload[k] = payload[k] === "" || payload[k] == null ? null : Number(payload[k]);
       });
       if (!editing) delete payload.id;
       if (editing) {
@@ -100,8 +103,10 @@ function PhysioForm({ initial, onClose, onSaved }) {
             </Field>
           </div>
           <Field label="Experience (years)"><input style={inp} type="number" min="0" value={form.experience_years} onChange={(e) => set("experience_years", e.target.value)} /></Field>
-          <Field label="Session Fee (₹)"><input style={inp} type="number" min="0" value={form.consultation_fee} onChange={(e) => set("consultation_fee", e.target.value)} /></Field>
-          <Field label="Home Visit Fee (₹)"><input style={inp} type="number" min="0" value={form.home_visit_fee} onChange={(e) => set("home_visit_fee", e.target.value)} /></Field>
+          <Field label="Clinic Fee From (₹)"><input style={inp} type="number" min="0" value={form.consultation_fee} onChange={(e) => set("consultation_fee", e.target.value)} /></Field>
+          <Field label="Clinic Fee To (₹)"><input style={inp} type="number" min="0" value={form.consultation_fee_to ?? ""} placeholder="Optional max" onChange={(e) => set("consultation_fee_to", e.target.value)} /></Field>
+          <Field label="Home Visit Fee From (₹)"><input style={inp} type="number" min="0" value={form.home_visit_fee} onChange={(e) => set("home_visit_fee", e.target.value)} /></Field>
+          <Field label="Home Visit Fee To (₹)"><input style={inp} type="number" min="0" value={form.home_visit_fee_to ?? ""} placeholder="Optional max" onChange={(e) => set("home_visit_fee_to", e.target.value)} /></Field>
           <Field label="Mode">
             <select style={inp} value={form.mode} onChange={(e) => set("mode", e.target.value)}>
               <option value="all">Clinic & Home Visit</option>
@@ -196,7 +201,7 @@ export default function Physiotherapists({ token }) {
                 </div>
                 <PhysioBadge qualification={p.qualification} />
                 <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--wc-muted)" }}>
-                  {[p.specialization, p.city, p.mode, rupees(p.consultation_fee), p.email, p.login_email && `Login: ${p.login_email}`].filter(Boolean).join(" · ")}
+                  {[p.specialization, p.city, p.mode, formatFeeRange(p.consultation_fee, p.consultation_fee_to), p.email, p.login_email && `Login: ${p.login_email}`].filter(Boolean).join(" · ")}
                 </p>
               </div>
             </div>

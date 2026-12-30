@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { PHYSIO_SPECIALIZATIONS, PHYSIO_THERAPY_AREAS, joinTherapyAreas, parseTherapyAreas } from "../utils/physiotherapy";
+import {
+  PHYSIO_LEGACY_THERAPY_AREAS, PHYSIO_PEDIATRIC_SUBAREAS, PHYSIO_SPECIALIZATIONS,
+  PHYSIO_THERAPY_AREAS, joinTherapyAreas, parseTherapyAreas,
+} from "../utils/physiotherapy";
 
 const chip = {
   display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 10px",
@@ -10,8 +13,10 @@ const chip = {
 export default function PhysioTherapyAreas({ value, onChange, disabled = false }) {
   const selected = parseTherapyAreas(value);
   const [custom, setCustom] = useState("");
-  const extras = PHYSIO_SPECIALIZATIONS.filter((s) => !PHYSIO_THERAPY_AREAS.includes(s));
+  const pediatric = new Set(["Pediatric Therapy", ...PHYSIO_PEDIATRIC_SUBAREAS].map((s) => s.toLowerCase()));
+  const primary = PHYSIO_THERAPY_AREAS.filter((s) => !pediatric.has(s.toLowerCase()));
   const customSelected = selected.filter((s) => !PHYSIO_SPECIALIZATIONS.includes(s));
+  const legacySelected = selected.filter((s) => PHYSIO_LEGACY_THERAPY_AREAS.includes(s));
 
   const toggle = (area) => {
     if (disabled) return;
@@ -26,19 +31,29 @@ export default function PhysioTherapyAreas({ value, onChange, disabled = false }
     setCustom("");
   };
 
+  const renderChip = (area) => {
+    const on = selected.some((s) => s.toLowerCase() === area.toLowerCase());
+    return (
+      <button key={area} type="button" aria-pressed={on} disabled={disabled} onClick={() => toggle(area)}
+        style={{ ...chip, background: on ? "var(--wc-sage)" : "#fff", borderColor: on ? "var(--wc-green)" : "var(--wc-border)",
+          color: on ? "var(--wc-green)" : "#374151", opacity: disabled ? 0.6 : 1, cursor: disabled ? "not-allowed" : "pointer" }}>
+        {on ? "✓ " : ""}{area}
+      </button>
+    );
+  };
+
   return (
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {[...PHYSIO_THERAPY_AREAS, ...extras, ...customSelected].map((area) => {
-          const on = selected.some((s) => s.toLowerCase() === area.toLowerCase());
-          return (
-            <button key={area} type="button" aria-pressed={on} disabled={disabled} onClick={() => toggle(area)}
-              style={{ ...chip, background: on ? "var(--wc-sage)" : "#fff", borderColor: on ? "var(--wc-green)" : "var(--wc-border)",
-                color: on ? "var(--wc-green)" : "#374151", opacity: disabled ? 0.6 : 1, cursor: disabled ? "not-allowed" : "pointer" }}>
-              {on ? "✓ " : ""}{area}
-            </button>
-          );
-        })}
+        {primary.slice(0, 3).map(renderChip)}
+      </div>
+      <p style={{ margin: "10px 0 6px", fontSize: 11.5, fontWeight: 700, color: "var(--wc-muted)" }}>Pediatric Therapy</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {["Pediatric Therapy", ...PHYSIO_PEDIATRIC_SUBAREAS].map(renderChip)}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+        {primary.slice(3).map(renderChip)}
+        {[...legacySelected, ...customSelected].map(renderChip)}
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
         <input value={custom} disabled={disabled} onChange={(e) => setCustom(e.target.value)}

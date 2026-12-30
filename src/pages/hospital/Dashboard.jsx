@@ -11,6 +11,8 @@ import { loadRazorpayScript, openRazorpayCheckout, razorpayFailureMessage } from
 import { hospitalFetch } from "./hospitalFetch";
 import HospitalLogo from "../../components/HospitalLogo";
 import RolePill from "../../components/RolePill";
+import HospitalDoctorsRoster from "../../components/HospitalDoctorsRoster";
+import { isRosterTier, normalizeHospitalDoctors } from "../../utils/hospitalDoctors";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -62,15 +64,6 @@ function listToText(value) {
   return value || "";
 }
 
-function specialistsToText(value) {
-  if (!Array.isArray(value)) return value || "";
-  return value.map(item => {
-    if (typeof item === "string") return item;
-    const name = item?.name || "";
-    const specialty = item?.specialty || item?.department || "";
-    return specialty ? `${name} (${specialty})` : name;
-  }).filter(Boolean).join(", ");
-}
 
 function ProfileTab({ profile, token, onUpdated }) {
   const [form, setForm] = useState({
@@ -87,7 +80,7 @@ function ProfileTab({ profile, token, onUpdated }) {
     specialties:    listToText(profile.specialties),
     accreditations: listToText(profile.accreditations),
     infrastructure: listToText(profile.infrastructure),
-    key_specialists: specialistsToText(profile.key_specialists),
+    key_specialists: normalizeHospitalDoctors(profile.key_specialists),
     ins_status:     profile.ins_status || "",
     ins_list:       profile.ins_list || "",
   });
@@ -106,7 +99,12 @@ function ProfileTab({ profile, token, onUpdated }) {
       const res = await hospitalFetch(`${API}/hospital/my-profile`, {
         method: "PUT",
         headers: { "Content-Type":"application/json", Authorization:`Bearer ${token}` },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          key_specialists: isRosterTier(profile.tier)
+            ? normalizeHospitalDoctors(form.key_specialists).filter((d) => d.name)
+            : undefined,
+        }),
       });
       if (!res.ok) { const j = await res.json(); throw new Error(j.detail || "Couldn't save"); }
       setSaved(true);
@@ -246,8 +244,12 @@ function ProfileTab({ profile, token, onUpdated }) {
             <input id="hospital-dashboard-accreditations" className="hd-inp" value={form.accreditations} onChange={e=>set("accreditations",e.target.value)} placeholder="NABH, NABL"/>
           </div>
           <div className="hd-span-2" style={{gridColumn:"1 / -1"}}>
-            <label className="hd-lbl" htmlFor="hospital-dashboard-doctors">Doctors / Departments</label>
-            <input id="hospital-dashboard-doctors" className="hd-inp" value={form.key_specialists} onChange={e=>set("key_specialists",e.target.value)} placeholder="Dr Rao (Cardiology), Dr Shah (Ortho)"/>
+            <label className="hd-lbl">Doctors Roster</label>
+            {isRosterTier(profile.tier) ? (
+              <HospitalDoctorsRoster value={form.key_specialists} onChange={(v)=>set("key_specialists", v)} />
+            ) : (
+              <HospitalDoctorsRoster value={[]} disabled lockedNote="The structured doctors roster is available on Growth and Strategic partnership plans." />
+            )}
           </div>
           <div>
             <label className="hd-lbl" htmlFor="hospital-dashboard-ins-status">Insurance / Empanelment Status</label>

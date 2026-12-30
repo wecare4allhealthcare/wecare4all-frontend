@@ -12,18 +12,63 @@ export const SESSION_TYPES = [
 
 export const PUBLIC_SESSION_TYPES = SESSION_TYPES.filter((s) => s.id !== "online");
 
+export const PHYSIO_PEDIATRIC_SUBAREAS = [
+  "Speech Therapy",
+  "Occupational Therapy",
+  "Physical Therapy",
+];
+
+// Canonical tags shown on Admin / Physio multi-select and the public filter.
 export const PHYSIO_THERAPY_AREAS = [
-  "Sports Therapy & Sports Massage",
-  "Post-Surgery Rehabilitation",
+  "Neuro Therapy",
+  "Rehabilitation",
   "Pain Management",
-  "Respiratory Physiotherapy",
+  "Pediatric Therapy",
+  ...PHYSIO_PEDIATRIC_SUBAREAS,
+  "Sports Therapy",
+  "Sports Massage",
+  "Pulmonary Therapy",
+  "Cardiac Therapy",
+  "Orthopedic",
+  "Geriatric",
+  "Women's Health",
+  "Myofascial & Viscerofascial Release",
+];
+
+// Older stored labels stay selectable so existing profiles keep their tags.
+export const PHYSIO_LEGACY_THERAPY_AREAS = [
   "Neuro Rehabilitation",
+  "Post-Surgery Rehabilitation",
+  "Respiratory Physiotherapy",
+  "Cardiopulmonary",
+  "Pediatric",
+  "Sports Therapy & Sports Massage",
+  "Neurological",
+  "Sports Rehab",
+  "Post-Surgery",
 ];
 
 export const PHYSIO_SPECIALIZATIONS = [
   ...PHYSIO_THERAPY_AREAS,
-  "Orthopedic", "Neurological", "Sports Rehab", "Post-Surgery",
-  "Cardiopulmonary", "Pediatric", "Geriatric", "Women's Health",
+  ...PHYSIO_LEGACY_THERAPY_AREAS,
+];
+
+export const PHYSIO_FILTER_OPTIONS = [
+  { value: "Neuro Therapy", label: "Neuro Therapy (Neuro Rehabilitation)" },
+  { value: "Rehabilitation", label: "Rehabilitation (Post-Surgery Rehabilitation)" },
+  { value: "Pain Management", label: "Pain Management" },
+  { value: "Pediatric Therapy", label: "Pediatric Therapy", group: "Pediatric Therapy" },
+  { value: "Speech Therapy", label: "Speech Therapy", group: "Pediatric Therapy" },
+  { value: "Occupational Therapy", label: "Occupational Therapy", group: "Pediatric Therapy" },
+  { value: "Physical Therapy", label: "Physical Therapy", group: "Pediatric Therapy" },
+  { value: "Sports Therapy", label: "Sports Therapy" },
+  { value: "Sports Massage", label: "Sports Massage" },
+  { value: "Pulmonary Therapy", label: "Pulmonary Therapy (Respiratory Physiotherapy)" },
+  { value: "Cardiac Therapy", label: "Cardiac Therapy (Cardiopulmonary)" },
+  { value: "Orthopedic", label: "Orthopedic" },
+  { value: "Geriatric", label: "Geriatric" },
+  { value: "Women's Health", label: "Women's Health" },
+  { value: "Myofascial & Viscerofascial Release", label: "Myofascial & Viscerofascial Release" },
 ];
 
 export function parseTherapyAreas(value) {
@@ -88,6 +133,26 @@ export function availableSessions(physio) {
 export function sessionFee(physio, type) {
   const fee = Number(physio?.consultation_fee || 0);
   return type === "home_visit" ? Number(physio?.home_visit_fee || 0) || fee : fee;
+}
+
+export function sessionFeeTo(physio, type) {
+  const clinicTo = Number(physio?.consultation_fee_to || 0) || 0;
+  if (type !== "home_visit") return clinicTo;
+  const visitFrom = Number(physio?.home_visit_fee || 0);
+  const visitTo = Number(physio?.home_visit_fee_to || 0) || 0;
+  if (visitFrom > 0 || visitTo > 0) return visitTo;
+  return clinicTo;
+}
+
+export function formatFeeRange(from, to) {
+  const start = Number(from || 0);
+  const end = Number(to || 0);
+  if (end > start) return `${rupees(start)} – ${rupees(end)}`;
+  return rupees(start);
+}
+
+export function sessionFeeLabel(physio, type) {
+  return formatFeeRange(sessionFee(physio, type), sessionFeeTo(physio, type));
 }
 
 export function qualificationBadges(qualification) {

@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import SEO, { breadcrumbJsonLd } from "../../components/SEO";
-import SeoGuide from "../../components/SeoGuide";
 import { PAGE_KEYWORDS } from "../../constants/seoKeywords";
 import PhysioBadge from "../../components/PhysioBadge";
 import PhysiotherapyBookingModal from "../../components/PhysiotherapyBookingModal";
-import { availableSessions, parseTherapyAreas, PHYSIO_CATEGORIES, physioRequest, PUBLIC_SESSION_TYPES, rupees, sessionFee } from "../../utils/physiotherapy";
+import { availableSessions, parseTherapyAreas, PHYSIO_CATEGORIES, PHYSIO_FILTER_OPTIONS, physioRequest, PUBLIC_SESSION_TYPES, sessionFeeLabel } from "../../utils/physiotherapy";
 
 const EMPTY_FILTERS = { category: "", mode: "", specialization: "", city: "", search: "" };
 
@@ -61,21 +60,24 @@ const PHYSIO_JSONLD = [
   },
 ];
 
-const PHYSIO_GUIDE = [
+const CROSS_SERVICES = [
   {
-    title: "Physiotherapy at your doorstep",
-    text: "Use the Home Visit filter to find a physiotherapist near you who offers home sessions. If you also need nursing or attendant support, we can arrange that separately.",
-    link: { to: "/home-healthcare", label: "See home care services" },
+    title: "Nursing Care & Attendant Care",
+    text: "Home nursing and attendant support when recovery needs more than a physiotherapy session.",
+    to: "/home-healthcare#nursing-care",
+    label: "See nursing and attendant care",
   },
   {
-    title: "Pain therapy and neuro rehab",
-    text: "Browse by category for back, neck or joint pain, recovery after surgery, or a neuro therapist for rehabilitation after a stroke.",
-    link: { to: "/doctors", label: "Consult a doctor first" },
+    title: "Home Diagnostics",
+    text: "Book sample collection and diagnostic tests at home alongside your rehab plan.",
+    to: "/home-healthcare#diagnostics",
+    label: "See home diagnostics",
   },
   {
-    title: "Sports therapy and sports massage",
-    text: "Use the Sports Therapy & Sports Massage category to find a physiotherapist for injury recovery, mobility and sports massage.",
-    link: { to: "/contact", label: "Ask about availability" },
+    title: "Care+ Family Plan",
+    text: "Geriatric, palliative and family care support for longer recovery at home.",
+    to: "/care-plus",
+    label: "See Care+ Family Plan",
   },
 ];
 
@@ -91,8 +93,6 @@ function PhysioCard({ physio, onBook }) {
   const photoAlt = `${name}, physiotherapist${physio.specialization ? ` (${physio.specialization})` : ""}`;
   const place = [physio.area, physio.city].filter(Boolean).join(", ");
   const sessions = availableSessions(physio);
-  const consultFee = Number(physio.consultation_fee || 0);
-  const visitFee = sessionFee(physio, "home_visit");
   const showVisitFee = sessions.some((s) => s.id === "home_visit");
   const showClinicFee = sessions.some((s) => s.id === "clinic");
   return (
@@ -134,12 +134,12 @@ function PhysioCard({ physio, onBook }) {
           </p>
           {showClinicFee && (
             <p style={{ margin: 0, fontWeight: 700, color: "var(--wc-navy)", fontSize: 14 }}>
-              {rupees(consultFee)} <span style={{ fontWeight: 500, fontSize: 12, color: "var(--wc-muted)" }}>clinic consultation</span>
+              {sessionFeeLabel(physio, "clinic")} <span style={{ fontWeight: 500, fontSize: 12, color: "var(--wc-muted)" }}>clinic consultation</span>
             </p>
           )}
           {showVisitFee && (
             <p style={{ margin: showClinicFee ? "2px 0 0" : 0, fontWeight: 700, color: "var(--wc-navy)", fontSize: 14 }}>
-              {rupees(visitFee)} <span style={{ fontWeight: 500, fontSize: 12, color: "var(--wc-muted)" }}>home visit</span>
+              {sessionFeeLabel(physio, "home_visit")} <span style={{ fontWeight: 500, fontSize: 12, color: "var(--wc-muted)" }}>home visit</span>
             </p>
           )}
         </div>
@@ -159,7 +159,7 @@ export default function Physiotherapists() {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const categories = t("physioPage.categories", { returnObjects: true });
   const [list, setList] = useState([]);
-  const [options, setOptions] = useState({ specializations: [], cities: [] });
+  const [options, setOptions] = useState({ cities: [] });
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
@@ -179,8 +179,7 @@ export default function Physiotherapists() {
     physioRequest("/?page_size=200").then((json) => {
       const rows = json.physiotherapists || [];
       const uniq = (k) => [...new Set(rows.map((r) => r[k]).filter(Boolean))].sort();
-      const specializations = [...new Set(rows.flatMap((r) => parseTherapyAreas(r.therapy_areas || r.specialization)))].sort();
-      setOptions({ specializations, cities: uniq("city") });
+      setOptions({ cities: uniq("city") });
     }).catch(() => {});
   }, []);
 
@@ -274,7 +273,12 @@ export default function Physiotherapists() {
           ))}
           <select className="ptl-sel" aria-label="Therapy area" value={filters.specialization} onChange={(e) => setFilters((f) => ({ ...f, specialization: e.target.value, category: "" }))}>
             <option value="">{t("physioPage.allAreas")}</option>
-            {options.specializations.map((s) => <option key={s} value={s}>{s}</option>)}
+            {PHYSIO_FILTER_OPTIONS.filter((o) => !o.group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            <optgroup label="Pediatric Therapy">
+              {PHYSIO_FILTER_OPTIONS.filter((o) => o.group === "Pediatric Therapy").map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </optgroup>
           </select>
           <select className="ptl-sel" aria-label="City" value={filters.city} onChange={(e) => set("city", e.target.value)}>
             <option value="">All Cities</option>
@@ -315,7 +319,20 @@ export default function Physiotherapists() {
         )}
       </section>
 
-      <SeoGuide heading="Finding physiotherapy and rehab services" items={PHYSIO_GUIDE} />
+      <section className="ptl-wrap" aria-labelledby="ptl-cross-title" style={{ paddingBottom: 56 }}>
+        <h2 id="ptl-cross-title" style={{ fontFamily: "'Manrope',sans-serif", fontSize: "clamp(20px,2.6vw,26px)", fontWeight: 700, color: "var(--wc-navy)", margin: "0 0 18px" }}>
+          Related home care services
+        </h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: 16 }}>
+          {CROSS_SERVICES.map((item) => (
+            <article key={item.title} style={{ background: "#fff", border: "1px solid var(--wc-border)", borderRadius: 14, padding: 18 }}>
+              <h3 style={{ fontFamily: "'Manrope',sans-serif", fontSize: 16, fontWeight: 700, color: "var(--wc-navy)", margin: "0 0 8px" }}>{item.title}</h3>
+              <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--wc-muted)", margin: "0 0 12px" }}>{item.text}</p>
+              <Link to={item.to} style={{ fontSize: 13.5, fontWeight: 700, color: "var(--wc-teal)" }}>{item.label}</Link>
+            </article>
+          ))}
+        </div>
+      </section>
 
       {booking && <PhysiotherapyBookingModal physio={booking} onClose={() => setBooking(null)} />}
     </div>

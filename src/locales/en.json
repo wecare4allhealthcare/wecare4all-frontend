@@ -2317,7 +2317,7 @@
       },
       {
         "q": "Is international patient support available?",
-        "a": "Yes. We assist patients from UAE, UK, USA, Singapore and more with specialist access, documentation and travel coordination."
+        "a": "Yes. We assist patients from across the globe starting from initial consultation till their recovery back at home."
       }
     ],
     "hospitalFaqs": [
@@ -2761,6 +2761,10 @@
       {
         "q": "Do you provide interpreter support during hospital visits?",
         "a": "Yes, language assistance is arranged for consultations and hospital stays so nothing is lost in communication with your care team."
+      },
+      {
+        "q": "Is international patient support available?",
+        "a": "Yes. We assist patients from across the globe starting from initial consultation till their recovery back at home."
       }
     ],
     "ctaTitle": "A Responsible Partner in Your Healthcare Journey",

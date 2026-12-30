@@ -6,7 +6,7 @@ import PhysioTherapyAreas from "../../components/PhysioTherapyAreas";
 import RolePill from "../../components/RolePill";
 import {
   canJoinVideo, checksFromMode, formatSlot, joinTherapyAreas, modeFromChecks,
-  parseTherapyAreas, paymentLabel, physioRequest, rupees, sessionLabel,
+  parseTherapyAreas, paymentLabel, physioRequest, rupees, sessionFeeLabel, sessionLabel,
 } from "../../utils/physiotherapy";
 
 const CSS = `
@@ -31,7 +31,7 @@ const CSS = `
 const emptyProfile = {
   full_name: "", qualification: "", specialization: "", experience_years: "",
   city: "", area: "", bio: "", registration_number: "", mode: "all",
-  phone: "", commission_rate: "", consultation_fee: "", home_visit_fee: "",
+  phone: "", commission_rate: "", consultation_fee: "", consultation_fee_to: "", home_visit_fee: "", home_visit_fee_to: "",
 };
 
 export default function PhysiotherapistDashboard() {
@@ -302,13 +302,23 @@ export default function PhysiotherapistDashboard() {
                     <p className="phd-note">Managed by Admin</p>
                   </div>
                   <div>
-                    <label className="phd-lbl" htmlFor="pt-fee">Clinic Fee (₹)</label>
+                    <label className="phd-lbl" htmlFor="pt-fee">Clinic Fee From (₹)</label>
                     <input id="pt-fee" className="phd-inp" value={profile.consultation_fee ?? ""} disabled readOnly />
+                    <p className="phd-note">Managed by Admin · shown as {sessionFeeLabel(profile, "clinic")}</p>
+                  </div>
+                  <div>
+                    <label className="phd-lbl" htmlFor="pt-fee-to">Clinic Fee To (₹)</label>
+                    <input id="pt-fee-to" className="phd-inp" value={profile.consultation_fee_to ?? ""} disabled readOnly />
                     <p className="phd-note">Managed by Admin</p>
                   </div>
                   <div>
-                    <label className="phd-lbl" htmlFor="pt-hv">Home Visit Fee (₹)</label>
+                    <label className="phd-lbl" htmlFor="pt-hv">Home Visit Fee From (₹)</label>
                     <input id="pt-hv" className="phd-inp" value={profile.home_visit_fee ?? ""} disabled readOnly />
+                    <p className="phd-note">Managed by Admin · shown as {sessionFeeLabel(profile, "home_visit")}</p>
+                  </div>
+                  <div>
+                    <label className="phd-lbl" htmlFor="pt-hv-to">Home Visit Fee To (₹)</label>
+                    <input id="pt-hv-to" className="phd-inp" value={profile.home_visit_fee_to ?? ""} disabled readOnly />
                     <p className="phd-note">Managed by Admin</p>
                   </div>
                 </div>

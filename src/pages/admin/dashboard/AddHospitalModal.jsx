@@ -25,7 +25,7 @@ const HOSPITAL_TYPES = ["Multi-Speciality","Super-Speciality","General Hospital"
   "Nursing Home","Day Care","Diagnostic Centre","Maternity","Dental","Rehabilitation","Ayurvedic/AYUSH","Others"];
 const OWNERSHIP_TYPES = ["Private","Trust/NGO","Government","PPP","Corporate Chain","Others"];
 
-const emptySpecialist = { name: "", qualification: "", department: "", years_of_experience: "" };
+const emptySpecialist = { name: "", qualification: "", registration_number: "", specialization: "", department: "", years_of_experience: "", opd_timings: "" };
 
 const INIT = {
   hospital_name: "", reg_number: "", year_est: "", hospital_type: "", ownership: "", website: "",
@@ -464,17 +464,21 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           <textarea id="ah-about" rows={3} maxLength={1000} style={{ ...inp, marginBottom: "12px", resize: "vertical", fontFamily: "'Inter',sans-serif" }}
             value={form.about} onChange={e => set("about", e.target.value)} />
 
-          <p style={section}>Key Specialists <span style={{ fontWeight: 400, color: "var(--wc-muted)" }}>(optional)</span></p>
+          <p style={section}>Doctors Roster <span style={{ fontWeight: 400, color: "var(--wc-muted)" }}>(optional)</span></p>
           {form.key_specialists.map((sp, idx) => (
-            <div key={idx} className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr auto", gap: "8px", marginBottom: "8px" }}>
+            <div key={idx} className="ad-modal-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
               <input style={inp} placeholder="Name" value={sp.name}
                 onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], name: e.target.value }; set("key_specialists", l); }} />
               <input style={inp} placeholder="Qualification" value={sp.qualification}
                 onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], qualification: e.target.value }; set("key_specialists", l); }} />
-              <input style={inp} placeholder="Department" value={sp.department}
-                onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], department: e.target.value }; set("key_specialists", l); }} />
-              <input style={inp} placeholder="Years Exp." value={sp.years_of_experience}
+              <input style={inp} placeholder="Reg. No" value={sp.registration_number || ""}
+                onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], registration_number: e.target.value }; set("key_specialists", l); }} />
+              <input style={inp} placeholder="Specialization" value={sp.specialization || sp.department || ""}
+                onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], specialization: e.target.value, department: e.target.value }; set("key_specialists", l); }} />
+              <input style={inp} placeholder="Years of Experience" value={sp.years_of_experience}
                 onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], years_of_experience: e.target.value }; set("key_specialists", l); }} />
+              <input style={inp} placeholder="OPD Timings" value={sp.opd_timings || ""}
+                onChange={e => { const l = [...form.key_specialists]; l[idx] = { ...l[idx], opd_timings: e.target.value }; set("key_specialists", l); }} />
               <button type="button" onClick={() => set("key_specialists", form.key_specialists.filter((_, i) => i !== idx))}
                 style={{ background: "#fef2f2", border: "none", color: "#991b1b", borderRadius: "7px", cursor: "pointer", fontSize: "15px" }}>×</button>
             </div>
@@ -482,7 +486,7 @@ export default function AddHospitalModal({ token, onClose, onSaved }) {
           <button type="button" onClick={() => set("key_specialists", [...form.key_specialists, { ...emptySpecialist }])}
             style={{ background: "var(--wc-sage,#e6f4ea)", border: "1px dashed #86efac", color: "#15803d", borderRadius: "8px",
               padding: "8px 14px", fontFamily: "'Inter',sans-serif", fontWeight: 600, fontSize: "12.5px", cursor: "pointer", marginBottom: "12px" }}>
-            + Add Specialist
+            + Add Doctor
           </button>
 
           <p style={section}>International Patient Services</p>

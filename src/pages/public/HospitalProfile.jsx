@@ -16,6 +16,7 @@ import BannerSlider from "../../components/BannerSlider";
 import VideoCard from "../../components/VideoCard";
 import { resolveSpecialtyIcon } from "../../utils/specialtyIcon";
 import { safeHttpUrl } from "../../utils/safeHttpUrl";
+import { isRosterTier, normalizeHospitalDoctors } from "../../utils/hospitalDoctors";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -98,6 +99,7 @@ export default function HospitalProfile() {
   const isGrowth = h?.tier === "growth" || isStrat;
   const photo    = h?.photos?.[0] || null;
   const specs    = h?.specialties || [];
+  const doctors  = isRosterTier(h?.tier) ? normalizeHospitalDoctors(h?.key_specialists) : [];
   const hospitalJsonLd = useMemo(() => {
     if (!h) return null;
     return {
@@ -160,6 +162,7 @@ export default function HospitalProfile() {
 
   const tabs = [
     { id:"about",        label:"About"              },
+    ...(doctors.length > 0 ? [{ id:"doctors", label:`Doctors (${doctors.length})` }] : []),
     ...(specs.length > 0 ? [{ id:"specialties", label:`Specialties (${specs.length})` }] : []),
     ...(infra.length > 0 ? [{ id:"infra",       label:"Infrastructure"               }] : []),
     ...(hasBanners       ? [{ id:"banners",     label:"Promotions"                   }] : []),
@@ -438,33 +441,37 @@ export default function HospitalProfile() {
           </div>
         )}
 
+        {/* ── DOCTORS ── */}
+        {tab==="doctors" && (
+          <div className="hp-card">
+            <h2 style={{fontFamily:"'Manrope',sans-serif",fontSize:"24px",
+              fontWeight:"700",color:"var(--wc-navy)",margin:"0 0 20px"}}>Doctors</h2>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(240px,100%),1fr))",gap:"12px"}}>
+              {doctors.map((s,i)=>(
+                <div key={i} style={{background:"#f8faff",border:"1px solid #e8f0fb",
+                  borderRadius:"10px",padding:"14px 16px"}}>
+                  <p style={{fontFamily:"'Inter',sans-serif",fontSize:"15px",
+                    fontWeight:"700",color:"var(--wc-navy)",margin:"0 0 6px"}}>
+                    {s.name || "Doctor"}
+                  </p>
+                  {s.qualification && <p style={{margin:"0 0 4px",fontSize:"13px",color:"#334155"}}>{s.qualification}</p>}
+                  {s.specialization && <p style={{margin:"0 0 4px",fontSize:"13px",color:"var(--wc-green)",fontWeight:600}}>{s.specialization}</p>}
+                  {s.registration_number && <p style={{margin:"0 0 4px",fontSize:"12.5px",color:"var(--wc-muted)"}}>Reg. No: {s.registration_number}</p>}
+                  {s.years_of_experience !== "" && s.years_of_experience != null && (
+                    <p style={{margin:"0 0 4px",fontSize:"12.5px",color:"var(--wc-muted)"}}>{s.years_of_experience} yrs experience</p>
+                  )}
+                  {s.opd_timings && <p style={{margin:0,fontSize:"12.5px",color:"var(--wc-muted)"}}>OPD: {s.opd_timings}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* ── SPECIALTIES ── */}
         {tab==="specialties" && (
           <div className="hp-card">
             <h2 style={{fontFamily:"'Manrope',sans-serif",fontSize:"24px",
               fontWeight:"700",color:"var(--wc-navy)",margin:"0 0 20px"}}>Medical Specialties</h2>
-
-            {/* Key specialists */}
-            {Array.isArray(h.key_specialists) && h.key_specialists.length > 0 && (
-              <div style={{marginBottom:"24px"}}>
-                <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",fontWeight:"700",
-                  color:"var(--wc-green)",textTransform:"uppercase",letterSpacing:"1.2px",marginBottom:"12px"}}>
-                  Key Specialists
-                </p>
-                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(200px,100%),1fr))",gap:"10px",marginBottom:"24px"}}>
-                  {h.key_specialists.map((s,i)=>(
-                    <div key={i} style={{background:"#f8faff",border:"1px solid #e8f0fb",
-                      borderRadius:"10px",padding:"12px 14px",display:"flex",alignItems:"center",gap:"10px"}}>
-                      <span style={{fontSize:"20px"}}>👨‍⚕️</span>
-                      <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",
-                        fontWeight:"600",color:"var(--wc-navy)",margin:0}}>
-                        {typeof s === "string" ? s : [s?.name, s?.specialty || s?.department].filter(Boolean).join(" — ")}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",fontWeight:"700",
               color:"var(--wc-muted)",textTransform:"uppercase",letterSpacing:"1.2px",marginBottom:"12px"}}>
