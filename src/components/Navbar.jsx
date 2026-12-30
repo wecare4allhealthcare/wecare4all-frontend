@@ -36,6 +36,7 @@ import RolePill from "./RolePill";
 // instead of four to keep in sync going forward.
 const TOP_LEVEL_LINKS = [
   { to:"/",         key:"nav.home"    },
+  { to:"/international-patients", key:"nav.internationalPatients" },
   { to:"/blog",       key:"nav.blog"    },
   { to:"/contact",   key:"nav.contact" },
 ];
@@ -53,18 +54,17 @@ const MEGA_MENUS = {
         { id:"findDoctor",    to:"/doctors",                icon:"user" },
         { id:"secondOpinion", to:"/second-opinion",         icon:"clipboard" },
         { id:"consultancy",   to:"/healthcare-consultancy", icon:"compass" },
+        { id:"hospitals",     to:"/our-hospitals",          icon:"building" },
       ]},
       { id:"rehab", icon:"home", links:[
         { id:"physio",           to:"/physiotherapists",              icon:"activity" },
         { id:"nursingCare",      to:"/home-healthcare#nursing-care",  icon:"user" },
         { id:"homeDiagnostics",  to:"/home-healthcare#diagnostics",   icon:"flask" },
+        { id:"carePlus",         to:"/care-plus",                     icon:"heart" },
       ]},
-      { id:"programs", icon:"building", links:[
-        { id:"hospitals",         to:"/partner-hospitals",                         icon:"building" },
-        { id:"corporate",         to:"/corporate-plans",                           icon:"briefcase" },
+      { id:"programs", icon:"heart", links:[
         { id:"communityHealth",   to:"/healthcare-consultancy#community-health",   icon:"heart" },
-        { id:"carePlus",          to:"/care-plus",                                 icon:"heart" },
-        { id:"international",     to:"/international-patients",                    icon:"globe" },
+        { id:"corporate",         to:"/corporate-wellness",                        icon:"briefcase" },
       ]},
     ],
   },
@@ -85,9 +85,9 @@ const MEGA_MENUS = {
         { id:"joinPhysio",  to:"/contact?join=physiotherapist", icon:"activity" },
       ]},
       { id:"corporate", icon:"briefcase", links:[
-        { id:"corpEmpanel",   to:"/corporate-wellness", icon:"handshake" },
-        { id:"companySignup", to:"/company/signup",     icon:"briefcase" },
-        { id:"companyLogin",  to:"/company/login",      icon:"login" },
+        { id:"corpEmpanel",    to:"/corporate-wellness",     icon:"handshake" },
+        { id:"companyPortal",  to:"/company/login",          icon:"login" },
+        { id:"ohc",            to:"/corporate-wellness#ohc", icon:"building" },
       ]},
     ],
   },
@@ -112,7 +112,10 @@ const matchesPath = (to, pathname) => {
 const matchesLink = (to, pathname, hash = "") => {
   if (!matchesPath(to, pathname)) return false;
   const frag = hashOf(to);
-  return frag ? hash === frag : true;
+  // A hashless item stays current only on the page itself, so
+  // /corporate-wellness and /corporate-wellness#ohc don't both light up.
+  if (frag) return hash === frag;
+  return !hash;
 };
 const menuIsActive = (menu, pathname) =>
   (menu.activePaths || menu.categories.flatMap(c => c.links.map(l => l.to)))

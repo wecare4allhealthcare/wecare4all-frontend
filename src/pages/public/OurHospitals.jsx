@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import SEO from "../../components/SEO";
+import SEO, { breadcrumbJsonLd } from "../../components/SEO";
 import HospitalLogo from "../../components/HospitalLogo";
 import BannerSlider from "../../components/BannerSlider";
 import VideoCard from "../../components/VideoCard";
@@ -14,6 +14,24 @@ import { fetchWithRetry } from "../../utils/fetchRetry";
 import ListSkeleton from "../../components/ListSkeleton";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+
+// Visible hero H1 is locale-driven ("Our Partner Hospitals"). Keep Chennai
+// in SEO title, description, and JSON-LD only.
+const OUR_HOSPITALS_JSONLD = [
+  breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Our Partner Hospitals", path: "/our-hospitals" }]),
+  {
+    "@type": "CollectionPage",
+    "name": "Our Partner Hospitals in Chennai",
+    "description": "Verified partner hospital network in Chennai and across India, committed to ethical, patient-centred care.",
+    "url": "https://www.wecare4all.in/our-hospitals",
+    "about": {
+      "@type": "MedicalBusiness",
+      "name": "We Care 4 'all'",
+      "url": "https://www.wecare4all.in/",
+      "areaServed": "Chennai, Tamil Nadu, India",
+    },
+  },
+];
 
 const CSS = `
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -463,7 +481,7 @@ export default function OurHospitals() {
   const tab = "all";
 
   useEffect(() => {
-    document.title = "Our Partner Hospitals — We Care 4 'all'";
+    document.title = "Our Partner Hospitals in Chennai — We Care 4 'all'";
     (async () => {
       try {
         const res  = await fetchWithRetry(`${API}/empanelment/partner-hospitals`, { cache: "no-store" });
@@ -488,8 +506,9 @@ export default function OurHospitals() {
   return (
     <div className="oh" style={{background:"#f8faff",minHeight:"100vh"}}>
       <style>{CSS}</style>
-      <SEO title="Our Partner Hospitals" path="/our-hospitals"
-        description="Browse our verified partner hospital network across India."/>
+      <SEO title="Our Partner Hospitals in Chennai" path="/our-hospitals"
+        description="Browse our verified partner hospital network in Chennai and across India."
+        jsonLd={OUR_HOSPITALS_JSONLD} />
 
       {/* Hero */}
       <div className="oh-hero" style={{background:"linear-gradient(135deg,var(--wc-navy) 0%,var(--wc-navy-mid) 60%,#0a2840 100%)",

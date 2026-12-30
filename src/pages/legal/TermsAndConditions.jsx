@@ -1,5 +1,6 @@
 import LegalLayout from "./LegalLayout";
 import SEO from "../../components/SEO";
+import { PRIVACY_CONTACT as PC } from "../../config/privacyContact";
 
 export default function TermsAndConditions() {
   return (
@@ -96,6 +97,9 @@ export default function TermsAndConditions() {
         <h2>10. Contact</h2>
         <p>
           Questions about these terms? Reach us through our <a href="/contact">Contact page</a>.
+          For privacy complaints, consent withdrawal or data deletion, contact our Nodal Officer
+          (Grievance Redressal Officer) at{" "}
+          <a href={`mailto:${PC.email}`}>{PC.email}</a> or {PC.phone}.
         </p>
       </LegalLayout>
     </>

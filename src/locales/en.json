@@ -40,8 +40,12 @@
           "desc": "Nursing, physiotherapy and diagnostics at home"
         },
         "programs": {
-          "title": "Hospitals & Programs",
-          "desc": "Hospitals and dedicated care programs"
+          "title": "Community & Corporate Health",
+          "desc": "Community screenings and workplace healthcare"
+        },
+        "international": {
+          "title": "International Patients",
+          "desc": "Coordinated treatment for overseas patients"
         },
         "hospitals": {
           "title": "Hospitals & Empanelment",
@@ -107,11 +111,11 @@
         },
         "corporate": {
           "title": "Corporates & Manufacturing Industries",
-          "desc": "Healthcare for your team"
+          "desc": "Healthcare & OHC services for your team"
         },
         "communityHealth": {
           "title": "Community Health Centre",
-          "desc": "Preventive screenings, OHC & community health programs"
+          "desc": "Preventive screenings & community health programs"
         },
         "hospitalConsultancy": {
           "title": "Hospital Consultancy",
@@ -145,13 +149,13 @@
           "title": "Corporate Empanelment",
           "desc": "Set up healthcare for your organisation"
         },
-        "companySignup": {
-          "title": "Company Sign Up",
-          "desc": "Create your company account"
+        "companyPortal": {
+          "title": "Company Portal (Login / Sign Up)",
+          "desc": "Access your company dashboard or register your organisation"
         },
-        "companyLogin": {
-          "title": "Company Login",
-          "desc": "Access your company dashboard"
+        "ohc": {
+          "title": "Occupational Health Centre (OHC)",
+          "desc": "On-site OHC setup, staffing & maintenance for industries"
         }
       }
     }
@@ -2508,7 +2512,7 @@
   },
   "ourHospitalsPage": {
     "eyebrow": "VERIFIED HEALTHCARE NETWORK",
-    "title": "Our Partner Hospitals in Chennai",
+    "title": "Our Partner Hospitals",
     "subtitle": "A curated network of hospitals committed to ethical, patient-centred care across India.",
     "statTotalHospitals": "Total Hospitals",
     "statStrategicPartners": "Strategic Partners",
@@ -2608,24 +2612,24 @@
     ],
     "comparisonFooter": "India combines clinical excellence with human-centered care — an effective and compassionate choice for international patients.",
     "vettingEyebrow": "Safety & Accreditation",
-    "vettingTitle": "How We Vet Our Partner Hospitals",
-    "vettingSub": "Accreditation is the foundation of trust in cross-border care. We hold ourselves — and every hospital we work with — to a documented standard, not just a reputation.",
+    "vettingTitle": "Our Accreditations & Care Standards",
+    "vettingSub": "We Care 4 'all' holds independently reviewed accreditations, and we select partner hospitals against documented standards of transparency, ethical care, and compassionate coordination.",
     "vetting": {
       "euroCert": {
         "t": "EURO CERT Accreditation",
         "d": "Our platform and empanelment process are EURO CERT accredited (ISO 7101:2023, healthcare quality management), reflecting independently reviewed quality and safety standards."
       },
-      "credentialing": {
-        "t": "Documented Credentialing",
-        "d": "Every partner hospital's specialists, infrastructure, and accreditations are verified and recorded before empanelment — not taken on their word."
+      "transparency": {
+        "t": "Transparency",
+        "d": "Clear treatment options, upfront estimates, and documented hospital credentials before you travel."
       },
-      "monitoring": {
-        "t": "Ongoing Monitoring",
-        "d": "Partnerships are reviewed periodically, not just at onboarding — standards need to hold up over time, not just on day one."
+      "ethical": {
+        "t": "Ethical Care",
+        "d": "Unbiased specialist recommendations based strictly on clinical need, never commercial incentives."
       },
-      "records": {
-        "t": "Transparent Records",
-        "d": "Accreditation and specialty information for each partner hospital is available to you before you commit to treatment there."
+      "compassionate": {
+        "t": "Experienced & Compassionate",
+        "d": "Dedicated care coordinators supporting international patients and families at every step."
       }
     },
     "independentEyebrow": "Independent By Design",
@@ -2652,7 +2656,7 @@
     "feeTitle": "Cost Structure & Service Fees",
     "feeSub": "International patients see varying pricing structures depending on the facilitation model used. In some markets, coordination costs are embedded and hidden inside hospital billing. We do it differently.",
     "feeStructure": [
-      "Our professional service fee is 25%, disclosed upfront",
+      "Our professional service charges are 25% of the treatment package",
       "The fee is collected directly from the patient",
       "Hospitals and specialists are paid only for medical services rendered",
       "No bundled referral costs or undisclosed markups"

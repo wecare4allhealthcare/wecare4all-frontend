@@ -202,11 +202,11 @@ const Eyebrow = ({ children, c = "var(--wc-green)", icon }) => (
 // then specialists, technology, success rates, cost, language support.
 const WHY_INDIA_IDS = ["clock", "stethoscope", "activity", "trending", "tag", "message"];
 const VETTING_IDS = [
-  { id: "euroCert",      ic: "award" },
-  { id: "iso",           ic: "award", iso: true },
-  { id: "credentialing", ic: "fileText" },
-  { id: "monitoring",    ic: "search" },
-  { id: "records",       ic: "folder" },
+  { id: "euroCert",       ic: "award" },
+  { id: "iso",            ic: "award", iso: true },
+  { id: "transparency",   ic: "search" },
+  { id: "ethical",        ic: "shieldCheck" },
+  { id: "compassionate",  ic: "heartPulse" },
 ];
 // SERVICES_IDS removed — was only used by the "Start to Finish" section
 // (client request, Aug 2026), see the removal note in the JSX below.

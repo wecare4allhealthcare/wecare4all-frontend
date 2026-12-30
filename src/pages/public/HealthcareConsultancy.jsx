@@ -587,24 +587,23 @@ export default function HealthcareConsultancy() {
         </W>
       </section>
 
-      {/* Community Health Centre — hash target for the Hospitals & Programs menu. */}
+      {/* Community Health Centre — hash target for the Community & Corporate Health menu. */}
       <section id="community-health" style={{ padding: "64px 0", background: "#fff" }}>
         <W>
           <div style={{ textAlign: "center", marginBottom: "28px" }}>
             <SectionLabel>COMMUNITY HEALTH CENTRE</SectionLabel>
             <h2 style={{ fontSize: "clamp(24px,3vw,32px)", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 12px" }}>
-              Preventive screenings, OHC & community health programs
+              Preventive screenings & community health programs
             </h2>
             <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "14.5px", color: "var(--wc-muted)", maxWidth: "720px", margin: "0 auto", lineHeight: "1.75" }}>
-              We help residential complexes, workplaces, and communities run preventive screenings,
-              occupational health support, and ongoing community health programmes — with a clear path
+              We help residential complexes and communities run preventive screenings
+              and ongoing community health programmes — with a clear path
               into our partner hospital network when specialist care is needed.
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(220px,100%),1fr))", gap: "16px", marginBottom: "28px" }}>
             {[
-              { ic: "🩺", title: "Preventive screenings", desc: "Regular check-ups and health camps that catch issues early for residents and employees." },
-              { ic: "🏭", title: "OHC support", desc: "Occupational health centre guidance for workplaces, including setup, staffing, and follow-up care." },
+              { ic: "🩺", title: "Preventive screenings", desc: "Regular check-ups and health camps that catch issues early for residents and communities." },
               { ic: "🏘️", title: "Community programmes", desc: "In-house clinic support for apartment complexes, with doctor and nurse coverage close to home." },
             ].map((item) => (
               <div key={item.title} className="hc2-card">

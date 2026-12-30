@@ -6,10 +6,11 @@
  * be invited to complete signup.
  */
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useScrollAnimation } from "../../hooks/useScrollAnimation";
 import SEO from "../../components/SEO";
+import { scrollToHashWhenReady } from "../../utils/scrollToHash";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -26,6 +27,7 @@ const G = `
 .stagger.in>*:nth-child(4){opacity:1;transform:translateY(0);transition-delay:.22s}
 .stagger.in>*:nth-child(5){opacity:1;transform:translateY(0);transition-delay:.28s}
 .stagger.in>*:nth-child(6){opacity:1;transform:translateY(0);transition-delay:.34s}
+.stagger.in>*:nth-child(7){opacity:1;transform:translateY(0);transition-delay:.4s}
 .cw-card{background:#fff;border:1.5px solid #bbf7d0;border-radius:16px;padding:24px;
   box-shadow:0 2px 10px rgba(18,59,74,.06);transition:all .25s;}
 .cw-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(91,158,50,.14);border-color:var(--wc-green-lighter);}
@@ -45,16 +47,29 @@ const G = `
 .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top:2px solid #fff;
   border-radius:50%;animation:spin .75s linear infinite;display:inline-block;}
 .cw-form-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+#ohc{scroll-margin-top:88px;}
+.cw-quick{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.cw-quick a{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:'Inter',sans-serif;font-weight:700;font-size:14px;padding:12px 20px;border-radius:10px;
+  border:1.5px solid var(--wc-green);color:var(--wc-navy);background:#fff;transition:all .2s;}
+.cw-quick a:hover{background:var(--wc-sage);transform:translateY(-1px);}
 @media(min-width:640px){.cw-form-grid{grid-template-columns:1fr 1fr;}.cw-full{grid-column:span 2;}}
-@media(max-width:900px){.cw-grid3{grid-template-columns:1fr 1fr!important;}}
-@media(max-width:600px){.cw-grid3{grid-template-columns:1fr!important;}.cw-hero-cols{grid-template-columns:1fr!important;}}
+@media(max-width:900px){.cw-grid3{grid-template-columns:1fr 1fr!important;}.cw-ohc-grid{grid-template-columns:1fr 1fr!important;}}
+@media(max-width:600px){.cw-grid3,.cw-ohc-grid{grid-template-columns:1fr!important;}.cw-hero-cols{grid-template-columns:1fr!important;}}
 `;
 
 const W = ({ children, s = {} }) => (
   <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px", ...s }}>{children}</div>
 );
 
+const OHC_POINTS = [
+  { ic: "🏗️", title: "On-site OHC setup", desc: "We plan and set up an Occupational Health Centre on your premises — layout, equipment, and day-to-day operating process — sized for your factory, plant, or office campus." },
+  { ic: "👩‍⚕️", title: "Doctor and nurse staffing", desc: "Qualified doctors and nurses cover workplace health checks, first response, fitness-for-work reviews, and follow-up care so employees are treated close to the shop floor." },
+  { ic: "🛠️", title: "OHC maintenance", desc: "Ongoing maintenance keeps the centre stocked, staffed, and compliant: supplies, shift coverage, records, and periodic reviews for corporates and manufacturing industries." },
+];
+
 const OFFERINGS = [
+  { ic: "🏭", title: "Occupational Health Centre (OHC)", desc: "On-site Occupational Health Centre setup, staffing, and maintenance so workplace health checks, first response, and follow-up care stay close to your team.", href: "#ohc" },
   { ic: "🩺", title: "Annual Health Checkups", desc: "Comprehensive checkup packages for your staff, scheduled at partner hospitals or diagnostic centres near your office." },
   { ic: "🏢", title: "On-site Health Camps", desc: "Doctors and nurses visit your office for basic screening — BP, sugar, BMI — so employees don't need to travel." },
   { ic: "🎥", title: "Priority Video Consultations", desc: "Employees get faster access to our verified specialist doctors for video consultations, at preferential rates." },
@@ -255,8 +270,15 @@ const CORPORATE_WELLNESS_JSONLD = {
 export default function CorporateWellness() {
   const [heroRef, heroVis] = useScrollAnimation();
   const [offRef, offVis] = useScrollAnimation();
+  const [ohcRef, ohcVis] = useScrollAnimation();
   const [stepRef, stepVis] = useScrollAnimation();
   const [formRef, formVis] = useScrollAnimation();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!location.hash) return undefined;
+    return scrollToHashWhenReady(location.hash);
+  }, [location.hash]);
 
   return (
     <div className="cw">
@@ -284,7 +306,7 @@ export default function CorporateWellness() {
                 Healthcare, tailored for your team.
               </h1>
               <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "16px", color: "rgba(255,255,255,.65)", lineHeight: "1.75", margin: "0 0 24px", fontWeight: "300", maxWidth: "480px" }}>
-                Give your employees access to verified doctors, home healthcare, and preventive checkups — packaged around your organisation's size and budget.
+                Give your employees access to verified doctors, home healthcare, preventive checkups, and on-site Occupational Health Centre (OHC) services — packaged around your organisation's size and budget.
               </p>
               <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
                 <a href="#enquire" className="cw-btn" style={{ width: "auto", textDecoration: "none" }}>Get a Package Proposal →</a>
@@ -297,6 +319,16 @@ export default function CorporateWellness() {
                 Employee of a partner company?{" "}
                 <Link to="/company/employee-login" style={{ color: "var(--wc-green-lighter)", fontWeight: 700 }}>Log in here →</Link>
               </p>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "16px" }}>
+                <Link to="/doctors" style={{
+                  display: "inline-flex", alignItems: "center", padding: "8px 14px", borderRadius: "8px",
+                  border: "1.5px solid rgba(255,255,255,.35)", color: "#fff", fontSize: "13px", fontWeight: 700,
+                }}>Find a Doctor →</Link>
+                <Link to="/our-hospitals" style={{
+                  display: "inline-flex", alignItems: "center", padding: "8px 14px", borderRadius: "8px",
+                  border: "1.5px solid rgba(255,255,255,.35)", color: "#fff", fontSize: "13px", fontWeight: 700,
+                }}>Partner Hospitals →</Link>
+              </div>
             </div>
             <div style={{ background: "#fff", border: "1.5px solid rgba(255,255,255,.15)", borderRadius: "20px", padding: "28px", boxShadow: "0 20px 50px rgba(0,0,0,.35)" }}>
               <p style={{ fontFamily: "'Manrope',sans-serif", fontSize: "20px", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 14px" }}>Why organisations partner with us</p>
@@ -310,7 +342,20 @@ export default function CorporateWellness() {
           </div>
         </W>
       </section>
-      
+
+      {/* QUICK NAV — Find a Doctor / Partner Hospitals */}
+      <section style={{ padding: "28px 0", background: "#fff", borderBottom: "1px solid #e2e8e8" }}>
+        <W>
+          <p style={{ textAlign: "center", fontFamily: "'Inter',sans-serif", fontSize: "13px", fontWeight: 700, letterSpacing: "1.2px", color: "var(--wc-green)", margin: "0 0 14px" }}>
+            CARE FOR YOUR TEAM AND THEIR FAMILIES
+          </p>
+          <div className="cw-quick">
+            <Link to="/doctors">Find a Doctor →</Link>
+            <Link to="/our-hospitals">Partner Hospitals →</Link>
+            <a href="#ohc">Occupational Health Centre (OHC) →</a>
+          </div>
+        </W>
+      </section>
 
       {/* OFFERINGS */}
       <section style={{ padding: "72px 0" }}>
@@ -321,20 +366,59 @@ export default function CorporateWellness() {
           </div>
           <div ref={offRef} className={`stagger${offVis ? " in" : ""} cw-grid3`}
             style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "20px" }}>
-            {OFFERINGS.map((o) => (
-              <div key={o.title} className="cw-card">
-                <div style={{ width: "48px", height: "48px", background: "var(--wc-sage)", border: "1.5px solid #bbf7d0",
-                  borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "20px", marginBottom: "14px" }}>{o.ic}</div>
-                <h3 style={{ fontSize: "17px", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 8px" }}>{o.title}</h3>
-                <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "13px", color: "var(--wc-muted)", lineHeight: "1.7", margin: 0, fontWeight: "300" }}>{o.desc}</p>
-              </div>
-            ))}
+            {OFFERINGS.map((o) => {
+              const inner = (
+                <>
+                  <div style={{ width: "48px", height: "48px", background: "var(--wc-sage)", border: "1.5px solid #bbf7d0",
+                    borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "20px", marginBottom: "14px" }}>{o.ic}</div>
+                  <h3 style={{ fontSize: "17px", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 8px" }}>{o.title}</h3>
+                  <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "13px", color: "var(--wc-muted)", lineHeight: "1.7", margin: 0, fontWeight: "300" }}>{o.desc}</p>
+                </>
+              );
+              return o.href ? (
+                <a key={o.title} href={o.href} className="cw-card" style={{ display: "block", textDecoration: "none", color: "inherit" }}>{inner}</a>
+              ) : (
+                <div key={o.title} className="cw-card">{inner}</div>
+              );
+            })}
+          </div>
+        </W>
+      </section>
+
+      {/* OHC — hash target for Healthcare Provider → Corporate Partnerships */}
+      <section id="ohc" style={{ padding: "72px 0", background: "var(--wc-sage)", borderTop: "1px solid #bbf7d0", borderBottom: "1px solid #bbf7d0" }}>
+        <W>
+          <div ref={ohcRef} className={`reveal${ohcVis ? " in" : ""}`}>
+            <div style={{ textAlign: "center", marginBottom: "36px" }}>
+              <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "12.5px", fontWeight: "700", letterSpacing: "1.5px", color: "var(--wc-green)", margin: "0 0 8px" }}>OCCUPATIONAL HEALTH CENTRE</p>
+              <h2 style={{ fontSize: "clamp(24px,3vw,32px)", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 12px" }}>
+                Occupational Health Centre (OHC)
+              </h2>
+              <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "14.5px", color: "var(--wc-muted)", maxWidth: "760px", margin: "0 auto", lineHeight: "1.75" }}>
+                For corporates and manufacturing industries, we set up, staff, and maintain on-site Occupational Health Centres —
+                so workplace health checks, first response, and follow-up care stay on your campus.
+              </p>
+            </div>
+            <div className="cw-ohc-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "20px", marginBottom: "28px" }}>
+              {OHC_POINTS.map((item) => (
+                <div key={item.title} className="cw-card">
+                  <div style={{ fontSize: "22px", marginBottom: "10px" }}>{item.ic}</div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "700", color: "var(--wc-navy)", margin: "0 0 8px" }}>{item.title}</h3>
+                  <p style={{ fontFamily: "'Inter',sans-serif", fontSize: "13px", color: "var(--wc-muted)", lineHeight: "1.7", margin: 0 }}>{item.desc}</p>
+                </div>
+              ))}
+            </div>
+            <div className="cw-quick">
+              <a href="#enquire" className="cw-btn" style={{ width: "auto", textDecoration: "none" }}>Request OHC setup →</a>
+              <Link to="/doctors">Find a Doctor →</Link>
+              <Link to="/our-hospitals">Partner Hospitals →</Link>
+            </div>
           </div>
         </W>
       </section>
 
       {/* HOW IT WORKS */}
-      <section style={{ background: "var(--wc-sage)", padding: "64px 0", borderTop: "1px solid #bbf7d0", borderBottom: "1px solid #bbf7d0" }}>
+      <section style={{ background: "#fff", padding: "64px 0", borderTop: "1px solid #e2e8e8", borderBottom: "1px solid #e2e8e8" }}>
         <W>
           <div style={{ textAlign: "center", marginBottom: "36px" }}>
             <h2 style={{ fontSize: "clamp(22px,3vw,28px)", fontWeight: "700", color: "var(--wc-navy)", margin: 0 }}>How setting up your programme works</h2>

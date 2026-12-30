@@ -708,7 +708,7 @@ const HOME_HEALTHCARE_JSONLD = [
 const HOME_HEALTHCARE_GUIDE = [
   {
     title: "Nursing and attendant care",
-    text: "Looking for the best nursing care in Chennai? Choose nursing care for clinical needs such as medication and monitoring, or attendant care for help with daily activities. Our team can advise if you are unsure.",
+    text: "Choose nursing care for clinical needs such as medication and monitoring, or attendant care for help with daily activities. Our team can advise if you are unsure.",
     link: { to: "/contact", label: "Talk to our care team" },
   },
   {

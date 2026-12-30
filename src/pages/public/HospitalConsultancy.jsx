@@ -131,7 +131,7 @@ const HOSPITAL_CONSULTANCY_GUIDE = [
   {
     title: "Corporate health and OHC enquiries",
     text: "Companies looking for employee health programmes, or asking about Occupational Health Centre (OHC) operations and maintenance in Chennai, can reach us through our corporate wellness page.",
-    link: { to: "/corporate-wellness", label: "Explore corporate wellness" },
+    link: { to: "/corporate-wellness#ohc", label: "Explore corporate wellness" },
   },
   {
     title: "Our partner hospital network",
