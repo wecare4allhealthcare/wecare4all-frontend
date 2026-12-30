@@ -328,7 +328,7 @@ export default function HospitalCarousel() {
           </h2>
           <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13.5px",color:"var(--wc-muted)",
             marginTop:"8px",marginBottom:0}}>
-            Trusted hospitals. Verified care. Pan-India network.
+            Trusted hospitals. Verified care. Developing Pan-India network.
           </p>
         </div>
         {(isTouch || overflowing) && (

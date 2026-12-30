@@ -46,8 +46,8 @@ const EMERALD = "#5B9E32";
 
 // Mega menu content. Labels and descriptions live under nav.mega.* in the locales.
 // Healthcare Provider is limited to Hospitals & Empanelment, Doctors &
-// Physiotherapists, Labs & Diagnostic Centres, and Pharmacies. Corporate
-// items live only under Healthcare Seeker → Community & Corporate Health.
+// Physiotherapists, and Diagnostics / Lab & Pharmacies. Corporate items live
+// only under Healthcare Seeker → Community & Corporate Health.
 const MEGA_MENUS = {
   seeker: {
     label: "nav.forPatients",
@@ -63,13 +63,14 @@ const MEGA_MENUS = {
         { id:"physio",           to:"/physiotherapists",              icon:"activity" },
         { id:"nursingCare",      to:"/home-healthcare#nursing-care",  icon:"user" },
         { id:"homeDiagnostics",  to:"/home-healthcare#diagnostics",   icon:"flask" },
+        { id:"medicines",        to:"/home-healthcare#medicines",     icon:"pill" },
         { id:"carePlus",         to:"/care-plus",                     icon:"heart" },
       ]},
       { id:"programs", icon:"heart", links:[
         { id:"communityHealth",   to:"/healthcare-consultancy#community-health",   icon:"heart" },
-        { id:"corporate",         to:"/corporate-wellness",                        icon:"briefcase" },
-        { id:"ohc",               to:"/corporate-wellness#ohc",                    icon:"building" },
         { id:"companyPortal",     to:"/company/login",                             icon:"login" },
+        { id:"ohc",               to:"/corporate-wellness#ohc",                    icon:"building" },
+        { id:"contactSupport",    to:"/contact",                                   icon:"info" },
       ]},
     ],
   },
@@ -83,17 +84,16 @@ const MEGA_MENUS = {
         { id:"hospitalSignup",      to:"/hospital/signup",      icon:"handshake" },
         { id:"hospitalLogin",       to:"/hospital/login",       icon:"login" },
       ]},
-      { id:"clinicians", icon:"stethoscope", hideCta: true, links:[
+      { id:"clinicians", icon:"stethoscope",
+        help: "", cta: "nav.mega.clinicianCta", ctaTo: "/contact", links:[
         { id:"joinDoctor",  to:"/contact?join=doctor",            icon:"user" },
-        { id:"joinPhysio",  to:"/contact?join=physiotherapist",   icon:"activity" },
         { id:"doctorLogin", to:"/login?staff=doctor",             icon:"login" },
+        { id:"joinPhysio",  to:"/contact?join=physiotherapist",   icon:"activity" },
         { id:"physioLogin", to:"/login?staff=physiotherapist",    icon:"login" },
       ]},
-      { id:"labs", icon:"flask", links:[
-        { id:"labPartner", to:"/contact?subject=Lab%20%26%20Diagnostic%20Partnership", icon:"flask" },
-      ]},
-      { id:"pharmacies", icon:"pill", links:[
-        { id:"pharmacyPartner", to:"/contact?subject=Pharmacy%20Partnership", icon:"pill" },
+      { id:"labsPharmacies", icon:"flask", links:[
+        { id:"labPartner",      to:"/contact?subject=Lab%20%26%20Pharmacy%20Partnership", icon:"flask" },
+        { id:"pharmacyPartner", to:"/contact?subject=Lab%20%26%20Pharmacy%20Partnership", icon:"pill" },
       ]},
     ],
   },
@@ -265,8 +265,10 @@ function MegaPanel({ id, menu, open, pathname, hash, onNavigate, onEnter, onLeav
           </div>
           {!category.hideCta && (
             <div className="mm-foot">
-              <span>{t(menu.help)}</span>
-              <Link to={menu.ctaTo} className="mm-cta" onClick={onNavigate}>{t(menu.cta)} →</Link>
+              {(category.help ?? menu.help) ? <span>{t(category.help ?? menu.help)}</span> : <span />}
+              <Link to={category.ctaTo || menu.ctaTo} className="mm-cta" onClick={onNavigate}>
+                {t(category.cta || menu.cta)} →
+              </Link>
             </div>
           )}
         </div>

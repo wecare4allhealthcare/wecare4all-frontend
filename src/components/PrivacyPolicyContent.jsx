@@ -59,10 +59,15 @@ export default function PrivacyPolicyContent() {
         <h3>Video consultations</h3>
         <p>
           Video calls take place through ZEGOCLOUD. We do not record consultations by default.
-          Access to a video room is restricted to the patient, the assigned doctor, and at most
-          one invited specialist doctor for that appointment, for a limited time window around
-          the scheduled appointment. In-call text chat is processed by ZEGOCLOUD for the duration
-          of the consultation.
+          If a recording is made, it is optional and happens only with the knowledge of the
+          people on the call. Consultation records — including notes, prescriptions, files shared
+          in the call, and any optional video recording — are securely stored under India's
+          Digital Personal Data Protection (DPDP) Act, 2023 and the Telemedicine Practice
+          Guidelines. Access to a video room is restricted to the patient, the assigned doctor,
+          and at most one invited specialist doctor for that appointment, for a limited time
+          window around the scheduled appointment. In-call text chat is processed by ZEGOCLOUD
+          for the duration of the consultation. You can access or delete your profile and
+          personal data anytime via the <a href="/data-request">Data Request page</a> or Profile Settings.
         </p>
         <h3>Technical information</h3>
         <p>
@@ -107,11 +112,13 @@ export default function PrivacyPolicyContent() {
 
         <h2>5. Data Retention</h2>
         <p>
-          We keep your account and appointment records for as long as your account is active, and
-          for a reasonable period afterward to meet legal, tax, and medical record-keeping
-          obligations. You can request deletion of your account at any time (see Section 7); some
-          information may be retained where we're legally required to, such as completed
-          transaction records.
+          We keep your account, consultation records, and optional video recordings for as long
+          as your account is active, and for a reasonable period afterward to meet legal, tax,
+          and medical record-keeping obligations under the DPDP Act, 2023 and the Telemedicine
+          Practice Guidelines. You can request access to or deletion of your profile and personal
+          data at any time via <a href="/data-request">/data-request</a> or Profile Settings
+          (see Section 7); some information may be retained where we're legally required to,
+          such as completed transaction records.
         </p>
 
         <h2>6. Security</h2>

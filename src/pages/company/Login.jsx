@@ -17,6 +17,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useAuth } from "../../context/AuthContext";
 import SEO from "../../components/SEO";
+import ForgotPassword from "../../components/ForgotPassword";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -47,6 +48,7 @@ export default function CompanyLogin() {
   const [pending2FA, setPending2FA] = useState(null); // pre_auth_token, if the server asked for a second factor
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState("");
+  const [forgot, setForgot] = useState(false);
 
   const finishLogin = (json, role) => {
     const name = json.company?.company_name || json.staff?.full_name || "";
@@ -176,7 +178,9 @@ export default function CompanyLogin() {
 
           {/* Card body */}
           <div style={{padding:"26px 30px"}}>
-            {pending2FA ? (
+            {forgot ? (
+              <ForgotPassword role="company" initialEmail={email} onBack={() => setForgot(false)} />
+            ) : pending2FA ? (
               <form onSubmit={verify2FA}>
                 <div style={{background:"var(--wc-sage)",border:"1px solid #86efac",borderRadius:"10px",padding:"13px",textAlign:"center",marginBottom:"16px"}}>
                   <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",color:"#15803d",fontWeight:"600",margin:0}}>🔐 Two-Factor Authentication</p>
@@ -201,6 +205,13 @@ export default function CompanyLogin() {
               <label className="cln-label" htmlFor="company-login-password">Password</label>
               <input id="company-login-password" className="cln-inp" type="password" required
                 value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"/>
+              <div style={{ display:"flex", justifyContent:"flex-end", marginTop:"-8px", marginBottom:"12px" }}>
+                <button type="button" onClick={() => setForgot(true)}
+                  style={{ background:"none", border:"none", color:"var(--wc-green)", fontWeight:700,
+                    fontSize:"12.5px", cursor:"pointer", padding:0 }}>
+                  Forgot Password?
+                </button>
+              </div>
               <button className="cln-btn" disabled={saving}>{saving ? "Signing in…" : "Log In"}</button>
             </form>
             )}

@@ -97,7 +97,7 @@ const FAQ_EN = {
       },
       {
         q: "How do I delete my account or request my data under DPDP?",
-        a: "Email query@wecare4all.in from your registered email address with the subject 'Data/Account Request'. Under India's DPDP Act, we'll respond with your data export or complete account deletion within the statutory timeline, after verifying your identity.",
+        a: "Use /data-request or Profile Settings to access or delete your profile and personal data. Consultation records and optional video recordings are securely stored under India's DPDP Act, 2023 and the Telemedicine Practice Guidelines. You can also email query@wecare4all.in from your registered email address. We'll respond within the statutory timeline after verifying your identity.",
       },
       {
         q: "What is the Digital Health Locker and Family Health Plan?",
@@ -334,7 +334,7 @@ const FAQ_TA = {
       },
       {
         q: "DPDP சட்டத்தின் கீழ் என் கணக்கை நீக்க அல்லது தரவைக் கோர எப்படி?",
-        a: "'Data/Account Request' என்ற subject-உடன் உங்கள் பதிவு செய்யப்பட்ட ஈமெயிலிலிருந்து query@wecare4all.in-க்கு ஈமெயில் அனுப்பவும். இந்தியாவின் DPDP சட்டத்தின் கீழ், உங்கள் அடையாளத்தை சரிபார்த்தபின், சட்டப்பூர்வ காலவரையறைக்குள் உங்கள் தரவு export அல்லது முழுமையான கணக்கு நீக்கத்துடன் பதிலளிப்போம்.",
+        a: "உங்கள் சுயவிவரம் மற்றும் தனிப்பட்ட தரவை அணுக அல்லது நீக்க /data-request அல்லது Profile Settings-ஐப் பயன்படுத்தவும். கலந்தாலோசனை பதிவுகளும் விருப்ப வீடியோ பதிவுகளும் இந்தியாவின் DPDP சட்டம், 2023 மற்றும் Telemedicine Practice Guidelines-இன் கீழ் பாதுகாப்பாக சேமிக்கப்படுகின்றன. உங்கள் பதிவு செய்யப்பட்ட ஈமெயிலிலிருந்து query@wecare4all.in-க்கும் எழுதலாம். உங்கள் அடையாளத்தை சரிபார்த்தபின் சட்டப்பூர்வ காலவரையறைக்குள் பதிலளிப்போம்.",
       },
       {
         q: "Digital Health Locker மற்றும் Family Health Plan என்றால் என்ன?",

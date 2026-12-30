@@ -53,6 +53,7 @@ function ContactForm(){
     const aliasIndex = {
       "Lab & Diagnostic Partnership": 10,
       "Pharmacy Partnership": 11,
+      "Lab & Pharmacy Partnership": 12,
     }[subjectParam];
     if (aliasIndex != null && SUBJECTS[aliasIndex]) return SUBJECTS[aliasIndex];
     if (Array.isArray(SUBJECTS) && SUBJECTS.includes(subjectParam)) return subjectParam;

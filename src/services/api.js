@@ -11,7 +11,9 @@ const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1"
 const api = axios.create({ baseURL: BASE, timeout: 60000 });
 api.interceptors.request.use(cfg => {
   const t = localStorage.getItem("wc4a_token");
-  if (t) cfg.headers.Authorization = `Bearer ${t}`;
+  // Keep a caller-supplied token (password-reset, OTP proof) instead of
+  // overwriting it with a leftover session token.
+  if (t && !cfg.headers.Authorization) cfg.headers.Authorization = `Bearer ${t}`;
   return cfg;
 });
 function sleep(ms) {
@@ -30,7 +32,7 @@ api.interceptors.response.use(r => r, async err => {
   }
   // Confirm a 401 with /auth/me before clearing the session. Network
   // errors, timeouts, and 5xx must never log the user out.
-  if (status === 401 && !window.location.pathname.includes("/login")) {
+  if (status === 401 && !window.location.pathname.includes("login")) {
     await logoutIfSessionInvalid(() => {
       const path = window.location.pathname;
       const portal = localStorage.getItem("wc4a_login_portal");
@@ -62,6 +64,8 @@ export const authAPI = {
   adminLogin:     (email, password)    => api.post("/auth/admin-login",      { email, password }),
   patientIdLogin: (patient_id, password) => api.post("/company/employee-login", { patient_id, password }),
   resetPassword:  (newPassword, resetToken) => api.post("/auth/reset-password", { new_password: newPassword }, { headers: { Authorization: `Bearer ${resetToken}` } }),
+  staffForgotSend:   (payload) => api.post("/auth/staff-forgot-password/send-otp", payload),
+  staffForgotVerify: (payload) => api.post("/auth/staff-forgot-password/verify-otp", payload),
   verify2FALogin: (preAuthToken, code) => api.post("/auth/2fa/verify-login", { pre_auth_token: preAuthToken, code }),
 };
 export default api;

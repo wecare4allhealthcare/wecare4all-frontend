@@ -23,6 +23,8 @@ import RolePill from "../../components/RolePill";
 import { StatSkeleton } from "../../components/ListSkeleton";
 import SecondOpinionList   from "../../components/appointmentCare/SecondOpinionList";
 import { exportDoctorPrescriptionPDF } from "./dashboard/prescriptionPdf";
+import PayoutHistoryTab    from "./dashboard/PayoutHistoryTab";
+import AssignedEnquiries   from "./dashboard/AssignedEnquiries";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -453,6 +455,8 @@ export default function DoctorDashboard() {
               // used by "reviews" (a standalone view, not one of the
               // appointment-status buckets above).
               ["patients","My Patients"],
+              ["enquiries","Assigned Enquiries"],
+              ["payouts","Payment & Payout History"],
               ["second_opinions",t("appointmentCare.secondOpinion.title","Second Opinions")]
             ].map(([t3,l])=>(
               <Link key={t3} to={`?tab=${t3}`}
@@ -462,7 +466,7 @@ export default function DoctorDashboard() {
           <div className="dd-tabs-fade" aria-hidden="true"/>
         </div>
 
-        {tab==="second_opinions" ? <SecondOpinionList role="doctor"/> : tab==="reviews" ? <MyReviews token={token}/> : tab==="patients" ? <MyPatients token={token} myDoctorId={myDoctorId}/> : (<>
+        {tab==="second_opinions" ? <SecondOpinionList role="doctor"/> : tab==="reviews" ? <MyReviews token={token}/> : tab==="patients" ? <MyPatients token={token} myDoctorId={myDoctorId}/> : tab==="payouts" ? <PayoutHistoryTab token={token}/> : tab==="enquiries" ? <AssignedEnquiries token={token}/> : (<>
         {/* List */}
         {(tab==="past" ? pastLoading : loading) ? (
           <div style={{padding:"60px 0",textAlign:"center"}}>

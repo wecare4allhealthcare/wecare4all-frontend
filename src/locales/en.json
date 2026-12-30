@@ -30,6 +30,7 @@
       "helpCta": "Contact us",
       "partnerHelp": "Want to grow with We Care 4 'all'?",
       "partnerCta": "Partner with us",
+      "clinicianCta": "Other doctors or physios? Contact our medical onboarding team",
       "cats": {
         "consult": {
           "title": "Consultations & Second Opinion",
@@ -66,6 +67,10 @@
         "pharmacies": {
           "title": "Pharmacies",
           "desc": "Partner with our pharmacy network"
+        },
+        "labsPharmacies": {
+          "title": "Diagnostics / Lab & Pharmacies",
+          "desc": "Diagnostic centres & pharmacy partners"
         }
       },
       "links": {
@@ -87,7 +92,11 @@
         },
         "nursingCare": {
           "title": "Nursing Care",
-          "desc": "Nursing, attendant, geriatric and post-surgical care"
+          "desc": "Nursing, attendant, companion and post-surgical care"
+        },
+        "medicines": {
+          "title": "Medicines Delivery / Pharmacy",
+          "desc": "Prescription medicines delivered at home in Chennai"
         },
         "homeDiagnostics": {
           "title": "Diagnostics",
@@ -158,7 +167,7 @@
           "desc": "Manage therapy sessions and schedule"
         },
         "labPartner": {
-          "title": "Diagnostics & Lab Sign Up / Login",
+          "title": "Diagnostics / Lab Sign Up / Login",
           "desc": "Enquire about joining our diagnostic network"
         },
         "pharmacyPartner": {
@@ -170,12 +179,16 @@
           "desc": "Set up healthcare for your organisation"
         },
         "companyPortal": {
-          "title": "Company Portal (Login / Sign Up)",
+          "title": "Corporate Sign Up / Login",
           "desc": "Access your company dashboard or register your organisation"
         },
         "ohc": {
-          "title": "Occupational Health Centre (OHC)",
+          "title": "OHC Requirement",
           "desc": "On-site OHC setup, staffing & maintenance for industries"
+        },
+        "contactSupport": {
+          "title": "Contact Support",
+          "desc": "Talk to our care team for help with community or corporate health"
         }
       }
     }
@@ -193,7 +206,7 @@
       "📋 Secure Digital Health Records",
       "🔒 100% Private & Confidential",
       "⚡ Available Now — Instant Consultations",
-      "🌍 Pan-India Healthcare Network"
+      "🌍 Developing Pan-India Healthcare Network"
     ],
     "hero": {
       "badge": "Chennai's Healthcare Concierge",
@@ -208,7 +221,7 @@
       "live": "Live",
       "euroCertBadge": "Euro Cert",
       "euroCertFloat": "EURO CERT",
-      "patientsServed": "Patients Served",
+      "patientsServed": "Verified Specialists",
       "quickBook": "Quick Book",
       "schedule": "Schedule",
       "tabs": [
@@ -259,7 +272,7 @@
     "stats": {
       "labels": [
         "Years of Trust",
-        "Happy Patients",
+        "Care Support",
         "Partner Hospitals",
         "Specialist Doctors",
         "Medical Specialties",
@@ -376,7 +389,7 @@
         "Certified Doctors",
         "Secure & Private",
         "Verified Specialists",
-        "Pan-India Network",
+        "Developing Pan-India Network",
         "Mobile-First",
         "Always Available"
       ],
@@ -384,7 +397,7 @@
         "All doctors are credential-verified with registration numbers confirmed by our team.",
         "End-to-end encryption on all data. Your health records are never sold or shared.",
         "Specialists across 18+ domains — from cardiology to physiotherapy.",
-        "Connect with doctors and hospitals across India from anywhere.",
+        "We are building a developing Pan-India network of doctors and hospitals you can reach from anywhere.",
         "Book consultations from your phone in under 2 minutes. No desktop needed.",
         "Real-time doctor availability flags help you find someone free to consult right now."
       ]
@@ -1028,10 +1041,12 @@
     "clickToBook": "Click any service to book a home visit",
     "nursingCareSection": "Nursing Care & Attendant Care",
     "diagnosticsSection": "Diagnostics / Home Sample Collection",
+    "medicinesSection": "Medicines Delivery / Pharmacy",
     "otherServicesSection": "Other Home Services",
     "showAllServices": "Show all services",
     "filteredNursing": "Showing nursing and attendant care services.",
     "filteredDiagnostics": "Showing diagnostics and home sample collection services.",
+    "filteredMedicines": "Showing medicines delivery and pharmacy services.",
     "loadingServices": "Loading services…",
     "comingSoonTitle": "No bookable services are listed right now",
     "comingSoonCall": "Call {{phone}} and our team will arrange a home visit for you.",
@@ -2303,7 +2318,8 @@
         "Join as a Doctor",
         "Join as a Physiotherapist",
         "Lab & Diagnostic Partnership",
-        "Pharmacy Partnership"
+        "Pharmacy Partnership",
+        "Lab & Pharmacy Partnership"
       ],
       "message": "Message *",
       "messagePh": "Tell us how we can help you...",
@@ -2331,7 +2347,7 @@
       },
       {
         "q": "Are video consultations secure?",
-        "a": "Yes. All sessions are encrypted. Your conversation and medical details are never stored or shared without your explicit consent."
+        "a": "Yes. All sessions are encrypted. Consultation records, and optional video recordings when a recording is made, are securely stored under India's DPDP Act, 2023 and the Telemedicine Practice Guidelines. You can access or delete your profile and personal data anytime via /data-request or Profile Settings."
       },
       {
         "q": "What areas do you cover for home healthcare?",
@@ -2340,6 +2356,10 @@
       {
         "q": "Is international patient support available?",
         "a": "Yes. We assist patients from across the globe starting from initial consultation till their recovery back at home."
+      },
+      {
+        "q": "Do you store consultation records or video recordings?",
+        "a": "Consultation records, and optional video recordings when a recording is made, are securely stored under India's DPDP Act, 2023 and the Telemedicine Practice Guidelines. You can access or delete your profile and personal data anytime via /data-request or Profile Settings."
       }
     ],
     "hospitalFaqs": [
@@ -2395,7 +2415,7 @@
     "heroTitle2": "to Better Care",
     "heroSub": "Founded in 2009 with a simple but powerful mission — to be a healthcare concierge, not just another listing site, ensuring every person has access to the right medical care, from the right specialist, at the right time.",
     "statYearsActive": "Years Active",
-    "statLivesTouched": "Lives Touched",
+    "statLivesTouched": "Verified Specialists",
     "statHospitalPartners": "Hospital Partners",
     "statSpecializations": "Specializations",
     "whoWeAreEyebrow": "Who We Are",

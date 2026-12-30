@@ -18,6 +18,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { showToast } from "../../components/Toast";
 import { useAuth } from "../../context/AuthContext";
 import SEO from "../../components/SEO";
+import ForgotPassword from "../../components/ForgotPassword";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -46,6 +47,7 @@ export default function EmployeeLogin() {
   const [saving, setSaving] = useState(false);
   const [patientId, setPatientId] = useState("");
   const [password, setPassword] = useState("");
+  const [forgot, setForgot] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -133,6 +135,10 @@ export default function EmployeeLogin() {
 
           {/* Card body */}
           <div style={{padding:"26px 30px"}}>
+            {forgot ? (
+              <ForgotPassword role="employee" identifier="patient_id" initialPatientId={patientId}
+                onBack={() => setForgot(false)} />
+            ) : (
             <form onSubmit={submit}>
               <label className="eln-label">Patient ID</label>
               <input className="eln-inp" placeholder="WC-26-000001" required
@@ -140,8 +146,16 @@ export default function EmployeeLogin() {
               <label className="eln-label">Password</label>
               <input className="eln-inp pw" type="password" required
                 value={password} onChange={(e) => setPassword(e.target.value)} />
+              <div style={{ display:"flex", justifyContent:"flex-end", marginTop:"-6px", marginBottom:"12px" }}>
+                <button type="button" onClick={() => setForgot(true)}
+                  style={{ background:"none", border:"none", color:"var(--wc-green)", fontWeight:700,
+                    fontSize:"12.5px", cursor:"pointer", padding:0 }}>
+                  Forgot Password?
+                </button>
+              </div>
               <button className="eln-btn" disabled={saving}>{saving ? "Signing in…" : "Log In"}</button>
             </form>
+            )}
             <p style={{ textAlign: "center", fontSize: "13px", marginTop: "18px", color: "var(--wc-muted)" }}>
               New employee? <Link to="/employee-signup" style={{ color: "var(--wc-green)", fontWeight: 700 }}>Sign up with your invite code</Link>
             </p>

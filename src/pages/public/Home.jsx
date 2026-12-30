@@ -168,7 +168,7 @@ const G = `
 
 /* ── Stats band ──
    Was a fixed 6-column grid left over from when this band had 6 stats.
-   Only 2 remain ("Years of Trust" / "Happy Patients") so the grid left
+   Only 2 remain ("Years of Trust" / "24/7 Care Support") so the grid left
    4 empty columns and the 2 real cells sat pinned to the left instead
    of centered. Flex + justify-content:center scales correctly no
    matter how many stats are ever added back. */
@@ -214,6 +214,18 @@ const G = `
   padding:13px 26px;border-radius:8px;cursor:pointer;transition:all .25s;text-decoration:none;
 }
 .btn-ol:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.55);}
+.call-cta{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;
+  color:#fff;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.22);border-radius:9px;
+  padding:9px 15px;text-decoration:none;
+}
+.call-cta-desktop{display:none;}
+@media(min-width:901px){
+  .call-cta-mobile{display:none;}
+  .call-cta-desktop{display:inline-flex;}
+}
 .btn-w{
   display:inline-flex;align-items:center;gap:8px;
   background:#fff;color:var(--wc-green-dark);font-family:'Inter',sans-serif;
@@ -515,15 +527,15 @@ function Hero() {
                   covers every other page; this adds WhatsApp too, right
                   where a first-time visitor's eyes land first. */}
               <div className="hfu4" style={{ display:"flex", gap:"10px", flexWrap:"wrap", marginBottom:"38px" }}>
-                <a href="tel:+919025786467" onClick={() => trackPhoneClick("hero")} style={{
-                  display:"inline-flex", alignItems:"center", gap:"7px",
-                  fontFamily:"'Inter',sans-serif", fontSize:"13px", fontWeight:"600",
-                  color:"#fff", background:"rgba(255,255,255,.08)",
-                  border:"1px solid rgba(255,255,255,.22)", borderRadius:"9px",
-                  padding:"9px 15px", textDecoration:"none",
-                }}>
+                <a href="tel:+919025786467" className="call-cta call-cta-mobile"
+                  onClick={() => trackPhoneClick("hero")}>
                   <span aria-hidden="true">📞</span> {t("home.hero.callCta")}
                 </a>
+                <Link to="/contact" className="call-cta call-cta-desktop"
+                  onClick={() => trackPhoneClick("hero")}>
+                  <span aria-hidden="true">📞</span> {t("home.hero.callCta")}
+                  <span style={{ fontWeight:"500", opacity:.88 }}>+91 90257 86467</span>
+                </Link>
                 <a href="https://wa.me/919025786467?text=Hi%2C%20I%27d%20like%20to%20talk%20to%20a%20Care%20Coordinator"
                   target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppClick("hero")} style={{
                   display:"inline-flex", alignItems:"center", gap:"7px",
@@ -632,7 +644,7 @@ function Hero() {
                 <div style={{ position:"absolute",bottom:"-14px",left:"-14px",background:"var(--wc-navy)",
                   borderRadius:"11px",padding:"9px 14px",boxShadow:"0 8px 26px rgba(0,0,0,.38)",
                   border:"1px solid rgba(255,255,255,.08)" }}>
-                  <p style={{ fontFamily:"'Manrope',sans-serif",fontSize:"20px",fontWeight:"700",color:"#fff",margin:0,lineHeight:1 }}>500+</p>
+                  <p style={{ fontFamily:"'Manrope',sans-serif",fontSize:"20px",fontWeight:"700",color:"#fff",margin:0,lineHeight:1 }}>100%</p>
                   <p style={{ fontFamily:"'Inter',sans-serif",fontSize:"10px",color:"var(--wc-green-pale)",fontWeight:"600",margin:0 }}>{t("home.hero.patientsServed")}</p>
                 </div>
               </div>
@@ -701,14 +713,15 @@ function Hero() {
 
 /* ══ STATS BAND — shown ONCE here only ══ */
 function StatCell({ n, l, ic, c, triggered, last }) {
-  const num = useCountUp(n, 1800, triggered);
-  const suffix = String(n).replace(/[\d]/g, "");
+  const countable = /^\d+\+?$/.test(String(n));
+  const num = useCountUp(countable ? n : "0", 1800, triggered && countable);
+  const suffix = countable ? String(n).replace(/[\d]/g, "") : "";
   return (
     <div className="sb-cell" style={{ borderRight: last ? "none" : "1px solid var(--border)" }}>
       <div style={{ fontSize:"22px", marginBottom:"6px" }}>{ic}</div>
       <p style={{ fontFamily:"'Manrope',sans-serif", fontSize:"28px", fontWeight:"700",
         color: c, margin:0, lineHeight:1 }}>
-        {triggered ? `${num}${suffix}` : n}
+        {triggered && countable ? `${num}${suffix}` : n}
       </p>
       <p style={{ fontFamily:"'Inter',sans-serif", fontSize:"11px", color:"var(--muted)",
         marginTop:"4px", fontWeight:"500" }}>{l}</p>
@@ -726,12 +739,12 @@ function StatsBand() {
   // Support" stat was also removed in a follow-up round — actual call
   // staffing outside business hours wasn't confirmed, so keeping a 24/7
   // claim on the homepage was a trust risk. Only "Years of Trust" and
-  // "Happy Patients" remain, and this whole band was moved from just
+  // "24/7 Care Support" remain, and this whole band was moved from just
   // under the hero to just above the footer — see <StatsBand/> placement
   // in Home() below.
   const STATS = [
     { n:"20+",  l:labels[0], ic:"🏆", c:"var(--wc-green)" },
-    { n:"500+", l:labels[1], ic:"❤️",  c:"#0e7490" },
+    { n:"24/7", l:labels[1], ic:"❤️",  c:"#0e7490" },
   ];
   return (
     <section ref={ref} style={{ background:"var(--wc-sage)", borderBottom:"1px solid var(--border)" }}>

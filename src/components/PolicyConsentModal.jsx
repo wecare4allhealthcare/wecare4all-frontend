@@ -24,7 +24,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PrivacyPolicyContent from "./PrivacyPolicyContent";
 
-export const POLICY_VERSION = "30 December 2026";
+export const POLICY_VERSION = "30 December 2026 — records";
 const KEY = "wc4a_policy_ok";
 
 /** Line to append to a submission as a record that the policy was accepted. */

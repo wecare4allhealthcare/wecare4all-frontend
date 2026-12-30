@@ -8,6 +8,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { authAPI } from "../../services/api";
 import { useTranslation } from "react-i18next";
+import ForgotPassword from "../../components/ForgotPassword";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -616,6 +617,7 @@ function StaffTab({ onSuccess, initialType }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr]         = useState("");
   const [pending2FA, setPending2FA] = useState(null); // pre_auth_token, if the server asked for a second factor
+  const [forgot, setForgot] = useState(false);
 
   // Company and Employee logins have their own dedicated pages with
   // meaningfully different logic (2FA, dual owner/staff-table fallback,
@@ -657,6 +659,10 @@ function StaffTab({ onSuccess, initialType }) {
 
   if (pending2FA) {
     return <TwoFactorStep preAuthToken={pending2FA} onSuccess={onSuccess} onBack={() => setPending2FA(null)}/>;
+  }
+
+  if (forgot) {
+    return <ForgotPassword role={type} initialEmail={email} onBack={() => setForgot(false)} />;
   }
 
   const loginAsLabel = {
@@ -726,6 +732,13 @@ function StaffTab({ onSuccess, initialType }) {
         </div>
       ))}
       {err && <p style={{fontFamily:"'Inter',sans-serif",color:"#ef4444",fontSize:"12px"}}> ⚠ {err}</p>}
+      <div style={{display:"flex",justifyContent:"flex-end"}}>
+        <button type="button" onClick={() => setForgot(true)}
+          style={{background:"none",border:"none",color:"var(--wc-green)",fontWeight:"600",
+            fontFamily:"'Inter',sans-serif",fontSize:"12.5px",cursor:"pointer",padding:0}}>
+          Forgot Password?
+        </button>
+      </div>
       {/* Hospital/nursing home accounts only exist after an empanelment
           application is approved (see admin.py's _ensure_hospital_partner,
           which creates the hospital_partners row and emails real login
@@ -765,6 +778,12 @@ function PatientIdLoginTab({ onSuccess, onSwitchToOTP }) {
   const [showPwd, setShowPwd]     = useState(false);
   const [loading, setLoading]     = useState(false);
   const [err, setErr]             = useState("");
+  const [forgot, setForgot]       = useState(false);
+
+  if (forgot) {
+    return <ForgotPassword role="patient" identifier="patient_id" initialPatientId={patientId}
+      onBack={() => setForgot(false)} />;
+  }
 
   const handle = async e => {
     e.preventDefault(); setErr("");
@@ -812,8 +831,8 @@ function PatientIdLoginTab({ onSuccess, onSwitchToOTP }) {
         {loading ? <><span className="spinner"/>Logging in…</> : "Log In"}
       </button>
       <div style={{display:"flex",justifyContent:"space-between",fontSize:"12.5px",fontFamily:"'Inter',sans-serif"}}>
-        <button type="button" onClick={onSwitchToOTP} style={{background:"none",border:"none",color:"var(--wc-green)",fontWeight:"600",cursor:"pointer",padding:0}}>
-          Forgot Patient ID / password?
+        <button type="button" onClick={() => setForgot(true)} style={{background:"none",border:"none",color:"var(--wc-green)",fontWeight:"600",cursor:"pointer",padding:0}}>
+          Forgot Password?
         </button>
         <button type="button" onClick={onSwitchToOTP} style={{background:"none",border:"none",color:"var(--wc-muted)",cursor:"pointer",padding:0}}>
           New patient? Sign up

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import PhysioTherapyAreas from "../../components/PhysioTherapyAreas";
 import RolePill from "../../components/RolePill";
+import PayoutHistory from "../../components/PayoutHistory";
 import {
   canJoinVideo, checksFromMode, formatSlot, joinTherapyAreas, modeFromChecks,
   parseTherapyAreas, paymentLabel, physioRequest, rupees, sessionFeeLabel, sessionLabel,
@@ -40,6 +41,9 @@ export default function PhysiotherapistDashboard() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("sessions");
   const [sessions, setSessions] = useState(null);
+  const [payouts, setPayouts] = useState([]);
+  const [payoutsLoading, setPayoutsLoading] = useState(false);
+  const [payoutsError, setPayoutsError] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [joiningId, setJoiningId] = useState(null);
@@ -65,6 +69,20 @@ export default function PhysiotherapistDashboard() {
     }
   }, []);
 
+  const loadPayouts = useCallback(async () => {
+    setPayoutsLoading(true);
+    try {
+      const json = await physioRequest("/my-payouts");
+      setPayouts(json.payouts || []);
+      setPayoutsError("");
+    } catch (err) {
+      setPayoutsError(err.message);
+      setPayouts([]);
+    } finally {
+      setPayoutsLoading(false);
+    }
+  }, []);
+
   const loadProfile = useCallback(async () => {
     setProfileLoading(true);
     try {
@@ -86,7 +104,8 @@ export default function PhysiotherapistDashboard() {
     document.title = "Physiotherapist Dashboard — We Care 4 'all'";
     loadSessions();
     loadProfile();
-  }, [loadSessions, loadProfile]);
+    loadPayouts();
+  }, [loadSessions, loadProfile, loadPayouts]);
 
   const setField = (k, v) => setProfile((p) => ({ ...p, [k]: v }));
 
@@ -189,6 +208,7 @@ export default function PhysiotherapistDashboard() {
       <div className="phd-wrap">
         <div className="phd-tabs">
           <button type="button" className={`phd-tab${tab === "sessions" ? " on" : ""}`} onClick={() => setTab("sessions")}>My Patient Sessions</button>
+          <button type="button" className={`phd-tab${tab === "payouts" ? " on" : ""}`} onClick={() => setTab("payouts")}>Payment & Payout History</button>
           <button type="button" className={`phd-tab${tab === "profile" ? " on" : ""}`} onClick={() => setTab("profile")}>My Profile</button>
         </div>
 
@@ -235,6 +255,10 @@ export default function PhysiotherapistDashboard() {
               </div>
             ))}
           </>
+        )}
+
+        {tab === "payouts" && (
+          <PayoutHistory items={payouts} loading={payoutsLoading} error={payoutsError} />
         )}
 
         {tab === "profile" && (

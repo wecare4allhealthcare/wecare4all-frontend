@@ -18,6 +18,7 @@ export default function Contacts({ token }) {
   const { t } = useTranslation();
   const [data,setData]=useState([]);
   const [hospitals,setHospitals]=useState([]);
+  const [doctors,setDoctors]=useState([]);
   const [assignTo,setAssignTo]=useState({});
   const [loading,setLoading]=useState(true);
   const [tab,setTab]=useState("all"); // all | general | Community Health Centre | Corporate Wellness
@@ -25,14 +26,17 @@ export default function Contacts({ token }) {
     (async()=>{
       setLoading(true);
       try{
-        const [res, hospRes] = await Promise.all([
+        const [res, hospRes, docRes] = await Promise.all([
           adminFetch(`${API}/admin/contacts`, {headers:{Authorization:`Bearer ${token}`}}),
           adminFetch(`${API}/admin/hospitals?page=1&page_size=100`, {headers:{Authorization:`Bearer ${token}`}}),
+          adminFetch(`${API}/admin/doctors`, {headers:{Authorization:`Bearer ${token}`}}),
         ]);
         const json=await res.json();
         const hospJson=await hospRes.json().catch(()=>({}));
+        const docJson=await docRes.json().catch(()=>({}));
         setData((json.contacts||[]).map(renameSubject));
         setHospitals(hospJson.hospitals||[]);
+        setDoctors(docJson.doctors||[]);
       }catch{setData([]);}
       finally{setLoading(false);}
     })();
@@ -48,21 +52,39 @@ export default function Contacts({ token }) {
     }catch{}
     finally{setBusyId(null);}
   };
-  const assignHospital=async(id)=>{
-    const hospitalId = assignTo[id];
-    if(!hospitalId || busyId) return;
+  const assignTarget=async(id)=>{
+    const contact = data.find(c=>c.id===id);
+    const raw = assignTo[id] || (contact ? currentAssignValue(contact) : "");
+    if(!raw || busyId) return;
+    const [kind, targetId] = String(raw).split(":");
+    if(!kind || !targetId) return;
     setBusyId(id);
     try{
-      const res=await adminFetch(`${API}/admin/contacts/${id}/assign-hospital`,{
+      const isDoctor = kind === "doctor";
+      const res=await adminFetch(`${API}/admin/contacts/${id}/${isDoctor ? "assign-doctor" : "assign-hospital"}`,{
         method:"PUT",
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
-        body:JSON.stringify({hospital_id:hospitalId}),
+        body:JSON.stringify(isDoctor ? {doctor_id:targetId} : {hospital_id:targetId}),
       });
       const json=await res.json().catch(()=>({}));
       if(!res.ok){ alert(json.detail||"Couldn't assign this enquiry."); return; }
-      setData(p=>p.map(c=>c.id===id?{...c,status:"read",assigned_hospital_id:hospitalId,assigned_hospital_name:json.hospital_name}:c));
+      setData(p=>p.map(c=>c.id===id?{
+        ...c,
+        status:"read",
+        assigned_hospital_id: isDoctor ? null : targetId,
+        assigned_hospital_name: isDoctor ? null : json.hospital_name,
+        assigned_doctor_id: isDoctor ? targetId : null,
+        assigned_doctor_name: isDoctor ? json.doctor_name : null,
+        assigned_at: new Date().toISOString(),
+      }:c));
     }catch{ alert("Couldn't assign this enquiry."); }
     finally{setBusyId(null);}
+  };
+  const currentAssignValue = (c) => {
+    if (assignTo[c.id]) return assignTo[c.id];
+    if (c.assigned_doctor_id) return `doctor:${c.assigned_doctor_id}`;
+    if (c.assigned_hospital_id) return `hospital:${c.assigned_hospital_id}`;
+    return "";
   };
   const filtered = data.filter(c => {
     if (tab === "all") return true;
@@ -130,24 +152,33 @@ export default function Contacts({ token }) {
               </div>
               <p style={{fontFamily:"'Inter',sans-serif",fontSize:"13px",
                 color:"#374151",margin:0,lineHeight:"1.6"}}>{c.message}</p>
-              {c.assigned_hospital_id && (
+              {(c.assigned_hospital_id || c.assigned_doctor_id) && (
                 <p style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"var(--wc-teal)",margin:"6px 0 0"}}>
-                  Assigned to {c.assigned_hospital_name || hospitals.find(h=>h.id===c.assigned_hospital_id)?.hospital_name || "hospital"}
+                  Assigned to {c.assigned_doctor_id
+                    ? (c.assigned_doctor_name || doctors.find(d=>d.id===c.assigned_doctor_id)?.full_name || "doctor")
+                    : (c.assigned_hospital_name || hospitals.find(h=>h.id===c.assigned_hospital_id)?.hospital_name || "hospital")}
                   {c.assigned_at ? ` · ${new Date(c.assigned_at).toLocaleString("en-IN")}` : ""}
                 </p>
               )}
               <div style={{display:"flex",gap:"8px",flexWrap:"wrap",marginTop:"8px"}}>
-                <select value={assignTo[c.id] || c.assigned_hospital_id || ""}
+                <select value={currentAssignValue(c)}
                   onChange={e=>setAssignTo(p=>({...p,[c.id]:e.target.value}))}
-                  className="ad-inp" style={{minWidth:"180px",padding:"6px 10px",fontSize:"12px"}}>
-                  <option value="">Assign to hospital…</option>
-                  {hospitals.filter(h=>h.is_active!==false).map(h=>(
-                    <option key={h.id} value={h.id}>{h.hospital_name}</option>
-                  ))}
+                  className="ad-inp" style={{minWidth:"220px",padding:"6px 10px",fontSize:"12px"}}>
+                  <option value="">Assign to doctor or hospital…</option>
+                  <optgroup label="Doctors">
+                    {doctors.filter(d=>d.is_active!==false).map(d=>(
+                      <option key={d.id} value={`doctor:${d.id}`}>{d.full_name}{d.specialization ? ` · ${d.specialization}` : ""}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Partner Hospitals">
+                    {hospitals.filter(h=>h.is_active!==false).map(h=>(
+                      <option key={h.id} value={`hospital:${h.id}`}>{h.hospital_name}</option>
+                    ))}
+                  </optgroup>
                 </select>
-                <button className="btn-sm btn-green" disabled={busyId===c.id || !(assignTo[c.id] || c.assigned_hospital_id)}
-                  onClick={()=>assignHospital(c.id)}>
-                  {c.assigned_hospital_id ? "Reassign" : "Assign"}
+                <button className="btn-sm btn-green" disabled={busyId===c.id || !currentAssignValue(c)}
+                  onClick={()=>assignTarget(c.id)}>
+                  {(c.assigned_hospital_id || c.assigned_doctor_id) ? "Reassign" : "Assign"}
                 </button>
               </div>
             </div>

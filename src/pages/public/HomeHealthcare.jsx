@@ -147,6 +147,10 @@ function serviceBucket(svc) {
   const cat = String(svc.category || "").toLowerCase();
   const name = String(svc.name || "").toLowerCase();
   const blob = `${cat} ${name}`;
+  if (isMedicineService(svc) || cat === "medicine" || cat === "pharmacy"
+      || /medicines?\s+delivery|pharmacy/.test(blob)) {
+    return "medicines";
+  }
   if (cat === "lab" || cat === "diagnostics" || cat === "audiometry"
       || /(lab|diagnos|ecg|x-?ray|sample|audiometr|blood|urine|health check)/.test(blob)) {
     return "diagnostics";
@@ -820,7 +824,8 @@ export default function HomeHealthcarePage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const sectionFilter = location.hash === "#nursing-care" ? "nursing-care"
-    : location.hash === "#diagnostics" ? "diagnostics" : null;
+    : location.hash === "#diagnostics" ? "diagnostics"
+    : location.hash === "#medicines" ? "medicines" : null;
   const isHospitalIntent = role === "patient" &&
     (typeof window !== "undefined" && localStorage.getItem("wc4a_login_portal") === "hospital");
   const isBlocked = role === "doctor" || role === "hospital";
@@ -1031,6 +1036,8 @@ export default function HomeHealthcarePage() {
                 color:"var(--wc-teal)",margin:"14px 0 0"}}>
                 {sectionFilter === "nursing-care"
                   ? t("homeHealthcarePage.filteredNursing")
+                  : sectionFilter === "medicines"
+                  ? t("homeHealthcarePage.filteredMedicines", "Showing medicines delivery and pharmacy services.")
                   : t("homeHealthcarePage.filteredDiagnostics")}
                 {" "}
                 <button type="button" onClick={() => navigate("/home-healthcare")}
@@ -1047,6 +1054,7 @@ export default function HomeHealthcarePage() {
             <div style={{padding:"12px 0 40px"}}>
               <div id="nursing-care" className="hh-section" />
               <div id="diagnostics" className="hh-section" />
+              <div id="medicines" className="hh-section" />
               <ListSkeleton count={6} height={160} />
               <p style={{fontFamily:"'Inter',sans-serif",color:"#6b7688",
                 fontSize:"14px",textAlign:"center",marginTop:16}}>{t("homeHealthcarePage.loadingServices")}</p>
@@ -1064,6 +1072,7 @@ export default function HomeHealthcarePage() {
             <div style={{textAlign:"center",padding:"60px 20px"}}>
               <div id="nursing-care" className="hh-section" />
               <div id="diagnostics" className="hh-section" />
+              <div id="medicines" className="hh-section" />
               <div style={{fontSize:"44px",marginBottom:"14px"}}>🏠</div>
               <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",
                 marginBottom:"8px"}}>{t("homeHealthcarePage.comingSoonTitle")}</h3>
@@ -1074,11 +1083,12 @@ export default function HomeHealthcarePage() {
             </div>
           ) : (
             (() => {
-              const buckets = { "nursing-care": [], diagnostics: [], other: [] };
+              const buckets = { "nursing-care": [], diagnostics: [], medicines: [], other: [] };
               for (const svc of services) buckets[serviceBucket(svc)].push(svc);
               const sections = [
                 { id:"nursing-care", title:t("homeHealthcarePage.nursingCareSection"), items:buckets["nursing-care"] },
                 { id:"diagnostics", title:t("homeHealthcarePage.diagnosticsSection"), items:buckets.diagnostics },
+                { id:"medicines", title:t("homeHealthcarePage.medicinesSection", "Medicines Delivery / Pharmacy"), items:buckets.medicines },
                 { id:"other-services", title:t("homeHealthcarePage.otherServicesSection"), items:buckets.other },
               ].filter((section) => {
                 if (sectionFilter) return section.id === sectionFilter;
@@ -1091,6 +1101,9 @@ export default function HomeHealthcarePage() {
                 )}
                 {!sectionFilter && buckets.diagnostics.length === 0 && (
                   <div id="diagnostics" className="hh-section" />
+                )}
+                {!sectionFilter && buckets.medicines.length === 0 && (
+                  <div id="medicines" className="hh-section" />
                 )}
                 {sections.map((section) => (
                 <div key={section.id} id={section.id}
