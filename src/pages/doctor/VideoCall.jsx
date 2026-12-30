@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import ZegoVideoCall from "../../components/ZegoVideoCall";
 import TelemedicineNotice from "../../components/TelemedicineNotice";
+import { fetchWithRetry } from "../../utils/fetchRetry";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -29,7 +30,7 @@ export default function DoctorVideoCall() {
   const { appointmentId } = useParams();
   const navigate           = useNavigate();
   const storageKey = `wc4a_joined_call_${appointmentId}`;
-  const [joined, setJoined] = useState(() => sessionStorage.getItem(storageKey) === "1");
+  const [joined, setJoined] = useState(false);
   const [gateError, setGateError] = useState("");
   const [checking, setChecking] = useState(true);
   const [teleConsent, setTeleConsent] = useState(false);
@@ -42,10 +43,12 @@ export default function DoctorVideoCall() {
 
   useEffect(() => {
     document.title = "Video Consultation — We Care 4 'all'";
+    sessionStorage.removeItem(storageKey);
     const token = localStorage.getItem("wc4a_token");
+    let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/appointments/${appointmentId}`, {
+        const res = await fetchWithRetry(`${API}/appointments/${appointmentId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const json = await res.json().catch(() => ({}));
@@ -54,21 +57,30 @@ export default function DoctorVideoCall() {
         if (row.appointment_type !== "video" || row.status !== "approved" || row.payment_status !== "paid") {
           throw new Error("Video consultation is only available for paid approved video appointments.");
         }
+        if (cancelled) return;
         setAppt(row);
         setGateError("");
         if (String(row.doctor_id) === String(doctorId)) {
           const listRes = await fetch(`${API}/doctors?page_size=200`);
           const listJson = await listRes.json().catch(() => ({}));
-          setDoctors((listJson.doctors || []).filter((d) => String(d.id) !== String(doctorId)));
+          if (!cancelled) {
+            setDoctors((listJson.doctors || []).filter((d) => String(d.id) !== String(doctorId)));
+          }
         }
       } catch (ex) {
         sessionStorage.removeItem(storageKey);
-        setJoined(false);
-        setGateError(ex.message || "You cannot open this consultation.");
+        if (!cancelled) {
+          setJoined(false);
+          setGateError(ex.message || "You cannot open this consultation.");
+        }
       } finally {
-        setChecking(false);
+        if (!cancelled) setChecking(false);
       }
     })();
+    return () => {
+      cancelled = true;
+      sessionStorage.removeItem(storageKey);
+    };
   }, [appointmentId, storageKey, doctorId]);
 
   const join = () => {

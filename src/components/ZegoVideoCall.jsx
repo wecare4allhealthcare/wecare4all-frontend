@@ -2,9 +2,9 @@
  * ZegoVideoCall.jsx — 1-on-1 telehealth consultation via ZEGOCLOUD
  * UIKit Prebuilt. Used by both the doctor and patient video pages.
  *
- * The join effect depends only on appointmentId. Medical-report polling
- * and the doctor's in-call health/document view live in
- * MedicalReportsDrawer so they cannot remount this room.
+ * Leaving the page only destroys the local UIKit player so the camera
+ * and microphone are released. The appointment room itself stays open
+ * and can be rejoined from the dashboard.
  */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -12,6 +12,7 @@ import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
 import MedicalReportsDrawer from "./MedicalReportsDrawer";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+const JOIN_TIMEOUT_MS = 15000;
 
 function readSessionUser() {
   const token = localStorage.getItem("wc4a_token");
@@ -30,6 +31,16 @@ function formatZegoError(err) {
   return err.message || err.msg || err.errorMessage || JSON.stringify(err);
 }
 
+function destroyLocalPlayer(zpRef) {
+  const zp = zpRef.current;
+  zpRef.current = null;
+  try {
+    zp?.destroy?.();
+  } catch {
+    /* already torn down */
+  }
+}
+
 export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, onEnd }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
@@ -44,9 +55,21 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
 
   const [status, setStatus] = useState("connecting");
   const [errorMsg, setErrorMsg] = useState("");
+  const [joinNonce, setJoinNonce] = useState(0);
+
+  const retryJoin = () => {
+    destroyLocalPlayer(zpRef);
+    hasJoinedRef.current = false;
+    hasEnteredRoomRef.current = false;
+    explicitLeaveRef.current = false;
+    setErrorMsg("");
+    setStatus("connecting");
+    setJoinNonce((n) => n + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
+    let joinTimer = null;
     hasJoinedRef.current = false;
     hasEnteredRoomRef.current = false;
     explicitLeaveRef.current = false;
@@ -60,13 +83,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
     const leaveAfterHangup = async () => {
       if (!hasEnteredRoomRef.current || explicitLeaveRef.current) return;
       explicitLeaveRef.current = true;
-      const zp = zpRef.current;
-      zpRef.current = null;
-      try {
-        zp?.destroy?.();
-      } catch {
-        /* already torn down */
-      }
+      destroyLocalPlayer(zpRef);
       if (onEndRef.current) {
         await onEndRef.current();
         return;
@@ -152,6 +169,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
           onJoinRoom: () => {
             if (cancelled) return;
             hasEnteredRoomRef.current = true;
+            if (joinTimer) clearTimeout(joinTimer);
             setStatus("in-call");
             setErrorMsg("");
           },
@@ -171,46 +189,62 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
           },
         });
         if (!cancelled) setStatus("joining");
+        joinTimer = setTimeout(() => {
+          if (cancelled || hasEnteredRoomRef.current) return;
+          destroyLocalPlayer(zpRef);
+          hasJoinedRef.current = false;
+          showError("Could not connect to the consultation room. The appointment link is still open.");
+        }, JOIN_TIMEOUT_MS);
       } catch (err) {
         hasJoinedRef.current = false;
+        destroyLocalPlayer(zpRef);
         showError(formatZegoError(err));
       }
     };
 
+    const releaseLocalPlayer = () => {
+      cancelled = true;
+      if (joinTimer) clearTimeout(joinTimer);
+      destroyLocalPlayer(zpRef);
+    };
+
     // Defer past React StrictMode's mount/unmount so the room is created once.
     const timer = setTimeout(start, 0);
+    window.addEventListener("pagehide", releaseLocalPlayer);
 
     return () => {
-      cancelled = true;
+      window.removeEventListener("pagehide", releaseLocalPlayer);
       clearTimeout(timer);
-      // Do not destroy the room or redirect here. Polling and parent
-      // re-renders must not tear down a call that is still joining.
+      releaseLocalPlayer();
     };
-  }, [appointmentId, physiotherapyBookingId]);
+  }, [appointmentId, physiotherapyBookingId, joinNonce]);
+
+  const showOverlay = status === "connecting" || status === "joining" || status === "error";
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#06101f", fontFamily: "'Inter',sans-serif" }}>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
 
-      {(status === "connecting" || status === "error") && (
+      {showOverlay && (
         <div style={{
           position: "absolute", inset: 0, zIndex: 20, display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "center", gap: "14px", color: "#fff",
-          textAlign: "center", padding: "24px", background: "rgba(6,16,31,.72)",
+          textAlign: "center", padding: "24px", background: status === "joining" ? "transparent" : "rgba(6,16,31,.72)",
+          pointerEvents: status === "joining" ? "none" : "auto",
         }}>
           {status === "connecting" && <p style={{ fontSize: "15px" }}>Connecting to the consultation…</p>}
           {status === "error" && (
             <>
               <p style={{ fontSize: "15px", color: "#fca5a5", maxWidth: "420px" }}>{errorMsg}</p>
               <button
-                onClick={() => window.location.reload()}
+                onClick={retryJoin}
                 style={{
                   marginTop: "8px", padding: "9px 20px", borderRadius: "9px",
                   border: "1px solid rgba(255,255,255,.3)", background: "rgba(255,255,255,.08)",
                   color: "#fff", cursor: "pointer", fontFamily: "'Inter',sans-serif", fontWeight: "600",
                 }}
               >
-                Try Again
+                Retry Join
               </button>
             </>
           )}

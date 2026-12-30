@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ZegoVideoCall from "../../components/ZegoVideoCall";
 import TelemedicineNotice from "../../components/TelemedicineNotice";
@@ -9,11 +9,16 @@ export default function PhysiotherapyVideo() {
   const navigate = useNavigate();
   const { isAdmin, role } = useAuth();
   const storageKey = `wc4a_joined_physio_${bookingId}`;
-  const [joined, setJoined] = useState(() => sessionStorage.getItem(storageKey) === "1");
+  const [joined, setJoined] = useState(false);
   const [teleConsent, setTeleConsent] = useState(false);
   const back = isAdmin ? "/admin/dashboard?tab=physiotherapy_bookings"
     : role === "physiotherapist" ? "/physiotherapist/dashboard"
     : "/patient/physiotherapy";
+
+  useEffect(() => {
+    sessionStorage.removeItem(storageKey);
+    return () => { sessionStorage.removeItem(storageKey); };
+  }, [storageKey]);
 
   const join = () => {
     if (!teleConsent) return;
@@ -22,7 +27,15 @@ export default function PhysiotherapyVideo() {
   };
 
   if (joined) {
-    return <ZegoVideoCall physiotherapyBookingId={bookingId} onEnd={() => navigate(back)} />;
+    return (
+      <ZegoVideoCall
+        physiotherapyBookingId={bookingId}
+        onEnd={() => {
+          sessionStorage.removeItem(storageKey);
+          navigate(back);
+        }}
+      />
+    );
   }
 
   return (

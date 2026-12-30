@@ -23,12 +23,14 @@ export default function VideoCall() {
   const { appointmentId } = useParams();
   const navigate           = useNavigate();
   const storageKey = `wc4a_joined_call_${appointmentId}`;
-  const [joined, setJoined] = useState(() => sessionStorage.getItem(storageKey) === "1");
+  const [joined, setJoined] = useState(false);
   const [teleConsent, setTeleConsent] = useState(false);
 
   useEffect(() => {
     document.title = "Video Consultation — We Care 4 'all'";
-  }, []);
+    sessionStorage.removeItem(storageKey);
+    return () => { sessionStorage.removeItem(storageKey); };
+  }, [storageKey]);
 
   const join = () => {
     if (!teleConsent) return;
