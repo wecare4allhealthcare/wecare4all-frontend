@@ -45,6 +45,9 @@ const TEAL = "#123B4A";
 const EMERALD = "#5B9E32";
 
 // Mega menu content. Labels and descriptions live under nav.mega.* in the locales.
+// Healthcare Provider is limited to Hospitals & Empanelment, Doctors &
+// Physiotherapists, Labs & Diagnostic Centres, and Pharmacies. Corporate
+// items live only under Healthcare Seeker → Community & Corporate Health.
 const MEGA_MENUS = {
   seeker: {
     label: "nav.forPatients",

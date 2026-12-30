@@ -59,10 +59,6 @@
           "title": "Diagnostics",
           "desc": "Home sample collection and diagnostics"
         },
-        "corporate": {
-          "title": "Corporate Partnerships",
-          "desc": "Healthcare for your workforce"
-        },
         "labs": {
           "title": "Labs & Diagnostic Centres",
           "desc": "Partner with our diagnostic network"
@@ -616,7 +612,7 @@
       "downloadIcs": "📥 Download (.ics) — Apple/Outlook",
       "googleCalendar": "🗓️ Google Calendar",
       "paid": "✅ Paid",
-      "messageDoctor": "💬 Message Doctor",
+      "messageCareTeam": "💬 Message Care Team",
       "prescription": "📋 Prescription",
       "generating": "Generating…",
       "summaryPdf": "⬇ Summary PDF",

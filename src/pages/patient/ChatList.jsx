@@ -109,8 +109,10 @@ export default function PatientChatList() {
 
   useEffect(() => {
     const open = searchParams.get("open");
-    if (open) setActiveId(open);
-  }, [searchParams]);
+    if (!open) return;
+    const match = convs.find((c) => String(c.id) === String(open));
+    if (match) setActiveId(open);
+  }, [searchParams, convs]);
 
   const fetchConvs = async () => {
     setLoading(true);
@@ -118,7 +120,10 @@ export default function PatientChatList() {
       const res  = await fetch(`${API}/chat/conversations`,
         { headers:{ Authorization:`Bearer ${token}` } });
       const json = await res.json();
-      setConvs(json.conversations || []);
+      // Patients may only chat with WeCare4All Admin / Care Team.
+      setConvs((json.conversations || []).filter(
+        (c) => c.other_role === "admin" || c.type === "patient_admin",
+      ));
     } catch { setConvs([]); }
     finally { setLoading(false); }
   };

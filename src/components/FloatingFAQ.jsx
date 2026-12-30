@@ -60,7 +60,7 @@ const FAQ_EN = {
       },
       {
         q: "How do I contact my doctor after the appointment?",
-        a: "Once a doctor has confirmed at least one appointment with you, they show up as a conversation in 'Messages' (💬 in your dashboard) — open it to message them directly. Support is also always available there as its own conversation, even before your first appointment. Chat with a specific doctor only unlocks after they've confirmed an appointment with you.",
+        a: "Patients message the We Care 4 'all' Admin / Care Team, not the doctor directly. Open Messages (💬 in your dashboard) or tap Message Care Team on an appointment card. Include your appointment reference and the care team will follow up. For emergencies, call 112 or go to the nearest hospital.",
       },
       {
         q: "How do I update my health profile?",
@@ -298,7 +298,7 @@ const FAQ_TA = {
       },
       {
         q: "அப்பாயின்மென்டுக்குப் பின் என் மருத்துவரை எப்படி தொடர்பு கொள்வது?",
-        a: "மருத்துவர் உங்களுடன் குறைந்தது ஒரு அப்பாயின்மென்டை உறுதிப்படுத்தியவுடன், உங்கள் டாஷ்போர்டில் 'Messages' (💬) பிரிவில் அவர் ஒரு conversation-ஆக தோன்றுவார் — திறந்து நேரடியாக message அனுப்பலாம். Support conversation எப்போதும் கிடைக்கும், முதல் அப்பாயின்மென்டுக்கு முன்பே. ஒரு குறிப்பிட்ட மருத்துவருடன் chat, அவர் அப்பாயின்மென்ட் ஏற்றபின்தான் திறக்கும்.",
+        a: "நோயாளிகள் மருத்துவருக்கு நேரடியாக செய்தி அனுப்ப முடியாது. We Care 4 'all' நிர்வாகி / பராமரிப்பு குழுவுக்கு மட்டுமே செய்தி அனுப்பலாம். டாஷ்போர்டில் Messages (💬) திறக்கவும் அல்லது அப்பாயின்மென்ட் அட்டையில் Message Care Team அழுத்தவும். அவசரநிலைக்கு 112 ஐ அழைக்கவும் அல்லது அருகிலுள்ள மருத்துவமனைக்குச் செல்லவும்.",
       },
       {
         q: "என் ஹெல்த் ப்ரொஃபைலை எப்படி புதுப்பிப்பது?",

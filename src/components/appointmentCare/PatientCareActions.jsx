@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import RescheduleModal from "./RescheduleModal";
-import MessageDoctorModal from "./MessageDoctorModal";
+import MessageCareTeamModal from "./MessageCareTeamModal";
 import { MAX_RESCHEDULES, isFutureSlot } from "./careUtils";
 
 const btn = { background: "#eff8ff", border: "1.5px solid #93c5fd", color: "var(--wc-teal)" };
@@ -19,7 +19,6 @@ export default function PatientCareActions({ appt, onChanged }) {
     && !["refund_pending", "refunded"].includes(appt.payment_status)
     && isFutureSlot(appt);
   const limitReached = (appt.reschedule_count || 0) >= MAX_RESCHEDULES;
-  const canMessage = ["approved", "completed"].includes(appt.status);
 
   return (
     <>
@@ -32,15 +31,13 @@ export default function PatientCareActions({ appt, onChanged }) {
           {t("appointmentCare.reschedule.button", "Reschedule")}
         </button>
       ))}
-      {canMessage && (
-        <button type="button" className="act-btn" style={btn} onClick={() => setOpen("message")}>
-          💬 {t("appointmentCare.message.button", "Message Doctor")}
-        </button>
-      )}
+      <button type="button" className="act-btn" style={btn} onClick={() => setOpen("message")}>
+        💬 {t("appointmentCare.message.button", "Message Care Team")}
+      </button>
       {open === "reschedule" && (
         <RescheduleModal appt={appt} onClose={close} onDone={() => { close(); onChanged?.(); }} />
       )}
-      {open === "message" && <MessageDoctorModal appt={appt} onClose={close} />}
+      {open === "message" && <MessageCareTeamModal appt={appt} onClose={close} />}
     </>
   );
 }

@@ -47,13 +47,17 @@ describe("appointment care", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it("hides reschedule for video and opens the conversation", async () => {
+  it("hides reschedule for video and messages the care team", async () => {
     api.post.mockResolvedValue({ data: { conversation_id: 7 } });
     mount(<PatientCareActions appt={{ ...appt, appointment_type: "video" }} />);
     expect(screen.queryByText("Reschedule")).toBeNull();
-    fireEvent.click(screen.getByText(/Message Doctor/));
-    fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "Hi" } });
+    expect(screen.queryByText(/Message Doctor/)).toBeNull();
+    fireEvent.click(screen.getByText(/Message Care Team/));
+    expect(screen.getByText(/Message Care Team \/ Admin/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Your message").value).toMatch(/a1/);
+    fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "Please help with appointment a1" } });
     fireEvent.click(screen.getByText("Send message"));
+    expect(api.post).toHaveBeenCalledWith("/chat/patient/contact-admin", { message: "Please help with appointment a1" });
     expect(await screen.findByText("/patient/chat?open=7")).toBeInTheDocument();
   });
 

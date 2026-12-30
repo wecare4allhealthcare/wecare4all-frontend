@@ -531,6 +531,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route path="/messages" element={<Navigate to="/patient/chat" replace />} />
 
       <Route
         path="/physiotherapist/dashboard"
