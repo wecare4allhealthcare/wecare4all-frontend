@@ -66,6 +66,7 @@ export const authAPI = {
   resetPassword:  (newPassword, resetToken) => api.post("/auth/reset-password", { new_password: newPassword }, { headers: { Authorization: `Bearer ${resetToken}` } }),
   staffForgotSend:   (payload) => api.post("/auth/staff-forgot-password/send-otp", payload),
   staffForgotVerify: (payload) => api.post("/auth/staff-forgot-password/verify-otp", payload),
+  forgotId:          (email) => api.post("/auth/forgot-id", { email }),
   verify2FALogin: (preAuthToken, code) => api.post("/auth/2fa/verify-login", { pre_auth_token: preAuthToken, code }),
 };
 export default api;

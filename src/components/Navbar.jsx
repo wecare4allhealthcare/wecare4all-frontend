@@ -20,6 +20,7 @@ import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import RolePill from "./RolePill";
+import LoginRoleModal from "./LoginRoleModal";
 
 // Client decision (Aug 2026, overriding the earlier "no dropdowns" rule
 // specifically for this): both "For Patients" and "For Hospitals" are
@@ -336,6 +337,7 @@ export default function Navbar() {
   const location  = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   // ✅ Initialize with actual value — no "false then true" flash
   const [isMobile, setIsMobile] = useState(
@@ -414,6 +416,7 @@ export default function Navbar() {
 
   useEffect(() => {
     setMenuOpen(false);
+    setLoginOpen(false);
     closeMega();
   }, [location.key]);
 
@@ -666,39 +669,54 @@ export default function Navbar() {
                   </button>
                 </>
               ) : (
-                <Link to="/login" style={{
+                <button type="button" onClick={() => setLoginOpen(true)} style={{
                   padding:"8px 18px", borderRadius:"8px",
                   background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",
                   color:"#fff", fontSize:"13px", fontWeight:"600",
-                  textDecoration:"none", whiteSpace:"nowrap",
+                  border:"none", cursor:"pointer", whiteSpace:"nowrap",
                   fontFamily:"'Inter',sans-serif",
                   boxShadow:"0 2px 10px rgba(91,158,50,0.35)",
                 }}>
                   {t("nav.login")}
-                </Link>
+                </button>
               )}
             </div>
           )}
 
-          {/* ✅ Mobile hamburger — rendered ONLY when mobile, always visible */}
+          {/* Mobile: keep Register / Login on the top bar so doctors
+              do not have to open the drawer and hunt for it. */}
           {isMobile && (
-            <button
-              onClick={() => setMenuOpen(v => !v)}
-              aria-label="Toggle navigation"
-              style={{
-                background:"none", border:"none", cursor:"pointer",
-                padding:"6px", flexShrink:0,
-                display:"flex", alignItems:"center", justifyContent:"center",
-                borderRadius:"8px",
-              }}>
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
-                stroke={onDark ? "#ffffff" : "var(--wc-navy)"}
-                strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="3" y1="6"  x2="21" y2="6"/>
-                <line x1="3" y1="12" x2="21" y2="12"/>
-                <line x1="3" y1="18" x2="21" y2="18"/>
-              </svg>
-            </button>
+            <div style={{ display:"flex", alignItems:"center", gap:"8px", flexShrink:0 }}>
+              {!loading && !isLoggedIn && (
+                <button type="button" onClick={() => { setMenuOpen(false); setLoginOpen(true); }} style={{
+                  padding:"7px 12px", borderRadius:"8px",
+                  background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",
+                  color:"#fff", fontSize:"12px", fontWeight:"600",
+                  border:"none", cursor:"pointer", whiteSpace:"nowrap",
+                  fontFamily:"'Inter',sans-serif",
+                  boxShadow:"0 2px 10px rgba(91,158,50,0.35)",
+                }}>
+                  {t("nav.login")}
+                </button>
+              )}
+              <button
+                onClick={() => setMenuOpen(v => !v)}
+                aria-label="Toggle navigation"
+                style={{
+                  background:"none", border:"none", cursor:"pointer",
+                  padding:"6px", flexShrink:0,
+                  display:"flex", alignItems:"center", justifyContent:"center",
+                  borderRadius:"8px",
+                }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                  stroke={onDark ? "#ffffff" : "var(--wc-navy)"}
+                  strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="3" y1="6"  x2="21" y2="6"/>
+                  <line x1="3" y1="12" x2="21" y2="12"/>
+                  <line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+              </button>
+            </div>
           )}
         </div>
         {!isMobile && Object.entries(MEGA_MENUS).map(([id, menu]) => (
@@ -843,16 +861,16 @@ export default function Navbar() {
                   </button>
                 </div>
               ) : (
-                <Link to="/login" onClick={() => setMenuOpen(false)} style={{
-                  display:"flex", justifyContent:"center",
+                <button type="button" onClick={() => { setMenuOpen(false); setLoginOpen(true); }} style={{
+                  display:"flex", justifyContent:"center", width:"100%",
                   padding:"14px", borderRadius:"10px",
                   background:"linear-gradient(135deg,var(--wc-green),var(--wc-green-dark))",
-                  color:"#fff", textDecoration:"none",
+                  color:"#fff", border:"none", cursor:"pointer",
                   fontFamily:"'Inter',sans-serif",
                   fontWeight:"600", fontSize:"14px",
                 }}>
                   {t("nav.login")}
-                </Link>
+                </button>
               )}
             </div>
 
@@ -891,6 +909,8 @@ export default function Navbar() {
           )}
         </>
       )}
+
+      <LoginRoleModal show={loginOpen} onClose={() => setLoginOpen(false)} />
     </>
   );
 }

@@ -9,6 +9,8 @@ import { useAuth } from "../../context/AuthContext";
 import { authAPI } from "../../services/api";
 import { useTranslation } from "react-i18next";
 import ForgotPassword from "../../components/ForgotPassword";
+import ForgotId from "../../components/ForgotId";
+import LoginRoleModal from "../../components/LoginRoleModal";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -633,6 +635,10 @@ function StaffTab({ onSuccess, initialType }) {
     setType(value);
   };
 
+  useEffect(() => {
+    if (initialType && !["company", "employee"].includes(initialType)) setType(initialType);
+  }, [initialType]);
+
   // Deep-link support (/login?staff=company or ?staff=employee) — the
   // dropdown's default value is only used for what's *shown*, so a
   // direct link needs this extra nudge to actually redirect on load.
@@ -672,15 +678,15 @@ function StaffTab({ onSuccess, initialType }) {
     physiotherapist: t("loginPage.staffTab.loginAsPhysio", "Login as Physiotherapist →"),
   }[type];
 
+  // After Register / Login, the person already picked Doctor,
+  // Physiotherapist, Hospital, or Admin — skip the extra "I am a…"
+  // dropdown so they can sign in immediately.
+  const typeLocked = ["doctor","physiotherapist","hospital","admin"].includes(initialType);
+
   return (
     <form onSubmit={handle} className="fade-up"
       style={{display:"flex",flexDirection:"column",gap:"14px"}}>
-      {/* Portal picker — was previously wrapped in .lg-stafftabs, a class
-          built for a row of flex tab buttons (see the CSS block above),
-          not a label+select pair. That mismatch was squashing the label
-          and dropdown together oddly. Redesigned as a proper styled
-          select: custom chevron, per-role icon prefix in the label,
-          consistent focus/hover treatment with the rest of the form. */}
+      {!typeLocked && (
       <div>
         <label htmlFor="auth-login-staff-type" style={{display:"flex",alignItems:"center",gap:"6px",fontFamily:"'Inter',sans-serif",fontSize:"12px",fontWeight:"700",color:"#374151",marginBottom:"7px",textTransform:"uppercase",letterSpacing:"0.4px"}}>
           <span aria-hidden="true">🧑‍💼</span> I am a…
@@ -691,11 +697,6 @@ function StaffTab({ onSuccess, initialType }) {
               marginBottom:"14px", appearance:"none", WebkitAppearance:"none", MozAppearance:"none",
               paddingRight:"38px", fontWeight:"600", cursor:"pointer",
             }}>
-            {/* loginPage.staffTab.doctorTab / hospitalTab / pharmacyTab / adminTab
-                already include their own emoji in en.json/ta.json — this
-                block was prefixing a second, different emoji on top of that,
-                producing "👨‍⚕️👨‍⚕️ Doctor" style duplicates. Let the
-                translated strings supply the icon on their own. */}
             <option value="doctor">{t("loginPage.staffTab.doctorTab")}</option>
             <option value="physiotherapist">{t("loginPage.staffTab.physioTab", "🏃 Physiotherapist")}</option>
             <option value="hospital">{t("loginPage.staffTab.hospitalTab")}</option>
@@ -710,6 +711,7 @@ function StaffTab({ onSuccess, initialType }) {
           }}/>
         </div>
       </div>
+      )}
       {[["email","email",t("loginPage.staffTab.email"),t("loginPage.staffTab.emailPlaceholder")],
         ["password","password",t("loginPage.staffTab.password"),t("loginPage.staffTab.passwordPlaceholder")]
       ].map(([k, type2, label, ph]) => (
@@ -779,6 +781,11 @@ function PatientIdLoginTab({ onSuccess, onSwitchToOTP }) {
   const [loading, setLoading]     = useState(false);
   const [err, setErr]             = useState("");
   const [forgot, setForgot]       = useState(false);
+  const [forgotId, setForgotId]   = useState(false);
+
+  if (forgotId) {
+    return <ForgotId onBack={() => setForgotId(false)} />;
+  }
 
   if (forgot) {
     return <ForgotPassword role="patient" identifier="patient_id" initialPatientId={patientId}
@@ -831,15 +838,20 @@ function PatientIdLoginTab({ onSuccess, onSwitchToOTP }) {
         {loading ? <><span className="spinner"/>Logging in…</> : "Log In"}
       </button>
       <div style={{display:"flex",justifyContent:"space-between",fontSize:"12.5px",fontFamily:"'Inter',sans-serif"}}>
+        <button type="button" onClick={() => setForgotId(true)} style={{background:"none",border:"none",color:"var(--wc-green)",fontWeight:"600",cursor:"pointer",padding:0}}>
+          Forgot ID?
+        </button>
         <button type="button" onClick={() => setForgot(true)} style={{background:"none",border:"none",color:"var(--wc-green)",fontWeight:"600",cursor:"pointer",padding:0}}>
           Forgot Password?
         </button>
+      </div>
+      <div style={{display:"flex",justifyContent:"flex-end",fontSize:"12.5px",fontFamily:"'Inter',sans-serif"}}>
         <button type="button" onClick={onSwitchToOTP} style={{background:"none",border:"none",color:"var(--wc-muted)",cursor:"pointer",padding:0}}>
           New patient? Sign up
         </button>
       </div>
       <p style={{fontFamily:"'Inter',sans-serif",fontSize:"11px",color:"#94a3b8",textAlign:"center",margin:0}}>
-        Don't remember your Patient ID? Verify with Email/SMS OTP instead — we'll show it to you.
+        Forgot your Patient ID? Enter the email you registered with and we'll send it to your inbox.
       </p>
     </form>
   );
@@ -955,6 +967,11 @@ export default function Login() {
     ? rawStaffParam
     : staffFromRedirect;
   const [showStaff, setShowStaff] = useState(!!staffParam);
+  const [rolePickerOpen, setRolePickerOpen] = useState(false);
+
+  useEffect(() => {
+    setShowStaff(!!staffParam);
+  }, [staffParam]);
 
   // Healthcare Consultancy vs Hospital Consultancy — both use the exact
   // same OTP login (no backend distinction, no account type stored),
@@ -1112,24 +1129,23 @@ export default function Login() {
                 so it shouldn't require consent first — and the facilitation
                 checkbox below needs to already know which portal is picked
                 before it can decide whether to show itself. */}
-            {!showStaff && (
-              <div style={{marginBottom:"18px"}}>
-                {/* The old second option here — "Hospital / Nursing Home"
-                    — ran the same Patient OTP flow with a portal flag the
-                    backend doesn't actually honor for hospitals anymore
-                    (see the note above handleSuccess), which is how a
-                    hospital ended up with a Patient ID. A hospital/
-                    nursing home account is never a patient account, so
-                    there's only one option on this card now — hospitals
-                    go through the real, separate login linked in the
-                    footer below instead. */}
-                <div style={{background:"var(--wc-sage)",border:"1.5px solid #86efac",borderRadius:"10px",
-                  padding:"10px 14px",fontFamily:"'Inter',sans-serif",fontSize:"12.5px",
-                  fontWeight:"700",color:"var(--wc-green)"}}>
-                  🩺 {t("loginPage.main.portalHealthcare")}
-                </div>
+            <div style={{marginBottom:"18px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",flexWrap:"wrap"}}>
+              <div style={{background:"var(--wc-sage)",border:"1.5px solid #86efac",borderRadius:"10px",
+                padding:"10px 14px",fontFamily:"'Inter',sans-serif",fontSize:"12.5px",
+                fontWeight:"700",color:"var(--wc-green)",flex:"1 1 auto"}}>
+                {showStaff
+                  ? (staffParam === "physiotherapist" ? t("loginPage.staffTab.physioTab", "🏃 Physiotherapist")
+                    : staffParam === "hospital" ? t("loginPage.staffTab.hospitalTab")
+                    : staffParam === "admin" ? t("loginPage.staffTab.adminTab")
+                    : t("loginPage.staffTab.doctorTab"))
+                  : t("loginPage.main.portalHealthcare")}
               </div>
-            )}
+              <button type="button" onClick={() => setRolePickerOpen(true)}
+                style={{background:"none",border:"none",color:"var(--wc-green)",fontWeight:"700",
+                  fontFamily:"'Inter',sans-serif",fontSize:"12.5px",cursor:"pointer",padding:0,whiteSpace:"nowrap"}}>
+                {t("nav.loginModal.changeType", "Change account type")}
+              </button>
+            </div>
 
             {/* Consent gate — required before any login/registration action.
                 The general T&C/Privacy/Rights checkbox applies to everyone
@@ -1214,21 +1230,11 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Footer */}
+            {/* Footer — account type is chosen in the Register / Login
+                popup (and via Change account type at the top of this
+                card), so doctors no longer have to scroll down to a
+                buried staff tab. */}
             <div style={{marginTop:"20px",paddingTop:"16px",borderTop:"1px solid #f1f5f9"}}>
-              {/* This used to be a plain, low-contrast text link buried
-                  next to "Back to Home" — doctors/hospitals/pharmacies/
-                  companies had no visual reason to notice there was
-                  a second login mode here at all. Now a full-width,
-                  bordered, brand-colored button so it actually reads as
-                  a real navigation option, not a footnote. */}
-              <button onClick={() => setShowStaff(!showStaff)}
-                style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:"8px",
-                  padding:"12px 14px",borderRadius:"10px",cursor:"pointer",marginBottom:"12px",
-                  border:"1.5px solid #86efac",background:"var(--wc-sage)",color:"var(--wc-green)",
-                  fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"13px",textAlign:"center"}}>
-                {showStaff ? "🩺" : "🏢"} {showStaff ? t("loginPage.main.staffToggleToPatient") : t("loginPage.main.staffToggleToStaff")}
-              </button>
               <div style={{display:"flex",justifyContent:"center"}}>
                 <Link to="/" style={{fontFamily:"'Inter',sans-serif",fontSize:"12px",color:"#6b7688",textDecoration:"none"}}>{t("loginPage.main.backToHome")}</Link>
               </div>
@@ -1236,6 +1242,7 @@ export default function Login() {
           </div>
         </div>
       </div>
+      <LoginRoleModal show={rolePickerOpen} onClose={() => setRolePickerOpen(false)} />
     </div>
   );
 }
