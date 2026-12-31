@@ -10,9 +10,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
 import MedicalReportsDrawer from "./MedicalReportsDrawer";
+import { ensureCallMediaPermissions } from "../utils/callMedia";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-const JOIN_TIMEOUT_MS = 15000;
+const JOIN_TIMEOUT_MS = 45000;
 
 function readSessionUser() {
   const token = localStorage.getItem("wc4a_token");
@@ -127,6 +128,9 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
 
       if (cancelled || hasJoinedRef.current || !containerRef.current) return;
 
+      await ensureCallMediaPermissions();
+      if (cancelled || hasJoinedRef.current || !containerRef.current) return;
+
       const appId = Number(creds.app_id);
       const roomId = String(creds.room_id || "");
       const userId = String(creds.user_id || "");
@@ -232,7 +236,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
           textAlign: "center", padding: "24px", background: status === "joining" ? "transparent" : "rgba(6,16,31,.72)",
           pointerEvents: status === "joining" ? "none" : "auto",
         }}>
-          {status === "connecting" && <p style={{ fontSize: "15px" }}>Connecting to the consultation…</p>}
+          {status === "connecting" && <p style={{ fontSize: "15px" }}>Connecting to the consultation… Allow camera and microphone if asked.</p>}
           {status === "error" && (
             <>
               <p style={{ fontSize: "15px", color: "#fca5a5", maxWidth: "420px" }}>{errorMsg}</p>

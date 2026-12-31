@@ -9,6 +9,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import ZegoVideoCall from "../../components/ZegoVideoCall";
 import TelemedicineNotice from "../../components/TelemedicineNotice";
 import { fetchWithRetry } from "../../utils/fetchRetry";
+import { ensureCallMediaPermissions } from "../../utils/callMedia";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -31,6 +32,7 @@ export default function DoctorVideoCall() {
   const navigate           = useNavigate();
   const storageKey = `wc4a_joined_call_${appointmentId}`;
   const [joined, setJoined] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [gateError, setGateError] = useState("");
   const [checking, setChecking] = useState(true);
   const [teleConsent, setTeleConsent] = useState(false);
@@ -83,8 +85,10 @@ export default function DoctorVideoCall() {
     };
   }, [appointmentId, storageKey, doctorId]);
 
-  const join = () => {
-    if (!teleConsent) return;
+  const join = async () => {
+    if (!teleConsent || joining) return;
+    setJoining(true);
+    await ensureCallMediaPermissions();
     sessionStorage.setItem(storageKey, "1");
     setJoined(true);
   };
@@ -198,15 +202,15 @@ export default function DoctorVideoCall() {
 
           <TelemedicineNotice consented={teleConsent} onConsentChange={setTeleConsent} />
 
-          <button onClick={join} disabled={!teleConsent} style={{
+          <button onClick={join} disabled={!teleConsent || joining} style={{
             width:"100%",padding:"14px",borderRadius:"10px",border:"none",
-            cursor: teleConsent ? "pointer" : "not-allowed",
+            cursor: teleConsent && !joining ? "pointer" : "not-allowed",
             background:"linear-gradient(135deg,var(--wc-navy),#1e3a5f)",color:"#fff",
             fontFamily:"'Inter',sans-serif",fontWeight:"700",fontSize:"15px",
             boxShadow:"0 4px 18px rgba(18,59,74,.45)",transition:"all .25s",
-            opacity: teleConsent ? 1 : 0.55,
+            opacity: teleConsent && !joining ? 1 : 0.55,
           }}>
-            🎥 Join Video Consultation
+            {joining ? "Allow camera and microphone…" : "🎥 Join Video Consultation"}
           </button>
 
           <Link to="/doctor/dashboard" style={{display:"block",marginTop:"14px",

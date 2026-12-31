@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ZegoVideoCall from "../../components/ZegoVideoCall";
 import TelemedicineNotice from "../../components/TelemedicineNotice";
+import { ensureCallMediaPermissions } from "../../utils/callMedia";
 import { useAuth } from "../../context/AuthContext";
 
 export default function PhysiotherapyVideo() {
@@ -10,6 +11,7 @@ export default function PhysiotherapyVideo() {
   const { isAdmin, role } = useAuth();
   const storageKey = `wc4a_joined_physio_${bookingId}`;
   const [joined, setJoined] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [teleConsent, setTeleConsent] = useState(false);
   const back = isAdmin ? "/admin/dashboard?tab=physiotherapy_bookings"
     : role === "physiotherapist" ? "/physiotherapist/dashboard"
@@ -20,8 +22,10 @@ export default function PhysiotherapyVideo() {
     return () => { sessionStorage.removeItem(storageKey); };
   }, [storageKey]);
 
-  const join = () => {
-    if (!teleConsent) return;
+  const join = async () => {
+    if (!teleConsent || joining) return;
+    setJoining(true);
+    await ensureCallMediaPermissions();
     sessionStorage.setItem(storageKey, "1");
     setJoined(true);
   };
@@ -55,16 +59,16 @@ export default function PhysiotherapyVideo() {
           <button
             type="button"
             onClick={join}
-            disabled={!teleConsent}
+            disabled={!teleConsent || joining}
             style={{
               width: "100%", padding: "14px", borderRadius: "10px", border: "none",
-              cursor: teleConsent ? "pointer" : "not-allowed",
+              cursor: teleConsent && !joining ? "pointer" : "not-allowed",
               background: "linear-gradient(135deg,var(--wc-green,#5B9E32),var(--wc-green-dark,#3f7020))",
               color: "#fff", fontWeight: 700, fontSize: "15px",
-              opacity: teleConsent ? 1 : 0.55,
+              opacity: teleConsent && !joining ? 1 : 0.55,
             }}
           >
-            Join session
+            {joining ? "Allow camera and microphone…" : "Join session"}
           </button>
         </div>
       </div>
