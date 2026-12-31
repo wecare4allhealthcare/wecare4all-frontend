@@ -42,6 +42,44 @@ function destroyLocalPlayer(zpRef) {
   }
 }
 
+// Chrome blocks unload via Permissions-Policy. ZEGOCLOUD UIKit still
+// registers window unload handlers; remap those to pagehide so Back /
+// tab close only tear down the local player.
+function installUnloadToPagehideShim() {
+  const originalAdd = window.addEventListener.bind(window);
+  const originalRemove = window.removeEventListener.bind(window);
+  const remapped = new WeakSet();
+
+  window.addEventListener = (type, listener, options) => {
+    if (type === "unload" && typeof listener === "function") {
+      remapped.add(listener);
+      return originalAdd("pagehide", listener, options);
+    }
+    return originalAdd(type, listener, options);
+  };
+  window.removeEventListener = (type, listener, options) => {
+    if (type === "unload" && typeof listener === "function" && remapped.has(listener)) {
+      return originalRemove("pagehide", listener, options);
+    }
+    return originalRemove(type, listener, options);
+  };
+
+  const previousOnUnload = window.onunload;
+  if (typeof previousOnUnload === "function") {
+    window.onunload = null;
+    originalAdd("pagehide", previousOnUnload);
+  }
+
+  return () => {
+    window.addEventListener = originalAdd;
+    window.removeEventListener = originalRemove;
+    if (typeof previousOnUnload === "function") {
+      originalRemove("pagehide", previousOnUnload);
+      window.onunload = previousOnUnload;
+    }
+  };
+}
+
 export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, onEnd }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
@@ -178,6 +216,9 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
             setErrorMsg("");
           },
           onLeaveRoom: () => {
+            // Back, refresh, and unmount destroy the local player only.
+            // Completing the appointment happens solely from Hang Up.
+            if (cancelled) return;
             if (!hasEnteredRoomRef.current) {
               showError("Could not join the consultation room. Check your connection and camera permission, then try again.");
               return;
@@ -185,6 +226,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
             leaveAfterHangup();
           },
           onReturnToHomeScreenClicked: () => {
+            if (cancelled) return;
             if (!hasEnteredRoomRef.current) {
               showError("Could not join the consultation room. Please try again.");
               return;
@@ -212,6 +254,8 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
       destroyLocalPlayer(zpRef);
     };
 
+    const restoreUnloadShim = installUnloadToPagehideShim();
+
     // Defer past React StrictMode's mount/unmount so the room is created once.
     const timer = setTimeout(start, 0);
     window.addEventListener("pagehide", releaseLocalPlayer);
@@ -220,6 +264,7 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
       window.removeEventListener("pagehide", releaseLocalPlayer);
       clearTimeout(timer);
       releaseLocalPlayer();
+      restoreUnloadShim();
     };
   }, [appointmentId, physiotherapyBookingId, joinNonce]);
 
