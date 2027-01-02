@@ -2,15 +2,39 @@
  * ZegoVideoCall.jsx — 1-on-1 telehealth consultation via ZEGOCLOUD
  * UIKit Prebuilt. Used by both the doctor and patient video pages.
  *
- * Leaving the page only destroys the local UIKit player so the camera
- * and microphone are released. The appointment room itself stays open
- * and can be rejoined from the dashboard.
+ * Only an explicit Hang Up (the red leave button, then Confirm) calls
+ * onEnd. Back, refresh, tab close, and unmount destroy the local player
+ * only, so the appointment stays open and can be rejoined.
  */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
 import MedicalReportsDrawer from "./MedicalReportsDrawer";
 import { ensureCallMediaPermissions } from "../utils/callMedia";
+
+export function isHangUpButton(el) {
+  if (!el || typeof el.closest !== "function") return false;
+  const btn = el.closest("button");
+  if (!btn) return false;
+  const bg = (btn.style && btn.style.backgroundColor) || "";
+  if (/e8543b|232,\s*84,\s*59/i.test(bg)) return true;
+  try {
+    return getComputedStyle(btn).backgroundColor === "rgb(232, 84, 59)";
+  } catch {
+    return false;
+  }
+}
+
+export function isLeaveDialogCancel(el) {
+  if (!el || typeof el.closest !== "function") return false;
+  const btn = el.closest("button");
+  if (!btn) return false;
+  return /^(cancel|取消)$/i.test((btn.textContent || "").trim());
+}
+
+export function shouldCompleteConsultation({ cancelled, hangUpClicked, hangUpConfirmed }) {
+  return !cancelled && (!!hangUpClicked || !!hangUpConfirmed);
+}
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const JOIN_TIMEOUT_MS = 45000;
@@ -87,6 +111,8 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
   const hasJoinedRef = useRef(false);
   const hasEnteredRoomRef = useRef(false);
   const explicitLeaveRef = useRef(false);
+  const hangUpClickedRef = useRef(false);
+  const hangUpConfirmedRef = useRef(false);
   const onEndRef = useRef(onEnd);
   const navigateRef = useRef(navigate);
   onEndRef.current = onEnd;
@@ -101,6 +127,8 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
     hasJoinedRef.current = false;
     hasEnteredRoomRef.current = false;
     explicitLeaveRef.current = false;
+    hangUpClickedRef.current = false;
+    hangUpConfirmedRef.current = false;
     setErrorMsg("");
     setStatus("connecting");
     setJoinNonce((n) => n + 1);
@@ -112,11 +140,25 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
     hasJoinedRef.current = false;
     hasEnteredRoomRef.current = false;
     explicitLeaveRef.current = false;
+    hangUpClickedRef.current = false;
+    hangUpConfirmedRef.current = false;
 
     const showError = (message) => {
       if (cancelled) return;
       setStatus("error");
       setErrorMsg(message);
+    };
+
+    const dashboardPath = () => {
+      const { role } = readSessionUser();
+      return role === "doctor" ? "/doctor/dashboard" : role === "physiotherapist" ? "/physiotherapist/dashboard" : "/patient/dashboard";
+    };
+
+    const leaveWithoutEnding = () => {
+      if (explicitLeaveRef.current) return;
+      explicitLeaveRef.current = true;
+      destroyLocalPlayer(zpRef);
+      navigateRef.current(dashboardPath());
     };
 
     const leaveAfterHangup = async () => {
@@ -127,8 +169,32 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
         await onEndRef.current();
         return;
       }
-      const { role } = readSessionUser();
-      navigateRef.current(role === "doctor" ? "/doctor/dashboard" : role === "physiotherapist" ? "/physiotherapist/dashboard" : "/patient/dashboard");
+      navigateRef.current(dashboardPath());
+    };
+
+    const finishLeave = () => {
+      if (cancelled) return;
+      if (!hasEnteredRoomRef.current) {
+        showError("Could not join the consultation room. Check your connection and camera permission, then try again.");
+        return;
+      }
+      if (shouldCompleteConsultation({
+        cancelled,
+        hangUpClicked: hangUpClickedRef.current,
+        hangUpConfirmed: hangUpConfirmedRef.current,
+      })) {
+        leaveAfterHangup();
+        return;
+      }
+      leaveWithoutEnding();
+    };
+
+    const onHangUpPointer = (event) => {
+      if (isHangUpButton(event.target)) hangUpClickedRef.current = true;
+      if (isLeaveDialogCancel(event.target)) {
+        hangUpClickedRef.current = false;
+        hangUpConfirmedRef.current = false;
+      }
     };
 
     const start = async () => {
@@ -208,6 +274,14 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
           turnOnCameraWhenJoining: true,
           autoLeaveRoomWhenOnlySelfInRoom: false,
           maxUsers: physiotherapyBookingId ? 2 : 3,
+          showLeaveRoomConfirmDialog: true,
+          leaveRoomDialogConfig: {
+            titleText: "Hang up?",
+            descriptionText: "Hang up ends this consultation for the doctor. Back or refresh keeps the room open so you can rejoin.",
+            confirmCallback: () => {
+              hangUpConfirmedRef.current = true;
+            },
+          },
           onJoinRoom: () => {
             if (cancelled) return;
             hasEnteredRoomRef.current = true;
@@ -216,22 +290,10 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
             setErrorMsg("");
           },
           onLeaveRoom: () => {
-            // Back, refresh, and unmount destroy the local player only.
-            // Completing the appointment happens solely from Hang Up.
-            if (cancelled) return;
-            if (!hasEnteredRoomRef.current) {
-              showError("Could not join the consultation room. Check your connection and camera permission, then try again.");
-              return;
-            }
-            leaveAfterHangup();
+            finishLeave();
           },
           onReturnToHomeScreenClicked: () => {
-            if (cancelled) return;
-            if (!hasEnteredRoomRef.current) {
-              showError("Could not join the consultation room. Please try again.");
-              return;
-            }
-            leaveAfterHangup();
+            finishLeave();
           },
         });
         if (!cancelled) setStatus("joining");
@@ -259,9 +321,11 @@ export default function ZegoVideoCall({ appointmentId, physiotherapyBookingId, o
     // Defer past React StrictMode's mount/unmount so the room is created once.
     const timer = setTimeout(start, 0);
     window.addEventListener("pagehide", releaseLocalPlayer);
+    document.addEventListener("pointerdown", onHangUpPointer, true);
 
     return () => {
       window.removeEventListener("pagehide", releaseLocalPlayer);
+      document.removeEventListener("pointerdown", onHangUpPointer, true);
       clearTimeout(timer);
       releaseLocalPlayer();
       restoreUnloadShim();

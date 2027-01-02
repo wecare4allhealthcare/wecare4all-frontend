@@ -36,11 +36,12 @@ export default function QuickEnquiryForm({
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || "Failed");
+      const detail = Array.isArray(json.detail) ? (json.detail[0]?.msg || "Failed") : (json.detail || "Failed");
+      if (!res.ok) throw new Error(detail);
       trackEnquirySubmit(subject);
       setDone(true);
-    } catch {
-      showToast("Couldn't send your enquiry. Please call us instead.", "error");
+    } catch (err) {
+      showToast(err.message || "Couldn't send your enquiry. Please call us instead.", "error");
     } finally {
       setLoading(false);
     }

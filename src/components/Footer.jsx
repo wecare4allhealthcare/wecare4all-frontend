@@ -19,11 +19,7 @@ function isHospitalPortal(role) {
 }
 
 function buildCols(hospitalPortal, isAdmin) {
-  // About Us is now restricted to Admin and Hospital Consultancy only —
-  // not shown to regular patients, doctors, or logged-out visitors (see
-  // AboutRouteGuard.jsx, which enforces this at the route level; this
-  // just keeps the footer link from pointing somewhere the person would
-  // immediately get redirected away from).
+  // About Us stays in the footer for Admin and Hospital Consultancy only.
   const showAbout = hospitalPortal || isAdmin;
   return [
     { title:"Services", links:[
@@ -46,13 +42,13 @@ function buildCols(hospitalPortal, isAdmin) {
       // page they never needed to log in for.
       {to:"/hospital-consultancy", label:"Hospital Consultancy",   public:true },
       {to:"/partner-with-us",     label:"Hospital Partnership",   public:true },
-      {to:"/international-patients", label:"International Patients", public:false},
+      {to:"/international-patients", label:"International Patients", public:true},
       {to:"/corporate-wellness",  label:"Corporate Health",       public:true },
       {to:"/residential-healthcare", label:"Community Health Centre", public:true },
     ]},
     { title:"Company", links:[
       ...(showAbout ? [{to:"/about", label:"About Us", public:true}] : []),
-      ...(!hospitalPortal ? [{to:"/blog", label:"Blog", public:false}] : []),
+      ...(!hospitalPortal ? [{to:"/blog", label:"Blog", public:true}] : []),
       {to:"/partner-with-us",label:"Partner With Us",public:true },
       {to:"/contact",        label:"Contact Us",     public:true },
     ]},

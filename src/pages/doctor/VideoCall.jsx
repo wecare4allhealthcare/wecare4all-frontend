@@ -2,7 +2,8 @@
  * VideoCall.jsx (doctor) — doctor video consultation page. The
  * ready-to-join screen stays here; once the doctor joins,
  * ZegoVideoCall.jsx starts the consultation (patient + up to 2 doctors).
- * Only the primary doctor ending the call marks the appointment completed.
+ * Only the primary doctor clicking Hang Up marks the appointment completed.
+ * Back, refresh, and leaving the page keep the consultation open.
  */
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -40,6 +41,7 @@ export default function DoctorVideoCall() {
   const [doctors, setDoctors] = useState([]);
   const [inviteId, setInviteId] = useState("");
   const [inviteMsg, setInviteMsg] = useState("");
+  const [endError, setEndError] = useState("");
   const doctorId = readDoctorId();
   const isPrimary = appt && String(appt.doctor_id) === String(doctorId);
 
@@ -113,15 +115,21 @@ export default function DoctorVideoCall() {
   };
 
   const handleEnd = async () => {
+    // Called only after ZegoVideoCall confirms an explicit Hang Up.
     sessionStorage.removeItem(storageKey);
     if (isPrimary) {
       try {
         const token = localStorage.getItem("wc4a_token");
-        await fetch(`${API}/video/session/${appointmentId}/end`, {
+        const res = await fetch(`${API}/video/session/${appointmentId}/end`, {
           method: "PUT",
           headers: { Authorization: `Bearer ${token}` },
         });
-      } catch {}
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.detail || "Could not end the consultation. Please try again.");
+      } catch (ex) {
+        setEndError(ex.message || "Could not end the consultation. Please try again.");
+        return;
+      }
     }
     navigate("/doctor/dashboard");
   };
@@ -149,7 +157,18 @@ export default function DoctorVideoCall() {
   }
 
   if (joined) {
-    return <ZegoVideoCall appointmentId={appointmentId} onEnd={handleEnd} />;
+    return (
+      <>
+        {endError && (
+          <p style={{position:"fixed",top:12,left:"50%",transform:"translateX(-50%)",zIndex:20,
+            background:"#7f1d1d",color:"#fff",padding:"10px 16px",borderRadius:8,
+            fontFamily:"'Inter',sans-serif",fontSize:13,margin:0}}>
+            {endError}
+          </p>
+        )}
+        <ZegoVideoCall appointmentId={appointmentId} onEnd={handleEnd} />
+      </>
+    );
   }
 
   return (

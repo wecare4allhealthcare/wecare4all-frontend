@@ -36,7 +36,7 @@ const G=`
 @keyframes spin{to{transform:rotate(360deg)}}
 .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top:2px solid #fff;border-radius:50%;animation:spin .75s linear infinite;display:inline-block;}
 @media(max-width:800px){.ct-grid{grid-template-columns:1fr!important;}.info-cols{grid-template-columns:1fr 1fr!important;}}
-@media(max-width:500px){.info-cols{grid-template-columns:1fr!important;}}
+@media(max-width:500px){.info-cols{grid-template-columns:1fr!important;}.ct-form-grid{grid-template-columns:1fr!important;}.ct-form-grid>div{grid-column:span 1!important;}}
 `;
 const W=({children,s={}})=><div style={{maxWidth:"1200px",margin:"0 auto",padding:"0 24px",...s}}>{children}</div>;
 function ContactForm(){
@@ -87,11 +87,14 @@ function ContactForm(){
     }
   );
   const json = await res.json();
-  if (!res.ok) throw new Error(json.detail || "Failed to send");
+  if (!res.ok) {
+    const detail = Array.isArray(json.detail) ? (json.detail[0]?.msg || "Failed to send") : (json.detail || "Failed to send");
+    throw new Error(detail);
+  }
   trackEnquirySubmit("contact");
   setDone(true);
 } catch (err) {
-  showToast(t("contactPage.form.errors.sendFailed"), "error");
+  showToast(err.message || t("contactPage.form.errors.sendFailed"), "error");
 }finally{setLoading(false);}};
   if(done)return(
     <div style={{padding:"52px 32px",textAlign:"center"}}>
@@ -103,7 +106,7 @@ function ContactForm(){
   );
   return(
     <form onSubmit={handleSubmit} noValidate style={{padding:"28px 28px 32px"}}>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"14px",marginBottom:"14px"}}>
+      <div className="ct-form-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"14px",marginBottom:"14px"}}>
         {[["full_name",t("contactPage.form.fullName"),t("contactPage.form.fullNamePh"),"text"],["email",t("contactPage.form.email"),t("contactPage.form.emailPh"),"email"],["mobile",t("contactPage.form.mobile"),t("contactPage.form.mobilePh"),"tel"]].map(([name,lbl,ph,type])=>(
           <div key={name} style={{gridColumn:name==="full_name"?"span 2":"span 1"}}>
             <label className="ct-lbl" htmlFor={`public-contact-${name}`}>{lbl}</label>

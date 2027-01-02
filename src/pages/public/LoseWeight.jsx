@@ -212,8 +212,8 @@ function IntakeForm({ approach, setApproach }) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.detail || "Failed to send");
       setDone(true);
-    } catch {
-      showToast("Failed to send. Please call +91 90257 86467", "error");
+    } catch (err) {
+      showToast(err.message || "Failed to send. Please call +91 90257 86467", "error");
     } finally {
       setLoading(false);
     }

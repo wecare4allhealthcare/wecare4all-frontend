@@ -179,7 +179,7 @@ function EnquiryForm() {
       if (!res.ok) throw new Error(json.detail || "Failed to send");
       setDone(true);
     } catch (err) {
-      showToast("Failed to send enquiry. Please call +91 90257 86467", "error");
+      showToast(err.message || "Failed to send enquiry. Please call +91 90257 86467", "error");
     } finally {
       setLoading(false);
     }

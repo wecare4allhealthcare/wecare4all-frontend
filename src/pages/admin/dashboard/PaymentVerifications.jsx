@@ -37,6 +37,8 @@ export default function PaymentVerifications({ token }) {
         { url: "/admin/family-plan-subscriptions/pending-payment-verifications", key: "subscriptions", type: "Family Plan", name: (r) => r.billing_cycle, amount: (r) => r.amount },
         { url: "/home-healthcare/admin/pending-payment-verifications", key: "bookings", type: "Home healthcare", name: (r) => r.home_healthcare_services?.name, amount: (r) => r.calculated_price },
         { url: "/admin/pharmacy-orders/pending-payment-verifications", key: "orders", type: "Pharmacy order", name: () => "Pharmacy order", amount: (r) => r.total_amount },
+        { url: "/admin/hospital-subscriptions/pending-verifications", key: "subscriptions", type: "Hospital subscription", name: (r) => r.hospital_partners?.hospital_name, amount: (r) => r.amount },
+        { url: "/admin/company-subscriptions/pending-verifications", key: "subscriptions", type: "Company subscription", name: (r) => r.companies?.company_name, amount: (r) => r.amount },
       ];
       const rows = [["Type", "Name", "Amount", "UTR", "Created"]];
       for (const q of queues) {
@@ -250,6 +252,8 @@ export default function PaymentVerifications({ token }) {
       {!loadingPending && !pending.length && <p style={{ color: "#94a3b8", fontSize: 13.5 }}>No payments awaiting verification.</p>}
 
       <PartnerSubQueue token={token} type="pharmacy" label="Pharmacy Subscriptions" />
+      <PartnerSubQueue token={token} type="hospital" label="Hospital Subscriptions" />
+      <PartnerSubQueue token={token} type="company" label="Company Subscriptions" />
 
       {/* Patient-facing manual UPI payments — added when GST is
           pending and Home Healthcare/Pharmacy previously had NO online
@@ -391,8 +395,19 @@ function PartnerSubQueue({ token, type, label }) {
     finally { setBusyId(null); }
   };
 
-  const planKey = type === "pharmacy" ? "pharmacy_plans" : "lab_plans";
-  const nameKey = type === "pharmacy" ? "pharmacies" : "labs";
+  const partnerLabel = (s) => {
+    if (type === "hospital") return s.hospital_partners?.hospital_name || "Hospital";
+    if (type === "company") return s.companies?.company_name || "Company";
+    const nameKey = type === "pharmacy" ? "pharmacies" : "labs";
+    return s[nameKey]?.name || "Partner";
+  };
+  const partnerMeta = (s) => {
+    if (type === "hospital") return s.hospital_partners?.email || "";
+    if (type === "company") return `${s.company_plans?.plan_name || "Plan"} · ${s.companies?.registered_email || ""}`;
+    const planKey = type === "pharmacy" ? "pharmacy_plans" : "lab_plans";
+    const nameKey = type === "pharmacy" ? "pharmacies" : "labs";
+    return `${s[planKey]?.name || "Plan"} · ${s[nameKey]?.email || ""}`;
+  };
 
   return (
     <div style={{ marginTop: 28 }}>
@@ -403,10 +418,10 @@ function PartnerSubQueue({ token, type, label }) {
         <div key={s.id} style={{ background: "#fff", border: "1.5px solid #fde68a", borderRadius: 10, padding: 14, marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <div>
             <p style={{ fontWeight: 700, fontSize: 13.5, margin: 0 }}>
-              {s[nameKey]?.name || "Partner"} — ₹{s.amount} ({s.billing_cycle})
+              {partnerLabel(s)} — ₹{s.amount} ({s.billing_cycle || "subscription"})
             </p>
             <p style={{ fontSize: 12, color: "var(--wc-muted)", margin: "2px 0 0" }}>
-              {s[planKey]?.name || "Plan"} · {s[nameKey]?.email || ""}
+              {partnerMeta(s)}
             </p>
             <p style={{ fontSize: 12.5, color: "var(--wc-teal)", fontWeight: 700, margin: "4px 0 0" }}>
               UTR: {s.payment_reference}

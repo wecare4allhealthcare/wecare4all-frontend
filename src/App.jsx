@@ -213,19 +213,7 @@ function AppRoutes() {
       <Route element={<Layout />}>
         {/* Only these four are accessible without logging in, per client requirement */}
         <Route path="/" element={<Home />} />
-        {/* Public (found during SEO audit, Aug 2026): AboutRouteGuard was
-            restricting /about — the founder credentials/trust page this
-            site's own homepage links to ("Read our full story →") — to
-            admin and Hospital Consultancy accounts ONLY. Every regular
-            patient, logged-out visitor, and Google's crawler got bounced
-            straight back to "/" with no explanation. No form or submit
-            action lives on this page (pure informational), so there was
-            no reason for it to be gated at all — this looks like it was
-            never meant to apply to the general About Us content, only to
-            some hospital-consultancy-specific variant that never
-            materialized as a separate route. AboutRouteGuard.jsx is kept
-            in the codebase in case that distinction is still needed
-            later, just no longer wraps this route. */}
+        {/* Public informational page. No login gate. */}
         <Route path="/about" element={<AboutUs />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/healthcare-provider" element={<HealthcareProvider />} />
@@ -334,17 +322,7 @@ function AppRoutes() {
         <Route path="/corporate-wellness" element={<CorporateWellness />} />
         <Route path="/residential-healthcare" element={<ResidentialHealthCare />} />
 
-        {/* Public (client decision, Aug 2026 — corrects a prior "keep
-            gated, it's portal-only" call): /hospital-consultancy is the
-            informational pitch page a hospital sees BEFORE deciding to
-            apply via /partner-with-us — the funnel is browse this page
-            first, then partner-with-us to actually sign up. No form or
-            login-dependent content on this page at all (confirmed —
-            grepped for isLoggedIn/useAuth/handleSubmit/<form>, none
-            found), so there was no reason a first-time hospital visitor
-            had to log in just to read it. HospitalConsultancyRouteGuard.jsx
-            is kept in the codebase in case a genuinely portal-only
-            variant is needed later, it just no longer wraps this route. */}
+        {/* Public pitch page. Hospitals read this before applying at /partner-with-us. */}
         <Route path="/hospital-consultancy" element={<HospitalConsultancy />} />
         {/* Public — mirror of /hospital-consultancy, but for the
             Healthcare Consultancy (patient) audience. AudienceSplit's

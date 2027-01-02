@@ -1061,6 +1061,9 @@ export default function HomeHealthcarePage() {
             </div>
           ) : loadError && services.length === 0 ? (
             <div style={{textAlign:"center",padding:"60px 20px"}}>
+              <div id="nursing-care" className="hh-section" />
+              <div id="diagnostics" className="hh-section" />
+              <div id="medicines" className="hh-section" />
               <h3 style={{fontSize:"20px",fontWeight:"700",color:"var(--wc-navy)",marginBottom:"8px"}}>
                 Couldn't load services
               </h3>
