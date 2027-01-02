@@ -1,4 +1,4 @@
-import { EMPTY_HOSPITAL_DOCTOR, normalizeHospitalDoctors } from "../utils/hospitalDoctors";
+import { EMPTY_HOSPITAL_DOCTOR, hospitalDoctorDrafts } from "../utils/hospitalDoctors";
 
 const inp = {
   width: "100%", border: "1.5px solid var(--wc-border)", borderRadius: 9,
@@ -6,8 +6,7 @@ const inp = {
 };
 
 export default function HospitalDoctorsRoster({ value, onChange, disabled = false, lockedNote }) {
-  const doctors = normalizeHospitalDoctors(value);
-  const rows = doctors.length ? doctors : [];
+  const rows = hospitalDoctorDrafts(value);
 
   const setRow = (idx, key, next) => {
     const list = rows.map((row, i) => (i === idx ? { ...row, [key]: next } : row));

@@ -35,6 +35,39 @@ export function normalizeHospitalDoctors(value) {
   return value.map(normalizeHospitalDoctor).filter(Boolean);
 }
 
+function draftText(value) {
+  return value == null ? "" : String(value);
+}
+
+function toHospitalDoctorDraft(item) {
+  if (typeof item === "string") {
+    return { ...EMPTY_HOSPITAL_DOCTOR, name: item };
+  }
+  if (!item || typeof item !== "object") {
+    return { ...EMPTY_HOSPITAL_DOCTOR };
+  }
+  return {
+    name: draftText(item.name || item.doctor),
+    qualification: draftText(item.qualification),
+    registration_number: draftText(item.registration_number || item.reg_no || item.reg_number),
+    specialization: draftText(item.specialization || item.specialty || item.department),
+    years_of_experience: item.years_of_experience ?? item.experience_years ?? item.experience ?? "",
+    opd_timings: draftText(item.opd_timings || item.opd),
+  };
+}
+
+// Keep blank rows while the hospital/admin is filling the roster.
+// normalizeHospitalDoctors() drops those rows, which made "+ Add Doctor"
+// look like it did nothing.
+export function hospitalDoctorDrafts(value) {
+  if (!value) return [];
+  if (typeof value === "string") {
+    return value.split(",").map((part) => part.trim()).filter(Boolean).map(toHospitalDoctorDraft);
+  }
+  if (!Array.isArray(value)) return [];
+  return value.map(toHospitalDoctorDraft);
+}
+
 export function isRosterTier(tier) {
   return tier === "growth" || tier === "strategic";
 }
